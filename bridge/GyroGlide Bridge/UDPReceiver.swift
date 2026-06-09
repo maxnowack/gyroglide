@@ -1,0 +1,121 @@
+import Foundation
+
+/// Listens for Gyroglide Motion Protocol v0 frames from the iOS app over UDP.
+/// Binds to 0.0.0.0:55731 (all interfaces) so iPhone can reach it over Wi-Fi.
+final class UDPReceiver {
+    private let port: UInt16
+    private let diagnostics: BridgeDiagnostics
+    private let onFrame: (MotionFrame) -> Void
+
+    private var socket: Int32 = -1
+    private var source: DispatchSourceRead?
+    private(set) var isRunning = false
+
+    var frameCount: UInt64 = 0
+    var errorCount: UInt64 = 0
+    private var lastFrameTime: Date?
+
+    /// Whether frames have been received in the last 3 seconds.
+    var isReceiving: Bool {
+        guard let t = lastFrameTime else { return false }
+        return Date().timeIntervalSince(t) < 3.0
+    }
+
+    init(port: UInt16 = 55731, diagnostics: BridgeDiagnostics,
+         onFrame: @escaping @MainActor (MotionFrame) -> Void) {
+        self.port = port
+        self.diagnostics = diagnostics
+        self.onFrame = onFrame
+    }
+
+    @MainActor
+    func start() -> Bool {
+        guard !isRunning else { return true }
+
+        let fd = Darwin.socket(AF_INET, SOCK_DGRAM, 0)
+        guard fd >= 0 else {
+            diagnostics.setError("iPhone receiver: socket() failed: \(String(cString: strerror(errno)))")
+            return false
+        }
+
+        var reuse: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &reuse, socklen_t(MemoryLayout<Int32>.size))
+
+        // Bind to 0.0.0.0:55731 — accept packets from any interface (Wi-Fi, loopback, etc.)
+        var addr = sockaddr_in()
+        addr.sin_family = sa_family_t(AF_INET)
+        addr.sin_port = CFSwapInt16HostToBig(port)
+        addr.sin_addr.s_addr = 0 // INADDR_ANY — accept from all interfaces
+
+        let bindResult = withUnsafePointer(to: &addr) { ptr in
+            ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockaddrPtr in
+                Darwin.bind(fd, sockaddrPtr, socklen_t(MemoryLayout<sockaddr_in>.size))
+            }
+        }
+        guard bindResult == 0 else {
+            diagnostics.setError("iPhone receiver: bind() failed: \(String(cString: strerror(errno)))")
+            Darwin.close(fd)
+            return false
+        }
+
+        socket = fd
+
+        let ds = DispatchSource.makeReadSource(fileDescriptor: fd, queue: DispatchQueue.main)
+        ds.setEventHandler { [weak self] in
+            self?.handleRead()
+        }
+        ds.resume()
+        source = ds
+        isRunning = true
+        debugLog("iPhone receiver listening on 0.0.0.0:\(port)")
+        return true
+    }
+
+    func stop() {
+        source?.cancel()
+        source = nil
+        if socket >= 0 { Darwin.close(socket); socket = -1 }
+        isRunning = false
+        lastFrameTime = nil
+        debugLog("iPhone receiver stopped")
+    }
+
+    @MainActor
+    private func handleRead() {
+        var buf = [UInt8](repeating: 0, count: 65535)
+        var addr = sockaddr_storage()
+        var addrLen = socklen_t(MemoryLayout<sockaddr_storage>.size)
+
+        let n = withUnsafeMutablePointer(to: &addr) { addrPtr in
+            addrPtr.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockaddrPtr in
+                recvfrom(socket, &buf, buf.count, 0, sockaddrPtr, &addrLen)
+            }
+        }
+        guard n > 0 else { return }
+
+        let data = Data(bytes: buf, count: n)
+        guard let frame = MotionFrameCodec.decode(data) else {
+            errorCount += 1
+            diagnostics.setError("iPhone: invalid frame")
+            return
+        }
+
+        frameCount += 1
+        lastFrameTime = Date()
+        diagnostics.inputSource = .iphone
+        diagnostics.setAxes(x: frame.x, y: frame.y, z: frame.z,
+                            rx: frame.rx, ry: frame.ry, rz: frame.rz)
+        diagnostics.recordFrame()
+        diagnostics.setLastFrameJSON(MotionFrameCodec.jsonString(frame))
+        diagnostics.appState = .sending
+
+        // Forward to FreeCAD
+        onFrame(frame)
+    }
+
+    deinit {
+        source?.cancel()
+        source = nil
+        if socket >= 0 { Darwin.close(socket); socket = -1 }
+    }
+}

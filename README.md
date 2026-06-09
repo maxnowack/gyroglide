@@ -2,12 +2,12 @@
 
 Proof-of-concept system that turns an iPhone into a motion-based 3D navigation controller for **FreeCAD** on macOS.
 
-**Current status:** Desktop proof-of-complete — Bridge synthetic motion → UDP JSON → FreeCAD plugin → active 3D view movement.
+**Current status:** Bridge ↔ iPhone ↔ FreeCAD pipeline complete. The Bridge auto-starts, generates synthetic motion, and relays iPhone CoreMotion data to FreeCAD.
 
 ## Repository Layout
 
 ```text
-app/        Empty — iOS Xcode project (not yet implemented)
+app/        iOS Xcode project — Gyroglide App (CoreMotion → UDP to Bridge)
 bridge/     macOS window app — Gyroglide Bridge
 freecad/    FreeCAD Python plugin — UDP receiver + view controller
 PLAN.md     Full implementation plan
@@ -16,8 +16,13 @@ PLAN.md     Full implementation plan
 ## Architecture
 
 ```text
+Gyroglide iOS App (iPhone)
+  reads CoreMotion attitude + acceleration
+       |
+       | UDP JSON on UDP port 55731, ~60 Hz
+       v
 Gyroglide Bridge (macOS app, auto-launches UDP output)
-  generates synthetic six-axis motion
+  generates synthetic six-axis motion OR relays iPhone frames
        |
        | UDP JSON on 127.0.0.1:55732, ~60 Hz
        v
@@ -37,7 +42,8 @@ No 3Dconnexion hardware, no virtual HID device, no external dependencies.
 |------|------|
 | **Gyroglide Bridge** | macOS app — auto-starts UDP output, generates synthetic motion and streams Gyroglide Motion API v0 JSON frames over localhost UDP |
 | **Gyroglide FreeCAD Plugin** | Python module running inside FreeCAD — receives UDP frames and moves the active 3D view |
-| **Gyroglide Motion API v0** | JSON-over-UDP protocol on `127.0.0.1:55732` between Bridge and FreeCAD plugin |
+| **Gyroglide iOS App** | iPhone app — reads CoreMotion attitude and acceleration, streams Gyroglide Motion Protocol v0 JSON over UDP to the Bridge |
+| **Gyroglide Motion Protocol v0** | JSON-over-UDP on UDP port 55731 between iOS app and Bridge |
 | **Gyroglide Demo Motion** | Synthetic test modes built into the Bridge: Zero, Sine Rx, Orbit+Pan |
 
 ### Former Virtual HID Track (archived)
@@ -98,17 +104,27 @@ start()
 ### Step 1: Launch the Bridge
 
 Build and run the Bridge from Xcode, or open the built `.app` bundle.
-The app auto-starts UDP output — the green status dot confirms it's sending.
+The app auto-starts UDP output.
 
-### Step 2: Start Synthetic Motion
+### Step 2A: Test with Synthetic Motion (no iPhone needed)
 
-Click one of the buttons in the Bridge window:
+From the Bridge menu bar icon, select one of:
 
-| Mode | Button | Behavior |
-|------|--------|----------|
-| **Zero** | Click **Zero** | All axes = 0 (neutral) |
-| **Sine Rx** | Click **Sine Rx** | Rx oscillates -150…+150 |
-| **Orbit+Pan** | Click **Orbit+Pan** | Combined Rx/Ry rotation + X/Y pan |
+| Mode | Menu Item | Behavior |
+|------|-----------|----------|
+| **Zero** | Zero | All axes = 0 (neutral) |
+| **Sine Rx** | Sine Rx | Rx oscillates -150…+150 |
+| **Orbit+Pan** | Orbit+Pan | Combined Rx/Ry rotation + X/Y pan |
+
+### Step 2B: Test with iPhone
+
+1. Build and run the iOS app on a physical device (simulator has no CoreMotion).
+2. Ensure iPhone and Mac are on the same network.
+3. Enter the Mac's IP address in the iOS app's Host field.
+4. Tap **Connect**.
+5. Tap **Calibrate** to zero the current orientation.
+6. Tap **Start Streaming**.
+7. From the Bridge menu bar, select **iPhone** as the input source.
 
 ### Step 3: Start the FreeCAD Plugin
 
@@ -140,12 +156,45 @@ The FreeCAD plugin prints diagnostics to the **Report View** (~1 Hz):
 Gyroglide: frames=123 errors=0 seq=122 rx=45 ry=-23 rz=0
 ```
 
-## Gyroglide Motion API v0 — Frame Schema
+## Gyroglide Motion Protocol v0 — iOS App → Bridge
 
-**Transport:** UDP, `127.0.0.1:55732` (localhost only)  
+**Transport:** UDP on port **55731** (local Wi-Fi)  
 **Encoding:** UTF-8 JSON, one object per UDP packet  
 **Frame rate:** ~60 Hz
 
+Same JSON schema as the Bridge→FreeCAD format, with `source: "iphone"`.
+
+```json
+{
+  "magic": "GYROGLIDE",
+  "version": 0,
+  "sequence": 42,
+  "timestampNs": 1712345678000000000,
+  "source": "iphone",
+  "x": 0,
+  "y": 0,
+  "z": 0,
+  "rx": 120,
+  "ry": -40,
+  "rz": 12,
+  "buttons": 0
+}
+```
+
+### iOS Motion Mapping
+
+| CoreMotion Input | Axis | Range |
+|------------------|------|-------|
+| `attitude.roll` (calibrated) | rx | -350…+350 |
+| `attitude.pitch` (calibrated) | ry | -350…+350 |
+| `attitude.yaw` | rz | -350…+350 |
+| `userAcceleration.x` | x | -350…+350 (only when Accel enabled) |
+| `userAcceleration.y` | y | -350…+350 (only when Accel enabled) |
+| `userAcceleration.z` | z | -350…+350 (only when Accel enabled) |
+
+**Calibrate** zeros the current roll/pitch as neutral.
+
+## Gyroglide Motion API v0 — Bridge → FreeCAD
 ```json
 {
   "magic": "GYROGLIDE",
@@ -212,9 +261,10 @@ The plugin tries these camera control adapters in order:
 | Requirement | Status |
 |-------------|--------|
 | Bridge builds and runs as macOS app | ✅ |
-| Window-based UI with auto-start | ✅ |
+| Menu-bar-only UI with synthetic + iPhone input selection | ✅ |
 | Synthetic motion generation (Zero, Sine Rx, Orbit+Pan) | ✅ |
-| UDP broadcast to 127.0.0.1:55732 at ~60 Hz | ✅ |
+| iPhone receiver on UDP port 55731 | ✅ |
+| UDP broadcast to FreeCAD on 127.0.0.1:55732 at ~60 Hz | ✅ |
 | Bridge diagnostics: state, axes, count, rate, JSON | ✅ |
 | FreeCAD plugin: UDP receiver on 127.0.0.1:55732 | ✅ |
 | FreeCAD plugin: non-blocking Qt timer polling | ✅ |
@@ -223,10 +273,28 @@ The plugin tries these camera control adapters in order:
 | Bridge stop sends neutral frames | ✅ |
 | FreeCAD plugin handles stale frames | ✅ |
 | Smoothing and deadzone | ✅ |
+| iOS app: CoreMotion attitude + acceleration → UDP | ✅ |
+| iOS app: calibrate, connect, host/port, axes display | ✅ |
+| iOS app: 3 neutral frames on stop | ✅ |
 | Launch at Login (SMAppService) | ✅ |
 | Root README.md with build/test docs | ✅ |
 | No virtual HID required | ✅ |
 | No TODO stubs in active networking/view-control path | ✅ |
+
+## iOS App Build & Run
+
+1. Open `app/GyroGlide.xcodeproj` in Xcode.
+2. Select a **physical iOS device** (simulator has no CoreMotion).
+3. Build and run (⌘R).
+4. The app shows:
+   - Host/Port fields (default: `127.0.0.1:55731` — change to your Mac's IP)
+   - Connect/Disconnect button
+   - Calibrate button
+   - Use Accel toggle (enables acceleration-based translation)
+   - Start/Stop Streaming
+   - Live axis bar display and stats
+
+> **Note:** The iOS app sends to port 55731. The Bridge listens on port 55731 and forwards to FreeCAD on port 55732. Make sure to select **iPhone** from the Bridge menu to activate relay mode.
 
 ## Launch at Login
 
@@ -249,10 +317,17 @@ Launch-at-login is optional — the app works normally without it.
 
 ## Future Work
 
-### After Desktop PoC
-1. **Gyroglide iOS App** — CoreMotion streaming over UDP to the Bridge (protocol defined, code not yet implemented in `app/`).
-2. **Bridge iPhone receiver** — Switch input source from synthetic to iPhone UDP.
-3. **Bonjour discovery** — Automatic Bridge/iOS discovery.
+### Polish & Production
+1. **Bonjour discovery** — Automatic Bridge/iOS discovery instead of manual IP entry.
+2. **Touch-based translation** — Drag gesture on iOS screen for x/y pan instead of acceleration-based translation.
+3. **Persistent settings** — Save host/port/calibration between app launches.
+4. **iOS app UI polish** — More intuitive layout, connection status, axis visualization.
+5. **Bridge app icon** — Custom menu bar icon.
+
+### Additional Input Modes
+1. **Manual touch control** — iOS app touch screen for pan/zoom.
+2. **Low-pass filter tuning** — Adjustable per-axis smoothing in iOS app.
+3. **Multi-phone support** — Multiple iPhones controlling different axes.
 
 ### Research Tracks (not active)
 1. **DriverKit virtual HID** — System extension approach for application-agnostic HID control.

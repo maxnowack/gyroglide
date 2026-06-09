@@ -1,4 +1,3 @@
-// !$*UTF8*$!
 {
 	archiveVersion = 1;
 	classes = {
@@ -6,27 +5,33 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		003B2DA3D3AEBE79E548B892 /* GyroGlideApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D6225AA6BC4C14FB6AA /* GyroGlideApp.swift */; };
+		003B2D35FD282E06F74A5C90 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D35BACB05C337407EAE /* ContentView.swift */; };
+		003B2D0DE94402AC68494883 /* MotionFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D1079D7E821384FD5A8 /* MotionFrame.swift */; };
+		003B2D9E53F822D79148F184 /* MotionFrameCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2DF99619358CC54F6592 /* MotionFrameCodec.swift */; };
+		003B2D2E502C574DA5486EAD /* MotionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2DE4F0C61654FB4E21A0 /* MotionManager.swift */; };
+		003B2D9DBA1891970B4CCAA9 /* MotionMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D9929D7BA10FE4C60BB /* MotionMapper.swift */; };
+		003B2D718C9EC0B12C4FCC9A /* UDPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2DBF7DEC08E61E479FB2 /* UDPClient.swift */; };
+		003B2D878A7B331667477697 /* ServiceBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D5A8B06DA397A42DBAA /* ServiceBrowser.swift */; };
+		003B2D8D7284E1CC744CF7B1 /* HostSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D6EE5AAF9C85F4740A8 /* HostSelectionView.swift */; };
+		003B2D60FD225E04E943D78A /* TouchControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D99F5426C075041DAA5 /* TouchControlView.swift */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		003B2C592FD822E8000F11D8 /* GyroGlide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GyroGlide.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		003B2D6225AA6BC4C14FB6AA /* GyroGlideApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GyroGlideApp.swift; sourceTree = "<group>"; };
+		003B2D35BACB05C337407EAE /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		003B2D1079D7E821384FD5A8 /* MotionFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionFrame.swift; sourceTree = "<group>"; };
+		003B2DF99619358CC54F6592 /* MotionFrameCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionFrameCodec.swift; sourceTree = "<group>"; };
+		003B2DE4F0C61654FB4E21A0 /* MotionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionManager.swift; sourceTree = "<group>"; };
+		003B2D9929D7BA10FE4C60BB /* MotionMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionMapper.swift; sourceTree = "<group>"; };
+		003B2DBF7DEC08E61E479FB2 /* UDPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UDPClient.swift; sourceTree = "<group>"; };
+		003B2D5A8B06DA397A42DBAA /* ServiceBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceBrowser.swift; sourceTree = "<group>"; };
+		003B2D6EE5AAF9C85F4740A8 /* HostSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostSelectionView.swift; sourceTree = "<group>"; };
+		003B2D99F5426C075041DAA5 /* TouchControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchControlView.swift; sourceTree = "<group>"; };
+		003B2D2A5DF73C51B94A5D91 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
-
-/* Begin PBXFileSystemSynchronizedRootGroup section */
-		003B2C5B2FD822E8000F11D8 /* GyroGlide */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = GyroGlide;
-			sourceTree = "<group>";
-		};
-/* End PBXFileSystemSynchronizedRootGroup section */
-
-/* Begin PBXFrameworksBuildPhase section */
-		003B2C562FD822E8000F11D8 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		003B2C502FD822E8000F11D8 = {
@@ -45,6 +50,25 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		003B2C5B2FD822E8000F11D8 /* GyroGlide */ = {
+			isa = PBXGroup;
+			children = (
+				003B2D6225AA6BC4C14FB6AA /* GyroGlideApp.swift */,
+				003B2D35BACB05C337407EAE /* ContentView.swift */,
+				003B2D1079D7E821384FD5A8 /* MotionFrame.swift */,
+				003B2DF99619358CC54F6592 /* MotionFrameCodec.swift */,
+				003B2DE4F0C61654FB4E21A0 /* MotionManager.swift */,
+				003B2D9929D7BA10FE4C60BB /* MotionMapper.swift */,
+				003B2DBF7DEC08E61E479FB2 /* UDPClient.swift */,
+				003B2D5A8B06DA397A42DBAA /* ServiceBrowser.swift */,
+				003B2D6EE5AAF9C85F4740A8 /* HostSelectionView.swift */,
+				003B2D99F5426C075041DAA5 /* TouchControlView.swift */,
+				003B2D2A5DF73C51B94A5D91 /* Info.plist */,
+			);
+			name = GyroGlide;
+			path = GyroGlide;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -53,15 +77,11 @@
 			buildConfigurationList = 003B2C642FD822E9000F11D8 /* Build configuration list for PBXNativeTarget "GyroGlide" */;
 			buildPhases = (
 				003B2C552FD822E8000F11D8 /* Sources */,
-				003B2C562FD822E8000F11D8 /* Frameworks */,
 				003B2C572FD822E8000F11D8 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				003B2C5B2FD822E8000F11D8 /* GyroGlide */,
 			);
 			name = GyroGlide;
 			packageProductDependencies = (
@@ -119,6 +139,16 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				003B2DA3D3AEBE79E548B892 /* GyroGlideApp.swift in Sources */,
+				003B2D35FD282E06F74A5C90 /* ContentView.swift in Sources */,
+				003B2D0DE94402AC68494883 /* MotionFrame.swift in Sources */,
+				003B2D9E53F822D79148F184 /* MotionFrameCodec.swift in Sources */,
+				003B2D2E502C574DA5486EAD /* MotionManager.swift in Sources */,
+				003B2D9DBA1891970B4CCAA9 /* MotionMapper.swift in Sources */,
+				003B2D718C9EC0B12C4FCC9A /* UDPClient.swift in Sources */,
+				003B2D878A7B331667477697 /* ServiceBrowser.swift in Sources */,
+				003B2D8D7284E1CC744CF7B1 /* HostSelectionView.swift in Sources */,
+				003B2D60FD225E04E943D78A /* TouchControlView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -160,7 +190,6 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = 95ZC649QPM;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -178,7 +207,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -224,7 +253,6 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = 95ZC649QPM;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -236,7 +264,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 26.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.6;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -256,11 +284,15 @@
 				DEVELOPMENT_TEAM = 95ZC649QPM;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "GyroGlide/Info.plist";
+				INFOPLIST_KEY_NSBonjourServices = _gyroglide._tcp;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Gyroglide needs local network access to discover the Gyroglide Bridge on your Mac.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -288,11 +320,15 @@
 				DEVELOPMENT_TEAM = 95ZC649QPM;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "GyroGlide/Info.plist";
+				INFOPLIST_KEY_NSBonjourServices = _gyroglide._tcp;
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Gyroglide needs local network access to discover the Gyroglide Bridge on your Mac.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

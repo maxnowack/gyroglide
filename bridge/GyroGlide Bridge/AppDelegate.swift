@@ -1,10 +1,3 @@
-//
-//  AppDelegate.swift
-//  Gyroglide Bridge
-//
-//  Pure AppKit application delegate for menu-bar-only app.
-//
-
 import AppKit
 import ServiceManagement
 
@@ -13,70 +6,101 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let diagnostics = BridgeDiagnostics()
     lazy var broadcaster = FreeCADBroadcaster(host: "127.0.0.1", port: 55732, diagnostics: diagnostics)
     lazy var motionGen = SyntheticMotionGenerator(broadcaster: broadcaster, diagnostics: diagnostics)
+    lazy var iphoneReceiver = UDPReceiver(port: 55731, diagnostics: diagnostics) { [weak self] frame in
+        self?.broadcaster.send(frame: frame)
+    }
+
+    private var bonjourService: NetService?
 
     // MARK: - Application Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Menu-bar-only: no dock icon, no window
         NSApp.setActivationPolicy(.accessory)
 
-        // Set up status item in menu bar with dynamically-built menu
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let btn = statusItem.button {
             btn.image = NSImage(systemSymbolName: "antenna.radiowaves.left.and.right",
                                accessibilityDescription: "Gyroglide Bridge")
         }
 
-        // Menu delegate rebuilds items on each open
         let menu = NSMenu(title: "Gyroglide")
         menu.delegate = self
         menu.autoenablesItems = false
         statusItem.menu = menu
 
-        // Auto-start UDP output
+        // Auto-start FreeCAD output
         if broadcaster.start() {
             diagnostics.freeCADoutputActive = true
             diagnostics.appState = .apiRunning
             motionGen.startZero()
         }
 
-        // Periodic status icon update (optional)
-        Timer.scheduledTimer(timeInterval: 2.0, target: self,
-                             selector: #selector(updateStatusIcon),
-                             userInfo: nil, repeats: true)
+        // Auto-start iPhone receiver (listens on 0.0.0.0:55731)
+        if iphoneReceiver.start() {
+            debugLog("iPhone receiver ready on 0.0.0.0:55731")
+        }
+
+        // Publish Bonjour service so iOS app can auto-discover
+        startBonjour()
 
         debugLog("AppDelegate started")
+    }
+
+    // MARK: - Bonjour
+
+    private func startBonjour() {
+        bonjourService = NetService(domain: "local.",
+                                    type: "_gyroglide._tcp.",
+                                    name: "Gyroglide Bridge",
+                                    port: Int32(55731))
+        bonjourService?.includesPeerToPeer = true
+        bonjourService?.publish()
+        debugLog("Bonjour: publishing _gyroglide._tcp on port 55731")
     }
 
     // MARK: - NSMenuDelegate
 
     func menuWillOpen(_ menu: NSMenu) {
-        debugLog("menuWillOpen")
         menu.removeAllItems()
         buildItems(menu)
     }
 
-    func menuDidClose(_ menu: NSMenu) {
-        debugLog("menuDidClose")
-    }
+    func menuDidClose(_ menu: NSMenu) {}
 
     // MARK: - Menu Items
 
     private func buildItems(_ m: NSMenu) {
+        // Status line
         m.addItem(withTitle: "Status: \(diagnostics.appState.rawValue)",
                   action: nil, keyEquivalent: "").isEnabled = false
 
+        // iPhone connection status line
+        if diagnostics.inputSource == .iphone {
+            let icon = iphoneReceiver.isReceiving ? "● connected" : "○ waiting…"
+            m.addItem(withTitle: "iPhone: \(icon) (\(iphoneReceiver.frameCount) frames)",
+                      action: nil, keyEquivalent: "").isEnabled = false
+        }
+
         m.addItem(.separator())
+
+        // Source selection
         let sources: [(String, Selector, BridgeDiagnostics.InputSource)] = [
             ("Zero",      #selector(zeroAct),  .zero),
             ("Sine Rx",   #selector(sineAct),  .sineRx),
             ("Orbit+Pan", #selector(orbitAct), .orbitPan),
+            ("iPhone",    #selector(iphoneAct), .iphone),
         ]
         for (title, sel, src) in sources {
-            m.addItem(makeSourceItem(title, sel, diagnostics.inputSource == src))
+            let isActive = diagnostics.inputSource == src
+            let displayTitle = isActive ? "\(title) [active]" : title
+            let item = m.addItem(withTitle: displayTitle, action: isActive ? nil : sel, keyEquivalent: "")
+            item.target = self
+            item.isEnabled = !isActive
         }
 
         m.addItem(.separator())
+
+        // FreeCAD output toggle
         if diagnostics.freeCADoutputActive {
             m.addItem(makeItem("FreeCAD Output: Stop", #selector(stopOut)))
         } else {
@@ -84,6 +108,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         m.addItem(.separator())
+
+        // Launch at Login
         if #available(macOS 13.0, *) {
             let on = SMAppService.mainApp.status == .enabled
             m.addItem(makeItem("Launch at Login: \(on ? "On" : "Off")", #selector(togLaunch)))
@@ -99,22 +125,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return i
     }
 
-    private func makeSourceItem(_ title: String, _ action: Selector, _ isActive: Bool) -> NSMenuItem {
-        if isActive {
-            let i = NSMenuItem(title: "\(title) [active]", action: nil, keyEquivalent: "")
-            i.isEnabled = false
-            i.attributedTitle = NSAttributedString(string: "\(title) [active]",
-                attributes: [.foregroundColor: NSColor.secondaryLabelColor])
-            return i
-        }
-        return makeItem(title, action)
-    }
-
     // MARK: - Actions
 
-    @objc private func zeroAct()  { startSource(.zero) }
-    @objc private func sineAct()  { startSource(.sineRx) }
-    @objc private func orbitAct() { startSource(.orbitPan) }
+    @objc private func zeroAct()    { activateSource(.zero) }
+    @objc private func sineAct()    { activateSource(.sineRx) }
+    @objc private func orbitAct()   { activateSource(.orbitPan) }
+    @objc private func iphoneAct()  { activateSource(.iphone) }
 
     @objc private func startOut() {
         if broadcaster.start() {
@@ -140,22 +156,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func updateStatusIcon() {
-        // Could update icon tint based on state in future
-    }
+    // MARK: - Source Activation
 
-    private func startSource(_ s: BridgeDiagnostics.InputSource) {
+    private func activateSource(_ source: BridgeDiagnostics.InputSource) {
         if !diagnostics.freeCADoutputActive {
             if broadcaster.start() {
                 diagnostics.freeCADoutputActive = true
                 diagnostics.appState = .apiRunning
+            } else {
+                return
             }
         }
-        switch s {
-        case .zero:      motionGen.startZero()
-        case .sineRx:    motionGen.startSineRx()
-        case .orbitPan:  motionGen.startOrbitPan()
-        default:         break
+
+        switch source {
+        case .iphone:
+            motionGen.stop()
+            diagnostics.inputSource = .iphone
+            diagnostics.appState = iphoneReceiver.isReceiving ? .sending : .apiRunning
+            debugLog("Source: iPhone")
+
+        case .zero, .sineRx, .orbitPan:
+            motionGen.stop()
+            switch source {
+            case .zero:     motionGen.startZero()
+            case .sineRx:   motionGen.startSineRx()
+            case .orbitPan: motionGen.startOrbitPan()
+            default: break
+            }
+            diagnostics.inputSource = source
+
+        case .none:
+            motionGen.stop()
         }
     }
 }
