@@ -1,0 +1,17 @@
+"""
+Gyroglide FreeCAD Plugin — Macro Entry Point
+Run this macro to start/stop. Running it again restarts fresh.
+"""
+import sys, os, importlib
+d = os.path.dirname(os.path.abspath(__file__))
+if d not in sys.path: sys.path.append(d)
+if "gyroglide_freecad" in sys.modules:
+    old = sys.modules["gyroglide_freecad"]
+    if hasattr(old, "_ctl") and old._ctl and old._ctl.running:
+        try: old._ctl.stop()
+        except: pass
+    importlib.reload(sys.modules["gyroglide_freecad"])
+else:
+    import gyroglide_freecad
+from gyroglide_freecad import toggle
+toggle()
