@@ -6,16 +6,42 @@
 //
 
 import AppKit
+import Combine
 import SwiftUI
 
 // MARK: - Debug Panel (SwiftUI)
+//
+// Uses a polling timer (20 Hz) to snapshot diagnostics state into @State vars,
+// which guarantees reliable view updates even under NSHostingView.
+// This is safer than @ObservedObject which has known gaps with AppKit hosting.
 
 struct DebugPanelView: View {
-    @ObservedObject var diagnostics: BridgeDiagnostics
+    let diagnostics: BridgeDiagnostics
+
+    // Snapshot state — updated by timer
+    @State private var sFrameCount: UInt64 = 0
+    @State private var sFrameRate: Double = 0
+    @State private var sErrorCount: UInt64 = 0
+    @State private var sLastError: String? = nil
+    @State private var sTotalPackets: UInt64 = 0
+    @State private var sLastSenderIP: String = "-"
+    @State private var sLastPacketBytes: Int = 0
+    @State private var sX: Int16 = 0
+    @State private var sY: Int16 = 0
+    @State private var sZ: Int16 = 0
+    @State private var sRx: Int16 = 0
+    @State private var sRy: Int16 = 0
+    @State private var sRz: Int16 = 0
+    @State private var sLastFrameJSON: String = ""
+    @State private var sFrameLog: [FrameLogEntry] = []
+    @State private var sInputSource: BridgeDiagnostics.InputSource = .none
+    @State private var sLastSendTimestamp: Date? = nil
 
     private let axisLabels = ["X", "Y", "Z", "Rx", "Ry", "Rz"]
     private let axisRange: ClosedRange<Int16> = -350...350
     private let barWidth: CGFloat = 200
+
+    let refreshTimer = Timer.publish(every: 0.05, on: .main, in: .common).autoconnect()
 
     var body: some View {
         ScrollView {
@@ -28,6 +54,12 @@ struct DebugPanelView: View {
 
                 // ── Stats Row ──
                 statsSection
+                    .padding(.vertical, 12)
+
+                Divider()
+
+                // ── Network Diagnostics ──
+                networkSection
                     .padding(.vertical, 12)
 
                 Divider()
@@ -53,6 +85,27 @@ struct DebugPanelView: View {
         }
         .frame(minWidth: 520, minHeight: 700)
         .background(Color(NSColor.controlBackgroundColor))
+        .onReceive(refreshTimer) { _ in
+            snapshot()
+        }
+    }
+
+    // MARK: - Snapshot
+
+    private func snapshot() {
+        sFrameCount = diagnostics.frameCount
+        sFrameRate = diagnostics.frameRate
+        sErrorCount = diagnostics.errorCount
+        sLastError = diagnostics.lastError
+        sTotalPackets = diagnostics.totalPacketsReceived
+        sLastSenderIP = diagnostics.lastSenderIP
+        sLastPacketBytes = diagnostics.lastPacketBytes
+        sX = diagnostics.x; sY = diagnostics.y; sZ = diagnostics.z
+        sRx = diagnostics.rx; sRy = diagnostics.ry; sRz = diagnostics.rz
+        sLastFrameJSON = diagnostics.lastFrameJSON
+        sFrameLog = diagnostics.frameLog
+        sInputSource = diagnostics.inputSource
+        sLastSendTimestamp = diagnostics.lastSendTimestamp
     }
 
     // MARK: - Header
@@ -71,18 +124,18 @@ struct DebugPanelView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(connectionLabel)
                     .font(.system(size: 13, weight: .semibold))
-                Text("Source: \(diagnostics.inputSource.rawValue)")
+                Text("Source: \(sInputSource.rawValue)")
                     .font(.system(size: 11, weight: .regular))
                     .foregroundColor(.secondary)
             }
 
             Spacer()
 
-            if diagnostics.inputSource == .iphone {
+            if sInputSource == .iphone {
                 HStack(spacing: 4) {
                     Image(systemName: "antenna.radiowaves.left.and.right")
                         .font(.system(size: 10))
-                    Text("\(String(format: "%.1f", diagnostics.frameRate)) Hz")
+                    Text("\(String(format: "%.1f", sFrameRate)) Hz")
                         .font(.system(size: 13, weight: .medium, design: .monospaced))
                         .foregroundColor(.secondary)
                 }
@@ -97,9 +150,9 @@ struct DebugPanelView: View {
     }
 
     private var connectionColor: Color {
-        switch diagnostics.inputSource {
+        switch sInputSource {
         case .iphone:
-            guard let ts = diagnostics.lastSendTimestamp else { return .red }
+            guard let ts = sLastSendTimestamp else { return .red }
             return Date().timeIntervalSince(ts) < 3.0 ? .green : .orange
         case .zero, .sineRx, .orbitPan:
             return .blue
@@ -109,9 +162,9 @@ struct DebugPanelView: View {
     }
 
     private var connectionLabel: String {
-        switch diagnostics.inputSource {
+        switch sInputSource {
         case .iphone:
-            guard let ts = diagnostics.lastSendTimestamp else { return "iPhone: Waiting…" }
+            guard let ts = sLastSendTimestamp else { return "iPhone: Waiting…" }
             return Date().timeIntervalSince(ts) < 3.0
                 ? "iPhone: Connected"
                 : "iPhone: Disconnected"
@@ -130,12 +183,12 @@ struct DebugPanelView: View {
 
     private var statsSection: some View {
         HStack(spacing: 0) {
-            statCell(label: "Frames", value: "\(diagnostics.frameCount)")
+            statCell(label: "Frames", value: "\(sFrameCount)")
             Divider().frame(height: 32)
-            statCell(label: "Rate", value: "\(String(format: "%.1f", diagnostics.frameRate)) Hz")
+            statCell(label: "Rate", value: "\(String(format: "%.1f", sFrameRate)) Hz")
             Divider().frame(height: 32)
-            statCell(label: "Errors", value: "\(diagnostics.errorCount)")
-            if let err = diagnostics.lastError {
+            statCell(label: "Errors", value: "\(sErrorCount)")
+            if let err = sLastError {
                 Divider().frame(height: 32)
                 statCell(label: "Last Error", value: err)
                     .foregroundColor(.red)
@@ -152,6 +205,51 @@ struct DebugPanelView: View {
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    // MARK: - Network Diagnostics
+
+    private var networkSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Network")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(.secondary)
+                .padding(.bottom, 4)
+
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Packets received:")
+                            .foregroundColor(.secondary)
+                            .frame(width: 130, alignment: .trailing)
+                        Text("\(sTotalPackets)")
+                            .font(.system(.body, design: .monospaced))
+                    }
+                    HStack {
+                        Text("Last packet:")
+                            .foregroundColor(.secondary)
+                            .frame(width: 130, alignment: .trailing)
+                        Text(sLastPacketBytes > 0 ? "\(sLastPacketBytes) bytes from \(sLastSenderIP)" : "none")
+                            .font(.system(.body, design: .monospaced))
+                    }
+                    HStack {
+                        Text("Decoded frames:")
+                            .foregroundColor(.secondary)
+                            .frame(width: 130, alignment: .trailing)
+                        Text("\(sFrameCount)")
+                            .font(.system(.body, design: .monospaced))
+                    }
+                    HStack {
+                        Text("Decode errors:")
+                            .foregroundColor(.secondary)
+                            .frame(width: 130, alignment: .trailing)
+                        Text("\(sErrorCount)")
+                            .font(.system(.body, design: .monospaced))
+                    }
+                }
+                Spacer()
+            }
+        }
     }
 
     // MARK: - Axis Bars
@@ -173,7 +271,6 @@ struct DebugPanelView: View {
         let value = axisValue(index)
         let label = axisLabels[index]
         let fraction = Double(value) / Double(axisRange.upperBound)
-        // Bar fills from center — positive goes right, negative goes left
         let barFraction = abs(fraction)
         let isPositive = value >= 0
 
@@ -218,12 +315,12 @@ struct DebugPanelView: View {
 
     private func axisValue(_ index: Int) -> Int16 {
         switch index {
-        case 0: return diagnostics.x
-        case 1: return diagnostics.y
-        case 2: return diagnostics.z
-        case 3: return diagnostics.rx
-        case 4: return diagnostics.ry
-        case 5: return diagnostics.rz
+        case 0: return sX
+        case 1: return sY
+        case 2: return sZ
+        case 3: return sRx
+        case 4: return sRy
+        case 5: return sRz
         default: return 0
         }
     }
@@ -244,10 +341,10 @@ struct DebugPanelView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(.secondary)
                 Spacer()
-                if !diagnostics.lastFrameJSON.isEmpty {
+                if !sLastFrameJSON.isEmpty {
                     Button("Copy") {
                         NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(diagnostics.lastFrameJSON, forType: .string)
+                        NSPasteboard.general.setString(sLastFrameJSON, forType: .string)
                     }
                     .buttonStyle(.plain)
                     .font(.system(size: 10))
@@ -256,7 +353,7 @@ struct DebugPanelView: View {
             }
 
             ScrollView(.horizontal, showsIndicators: true) {
-                Text(diagnostics.lastFrameJSON.isEmpty ? "—" : diagnostics.lastFrameJSON)
+                Text(sLastFrameJSON.isEmpty ? "—" : sLastFrameJSON)
                     .font(.system(size: 11, design: .monospaced))
                     .foregroundColor(.primary)
                     .textSelection(.enabled)
@@ -281,27 +378,30 @@ struct DebugPanelView: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundColor(.secondary)
                 Spacer()
-                Text("\(diagnostics.frameLog.count) entries")
+                Text("\(sFrameLog.count) entries")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
             }
 
-            if diagnostics.frameLog.isEmpty {
+            if sFrameLog.isEmpty {
                 Text("No frames received yet.")
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                     .padding(.vertical, 20)
                     .frame(maxWidth: .infinity)
             } else {
-                List {
-                    ForEach(diagnostics.frameLog.reversed()) { entry in
-                        FrameLogRow(entry: entry)
-                            .listRowInsets(EdgeInsets(top: 2, leading: 4, bottom: 2, trailing: 4))
-                            .listRowSeparator(.visible)
+                ScrollView(.vertical) {
+                    LazyVStack(spacing: 0) {
+                        ForEach(sFrameLog.reversed()) { entry in
+                            FrameLogRow(entry: entry)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                            Divider()
+                        }
                     }
                 }
-                .listStyle(.plain)
                 .frame(minHeight: 200, maxHeight: 300)
+                .background(Color(NSColor.textBackgroundColor))
                 .cornerRadius(6)
                 .overlay(
                     RoundedRectangle(cornerRadius: 6)

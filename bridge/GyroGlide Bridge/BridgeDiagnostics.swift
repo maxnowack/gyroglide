@@ -52,6 +52,9 @@ final class BridgeDiagnostics: ObservableObject {
     @Published var lastError: String? = nil
     @Published var sequence: UInt64 = 0
     @Published var frameLog: [FrameLogEntry] = []
+    @Published var totalPacketsReceived: UInt64 = 0
+    @Published var lastSenderIP: String = "-"
+    @Published var lastPacketBytes: Int = 0
 
     private var rateBucket: [Date] = []
     private let rateWindow: TimeInterval = 2.0
@@ -93,6 +96,12 @@ final class BridgeDiagnostics: ObservableObject {
             frameLog.removeFirst(frameLog.count - maxFrameLogSize + 1)
         }
         frameLog.append(entry)
+    }
+
+    func recordPacket(bytes: Int, fromIP: String) {
+        totalPacketsReceived += 1
+        lastPacketBytes = bytes
+        lastSenderIP = fromIP
     }
 
     func setLastFrameJSON(_ json: String) { lastFrameJSON = json }
