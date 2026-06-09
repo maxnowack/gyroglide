@@ -4,7 +4,7 @@ import Foundation
 struct MotionFrame: Codable, Sendable {
     let magic: String
     let version: Int
-    let sequence: UInt32
+    let sequence: UInt64
     let timestampNs: UInt64
     let source: String
     var x: Int16
@@ -13,15 +13,15 @@ struct MotionFrame: Codable, Sendable {
     var rx: Int16
     var ry: Int16
     var rz: Int16
-    var buttons: UInt16
+    var buttons: UInt32
 
     static let magicValue = "GYROGLIDE"
     static let versionValue = 0
     static let axisMin: Int16 = -350
     static let axisMax: Int16 = 350
 
-    init(sequence: UInt32, source: String, rx: Int16 = 0, ry: Int16 = 0, rz: Int16 = 0,
-         x: Int16 = 0, y: Int16 = 0, z: Int16 = 0, buttons: UInt16 = 0) {
+    init(sequence: UInt64, source: String, rx: Int16 = 0, ry: Int16 = 0, rz: Int16 = 0,
+         x: Int16 = 0, y: Int16 = 0, z: Int16 = 0, buttons: UInt32 = 0) {
         self.magic = Self.magicValue
         self.version = Self.versionValue
         self.sequence = sequence

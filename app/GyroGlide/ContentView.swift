@@ -32,7 +32,8 @@ struct ContentView: View {
                 motionManager: motionManager,
                 udp: udp,
                 mapper: mapper,
-                isStreaming: $isStreaming
+                isStreaming: $isStreaming,
+                selectedTab: $selectedTab
             )
             .tabItem {
                 Label("Control", systemImage: "hand.point.up.fill")
@@ -43,8 +44,9 @@ struct ContentView: View {
         .tabViewStyle(.page)
         .indexViewStyle(.page(backgroundDisplayMode: .always))
         .onChange(of: selectedHost) { _, host in
-            if host != nil && selectedTab == 1 {
-                // User can swipe to control after selecting host
+            // Auto-navigate to control page once a host is selected
+            if host != nil {
+                selectedTab = 1
             }
         }
         .onDisappear {
