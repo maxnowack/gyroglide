@@ -10,6 +10,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         self?.broadcaster.send(frame: frame)
     }
 
+    private lazy var debugPanelController: DebugPanelController = {
+        DebugPanelController(diagnostics: diagnostics)
+    }()
+
     private var bonjourService: NetService?
 
     // MARK: - Application Lifecycle
@@ -116,6 +120,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         m.addItem(.separator())
+
+        // Debug Panel toggle
+        let debugItem = makeItem("Debug Panel", #selector(toggleDebugPanel))
+        debugItem.state = debugPanelController.window?.isVisible == true ? .on : .off
+        m.addItem(debugItem)
+
+        m.addItem(.separator())
         m.addItem(makeItem("Quit", #selector(NSApp.terminate(_:))))
     }
 
@@ -147,6 +158,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         diagnostics.freeCADoutputActive = false
         diagnostics.appState = .inactive
         diagnostics.inputSource = .none
+    }
+
+    @objc private func toggleDebugPanel() {
+        if debugPanelController.window?.isVisible == true {
+            debugPanelController.window?.orderOut(nil)
+        } else {
+            debugPanelController.show()
+        }
     }
 
     @objc private func togLaunch() {

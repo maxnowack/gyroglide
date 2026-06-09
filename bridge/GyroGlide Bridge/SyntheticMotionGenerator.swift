@@ -64,7 +64,7 @@ final class SyntheticMotionGenerator {
                                        x: x, y: y, z: z, rx: rx, ry: ry, rz: rz)
         sequence += 1; diagnostics.sequence = sequence
         diagnostics.recordFrame()
-        diagnostics.setLastFrameJSON(MotionFrameCodec.jsonString(frame))
+        diagnostics.logFrame(frame)
         diagnostics.appState = .sending
         if !broadcaster.send(frame: frame) {
             debugLog("Gen: SEND FAILED — isReady=\(broadcaster.isReady) socket=\(broadcaster.socket)")

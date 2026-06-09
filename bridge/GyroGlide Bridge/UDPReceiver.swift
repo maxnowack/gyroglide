@@ -96,6 +96,7 @@ final class UDPReceiver {
         let data = Data(bytes: buf, count: n)
         guard let frame = MotionFrameCodec.decode(data) else {
             errorCount += 1
+            diagnostics.errorCount += 1
             diagnostics.setError("iPhone: invalid frame")
             return
         }
@@ -106,7 +107,7 @@ final class UDPReceiver {
         diagnostics.setAxes(x: frame.x, y: frame.y, z: frame.z,
                             rx: frame.rx, ry: frame.ry, rz: frame.rz)
         diagnostics.recordFrame()
-        diagnostics.setLastFrameJSON(MotionFrameCodec.jsonString(frame))
+        diagnostics.logFrame(frame)
         diagnostics.appState = .sending
 
         // Forward to FreeCAD
