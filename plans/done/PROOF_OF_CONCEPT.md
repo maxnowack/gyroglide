@@ -1,5 +1,26 @@
 # Gyroglide Implementation Plan
 
+## Status
+
+Implemented as of 2026-06 (status recorded 2026-12-10, when the repository
+adopted the agents-template; the body below is unchanged from the plan as
+written). The Bridge ↔ FreeCAD pipeline with synthetic motion and the iOS
+App → Bridge path both work. Deviations from the body:
+
+- The iOS App streams while the control surface is held and sends rotation
+  only; acceleration-based translation is implemented in `MotionMapper` but
+  switched off, and there is no Calibrate button — the plugin's baseline
+  takes its place (`docs/ARCHITECTURE.md` §"Gyroglide App").
+- Bonjour discovery, listed below as later work, is implemented.
+- The FreeCAD plugin orbits the camera around the cached focal point with
+  baseline and neutral handling instead of the adapter list in Part 2, and
+  it parses frames leniently without checking `magic`/`version`
+  (`docs/ARCHITECTURE.md` §"Contracts").
+
+The body calls itself the source of truth and asks for a root `README.md`
+with build, protocol and test sections; since the adoption the living documents under `docs/` own
+those concerns (`AGENTS.md` §"Living documents and their owners").
+
 Gyroglide is a proof-of-concept system that turns an iPhone into a motion-based 3D navigation controller for FreeCAD on macOS.
 
 This plan replaces the earlier primary approach of emulating a 3Dconnexion/SpaceMouse-style virtual HID device. The virtual-HID path is now considered an optional research track because Apple's `HIDVirtualDevice` API requires a restricted entitlement and DriverKit introduces significant signing, installation, and system-extension complexity.

@@ -1,0 +1,84 @@
+# Plan index
+
+Rules for structure and upkeep: `AGENTS.md` §"Documentation structure" and
+§"Plan and ADR rules". In short: `plans/` holds open or in-progress plans,
+`plans/done/` the implemented ones. This index is updated with every status
+change; the authoritative status description always lives in the plan's own
+`## Status` section.
+
+## Open / in progress (`plans/`)
+
+| Plan | Topic | State |
+| --- | --- | --- |
+
+## Implemented (`plans/done/`)
+
+| Plan | Topic | Done |
+| --- | --- | --- |
+| [PROOF_OF_CONCEPT](done/PROOF_OF_CONCEPT.md) | iPhone → Bridge → FreeCAD proof of concept, software-only | 2026-06 |
+
+## Known open work without a plan yet
+
+Named by the rules and documents that depend on it; each gets a plan file
+here before it is started.
+
+- **Checks per unit.** A `precommit`-style command and a test target for
+  `app/` and `bridge/`, and a check and tests for `freecad/` (`AGENTS.md`
+  §"Conventions shared by every unit of one stack", the area files'
+  §"Tests").
+- **One protocol definition.** The frame type is copied in `app/` and
+  `bridge/` and re-implemented in `freecad/`; a shared Swift package for the
+  two Swift copies, and a contract test the Python side runs against the
+  same sample frames, would make drift fail a check instead of the view.
+- **Design tokens.** Extract the literals in the App's screens and the
+  Bridge's debug panel into the tokens and components of `docs/DESIGN.md`.
+- **End-to-end test plans.** `e2e/` with a coverage index in `app/` and
+  `bridge/`, one plan per feature in `docs/SPEC.md`.
+
+## The shape of a plan
+
+A plan is `plans/<NAME>.md`, `NAME` in upper snake case naming the concern,
+not the ticket. It has these sections:
+
+```markdown
+# <Title: what the plan delivers, as a sentence>
+
+## Status
+
+<First sentence: the actual implementation status, with a date.
+Deviations from the plan, items the user descoped — each with the decision
+that descoped it — and dated addenda once the plan is done. A duty the
+work made necessary is never listed here as open (`AGENTS.md` §"Plan and
+ADR rules").>
+
+## Problem
+
+<What is wrong or missing, with the measurement or the incident that says
+so. Cite the report, the log line, the number.>
+
+## Goal
+
+<What is true when the plan is done, stated so that it can be checked.>
+
+## Approach
+
+<The chosen approach and the alternatives that were considered, with the
+reason each was rejected. A decision this section makes that meets the ADR
+bar gets its ADR; the plan cites it.>
+
+## Phases
+
+<One subsection per phase, each with a Definition of Done that a reader can
+verify. Sized to be productive but focused: big enough to get somewhere,
+small enough not to lose the thread.>
+
+## Risks
+
+<What could go wrong while this is built or once it ships, and what
+mitigates it. Where the dossier is maintained, each row this plan adds to
+or removes from its risk register (`docs/DOSSIER.md` §10).>
+
+## Open questions
+
+<What has to be decided by the user before or during the work.>
+```
