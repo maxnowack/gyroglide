@@ -52,6 +52,14 @@ default" no longer holds, by the user's decision of 2026-12-10: the
 default is free rotation, and turntable is an option. This also answers
 open question 4.
 
+The next device test showed that tipping over the top made the model turn
+back. The cause was in the App, not the plugin. `MotionMapper` derived the
+phone's pointing direction from its pose on every sample, and that
+direction flips by 180° once the phone tips 45° past upright, or 45° top
+down from flat. A simulation showed `rx` jumping from +60 to −60 °/s
+there. The direction is now fixed at the grab and carried along with the
+gyro. In the same simulation `rx` stays constant through a full 360° tip.
+
 Not yet done:
 
 - **Free rotation on the device.** The user still has to confirm it.

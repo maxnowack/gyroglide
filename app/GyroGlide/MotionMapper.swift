@@ -5,9 +5,12 @@ import Foundation
 /// (docs/adr/0004-motion-frames-carry-screen-space-velocities.md).
 ///
 /// The phone's rotation rate is expressed in a frame built from gravity and
-/// the direction the phone points at (its top edge or its back, whichever
-/// is more horizontal), so the meaning of each turn does not depend on how
-/// the phone is held or which way the user faces.
+/// the direction the phone points at when the user grabs (its top edge or
+/// its back, whichever is more horizontal), so the meaning of each turn does
+/// not depend on how the phone is held or which way the user faces. That
+/// direction is fixed in the room for the whole grab and carried along with
+/// the gyro; re-deriving it from the pose would flip it by 180° once the
+/// phone tips past 45° beyond upright, and the model would turn back.
 final class MotionMapper {
     /// Model degrees per phone degree.
     var gain: Double = 2.0
@@ -21,12 +24,18 @@ final class MotionMapper {
 
     typealias Axes = (rx: Int16, ry: Int16, rz: Int16, x: Int16, y: Int16, z: Int16)
 
+    /// A late sample never carries the pointing direction further than this.
+    static let maxSampleInterval: TimeInterval = 0.1
+
     private var smoothed = SIMD3<Double>(repeating: 0)
-    private var lastForward: SIMD3<Double>?
+    /// The grab's pointing direction in device coordinates, horizontal in the room.
+    private var forward: SIMD3<Double>?
+    private var lastTimestamp: TimeInterval?
 
     func reset() {
         smoothed = SIMD3(repeating: 0)
-        lastForward = nil
+        forward = nil
+        lastTimestamp = nil
     }
 
     func map(_ sample: MotionManager.Sample) -> Axes {
@@ -43,28 +52,42 @@ final class MotionMapper {
     }
 
     /// The phone's rotation rate about the screen's right, up and toward-viewer
-    /// axes, rad/s, or nil while the pointing direction is undefined.
+    /// axes, rad/s, or nil without gravity.
     func screenRate(_ sample: MotionManager.Sample) -> SIMD3<Double>? {
         let gravityLength = length(sample.gravity)
         guard gravityLength > 0.1 else { return nil }
         let up = -sample.gravity / gravityLength
-
-        // Held flat, the top edge (+y) points at the monitor; held upright,
-        // the back (-z) does. Their horizontal parts add up in between.
-        let pointing = horizontal(SIMD3(0, 1, 0), up) + horizontal(SIMD3(0, 0, -1), up)
-        var forward = lastForward
-        if length(pointing) > 0.2 {
-            forward = pointing / length(pointing)
-        }
-        guard let forward else { return nil }
-        lastForward = forward
-
-        let right = cross(forward, up)
-        let toward = -forward
         let w = sample.rotationRate
+
+        var direction: SIMD3<Double>
+        if let previous = forward, let last = lastTimestamp {
+            // A direction fixed in the room turns the other way in device
+            // coordinates: d/dt v = -ω × v.
+            let dt = min(max(sample.timestamp - last, 0), Self.maxSampleInterval)
+            direction = horizontal(previous - cross(w, previous) * dt, up)
+        } else {
+            direction = grabDirection(up)
+        }
+        lastTimestamp = sample.timestamp
+        guard length(direction) > 1e-6 else { return nil }
+        direction /= length(direction)
+        forward = direction
+
+        let right = cross(direction, up)
+        let toward = -direction
         return SIMD3(dot(w, right), dot(w, up), dot(w, toward))
     }
 
+    /// Where the phone points when grabbed, horizontal in the room.
+    private func grabDirection(_ up: SIMD3<Double>) -> SIMD3<Double> {
+        // Held flat, the top edge (+y) points at the monitor; held upright,
+        // the back (-z) does. Their horizontal parts add up in between.
+        let pointing = horizontal(SIMD3(0, 1, 0), up) + horizontal(SIMD3(0, 0, -1), up)
+        if length(pointing) > 0.2 { return pointing }
+        // Tipped so far that both cancel: the phone's x axis is then nearly
+        // horizontal and is the screen's right.
+        return cross(up, horizontal(SIMD3(1, 0, 0), up))
+    }
     private func horizontal(_ v: SIMD3<Double>, _ up: SIMD3<Double>) -> SIMD3<Double> {
         v - up * dot(v, up)
     }

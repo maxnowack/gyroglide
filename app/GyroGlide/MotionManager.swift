@@ -11,6 +11,8 @@ final class MotionManager: ObservableObject {
         let rotationRate: SIMD3<Double>
         /// Gravity direction, in g; points toward the earth.
         let gravity: SIMD3<Double>
+        /// Sample time, seconds since boot.
+        let timestamp: TimeInterval
     }
 
     private let motion = CMMotionManager()
@@ -39,7 +41,8 @@ final class MotionManager: ObservableObject {
         let g = d.gravity
         return Sample(
             rotationRate: SIMD3(r.x, r.y, r.z),
-            gravity: SIMD3(g.x, g.y, g.z)
+            gravity: SIMD3(g.x, g.y, g.z),
+            timestamp: d.timestamp
         )
     }
 }
