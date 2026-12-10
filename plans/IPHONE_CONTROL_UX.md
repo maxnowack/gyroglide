@@ -1,0 +1,252 @@
+# The iPhone steers FreeCAD the way a 3D mouse does, without looking at it
+
+## Status
+
+Not started (2026-12-10). The plan is written and confirmed; Phase 1 has
+not begun. The open questions below are not yet answered: Phase 1 does not
+depend on them, and Phase 2 is built so that their answers are settings,
+not rewrites.
+
+## Problem
+
+The proof of concept (`plans/done/PROOF_OF_CONCEPT.md`) works, but the
+user's own verdict on 2026-12-10 is that steering is usable and not good:
+turning the phone the way one wants to see the object is not intuitive.
+Reading the code, five causes stand out. Each of them can produce that
+verdict alone:
+
+1. **Absolute 1:1 mapping.** The App sends the phone's attitude in degrees
+   (`MotionMapper.map`, `rotationGain` 180 per π), and the Plugin orbits
+   the camera by that angle from the stream-start pose
+   (`_apply_motion` in `freecad/gyroglide_freecad.py`). A wrist turns
+   comfortably by about ±40°. Seeing the back of the part means re-gripping
+   or turning the phone upside down.
+2. **Phone-frame axes, not screen-frame axes.** `rx`/`ry`/`rz` are the
+   phone's roll/pitch/yaw in the `.xArbitraryZVertical` frame
+   (`MotionManager.start`). What "tilt forward" does to the model depends on
+   how the phone is held, so the user translates in their head.
+3. **Free trackball, not turntable.** Every delta rotates the camera and,
+   with `ALLOW_ROLL = True`, its up vector, so the model's horizon tilts.
+   CAD users nearly always want the world's up axis to stay up.
+4. **Rotation only.** `useAccel: false` in the control view: translation
+   and zoom always send zero, so every pan and zoom goes back to the mouse.
+5. **No feedback for an eyes-on-monitor instrument.** The control surface
+   is one large area with text on it; there is no haptic confirmation of
+   grabbing, of a mode, or of reaching an aligned view.
+
+## Goal
+
+When this plan is done:
+
+- The user orbits, pans and zooms the FreeCAD view from the iPhone without
+  looking at the phone and without re-gripping for a half turn.
+- Orbiting is a turntable about the world's up axis by default: the model's
+  horizon does not tilt unless the user asks for free rotation.
+- Directions are screen-relative: moving the phone to the right turns the
+  model to the right, whatever the phone's absolute heading.
+- Grabbing, switching between rotate and pan, and passing an aligned
+  standard view are each confirmed by a haptic the user can feel.
+- Fit-all and the standard views (front, top, right, isometric) can be
+  reached from the phone.
+- The interaction the user chose after trying the prototypes is the
+  default, its behavior is specified in `docs/SPEC.md`, and it has an
+  end-to-end test plan executed on a physical iPhone.
+
+## Approach
+
+### Interaction: grip zones, with two ways to rotate tried side by side
+
+The control page becomes a set of large thumb zones that can be hit blind:
+
+- **Rotate zone.** While the thumb rests here, phone motion rotates.
+- **Pan zone.** While the thumb rests here, the same motion pans in the
+  screen plane.
+- **Pinch** anywhere zooms. **Double tap** fits all. **An edge swipe**
+  jumps to a standard view.
+
+How motion rotates is the open feel question. It is decided by trying both
+modes on the device, not on paper:
+
+- **A · Grab and turn (direct, relative).** Touch-down grabs the model and
+  touch-up releases it; re-gripping is part of the design (a clutch). The
+  phone's rotation *since the last frame*, expressed in the screen frame,
+  turns the model, through a speed-dependent gain: slow is fine-grained,
+  fast covers 180° in about 30° of wrist. The appeal is that it feels like
+  holding the part.
+- **B · Tilt for speed (rate control, 3D-mouse style).** Touch-down takes
+  the current pose as neutral. The tilt away from it, after a deadzone and
+  a progressive curve, sets the rotation *speed*; holding still at a tilt
+  keeps turning, and release stops. The appeal is unlimited rotation with
+  no wrist strain and precise slow motion. This is how a SpaceMouse
+  behaves.
+
+Considered and rejected:
+
+- **Keeping the absolute mapping and only fixing axes and gain.** It still
+  caps the turn at what the wrist allows, which is cause 1 above.
+- **Touchscreen gestures only (trackpad-style orbit, pan, zoom).** Familiar,
+  but it gives up the motion sensing that is the product, and a laptop
+  trackpad already does it.
+- **Translation from integrated acceleration.** It drifts by centimeters
+  within a second. Pan comes from the same rotation signal in the pan zone
+  instead.
+
+### Contract: frames carry camera-space velocities (protocol v1)
+
+Both modes, and a 3D mouse, can be expressed as one thing: a velocity per
+axis in the camera's frame. Mode A's velocity is the gained attitude change
+divided by the frame interval; mode B's is the tilt curve. The App
+therefore owns *the feel* (modes, zones, gain curves, deadzone, haptics),
+and the Plugin owns *the camera* (integrating velocities against the
+current view each tick, the turntable constraint about the world's up axis,
+pan scaled to the visible extent, zoom that works for perspective and
+orthographic cameras).
+
+The change for each component:
+
+- **Wire.** `version` becomes 1. `rx`/`ry`/`rz` become angular velocities
+  in camera space (orbit yaw about up, orbit pitch, roll) and
+  `x`/`y`/`z` become pan and zoom velocities, each in the existing
+  −350…+350 range scaled to a full-scale speed that the ADR fixes. The
+  `buttons` bitmask gains fit-all and the standard views as one-shot
+  events.
+- **Plugin.** It applies motion incrementally to the *current* camera
+  rather than as an offset from a stream-start neutral. The baseline and
+  neutral-commit logic disappear with it.
+- **Stale handling.** The Plugin stops a stale stream within about 150 ms,
+  not 1 s, because a stale velocity keeps the view spinning.
+- **Bridge.** It accepts v1 and its synthetic modes produce v1 velocities.
+
+This is a breaking change of the Gyroglide Motion Protocol, shipped as one
+joint release of all three units (`AGENTS.md` §"Conventions shared by
+every unit of one stack"), and it meets the ADR bar. **ADR 0004** records
+it in Phase 1, before the code: the velocity semantics, the full-scale
+values, the camera frame, and the rejected alternative. That alternative
+was the App sending raw attitude while the Plugin owns the feel: it would
+put the tunables a user adjusts on the phone into FreeCAD, and every future
+receiver would re-implement them.
+
+## Phases
+
+### Phase 1 — Velocity contract and a camera that integrates it
+
+Work:
+
+- ADR 0004.
+- Protocol v1 in `app/GyroGlide/MotionFrame.swift`,
+  `bridge/GyroGlide Bridge/MotionFrame.swift` and `_parse_packet`, with
+  `docs/ARCHITECTURE.md` §"Contracts" and §"Axis model" updated together.
+- The Plugin integrates the velocities: turntable orbit about the world's
+  up axis through the focal point, pan in the screen plane scaled to the
+  visible extent, zoom for both camera types, stop on stale within 150 ms.
+- The Bridge's synthetic modes are rewritten to v1 ("Orbit" turns at a
+  constant rate, "Orbit+Pan" adds a pan).
+- The App keeps its current screen. It sends mode A's rotation as v1
+  velocities, so the pipeline is usable end to end.
+- The first plain-`python3` tests cover the integration helpers and the
+  parser's v1 shape (`freecad/AGENTS.md` §"Tests").
+
+Definition of Done:
+
+- With the Bridge's Orbit mode, the FreeCAD view turns about the world's
+  up axis at a steady rate without its horizon tilting, and it stops
+  within 150 ms of switching the output off. Checked in FreeCAD with both
+  a perspective and an orthographic camera.
+- With the iPhone, holding and turning the phone to the right turns the
+  model to the right, for any heading the phone starts at (the user
+  performs and reports this).
+- The new Python tests pass. Both Swift units build without new warnings,
+  and swift-format shows no new findings in the touched files.
+- ADR 0004 is accepted, and `docs/ARCHITECTURE.md` describes v1.
+
+### Phase 2 — Prototype the interaction on the device
+
+Work:
+
+- The control page is rebuilt as grip zones: rotate, pan, pinch to zoom,
+  double tap to fit all.
+- Modes A and B are both implemented. A switch on the control page selects
+  the mode, and a small tuning sheet exposes gain, curve and deadzone, so
+  the user can compare them in one sitting without a rebuild.
+- Haptics are added on grab, on release and on a zone change.
+- Interaction logic lives in a new type beside `MotionMapper` (one per
+  mode, pure, fed attitude samples and touch state, returning velocities).
+  It is not added to the control view's send timer (`app/AGENTS.md`
+  §"Coding rules").
+- The first App test target covers both mode types as pure functions.
+
+Definition of Done:
+
+- On a physical iPhone, the user can orbit, pan, zoom and fit all in
+  FreeCAD without the mouse, in either mode, and switch modes and tunables
+  live.
+- The mode types' tests pass. The build and lint are clean as in Phase 1.
+- The user has tried both modes and decided: one of them as the default,
+  both kept as a setting, or a combination. The decision, and the tunable
+  values they settled on, are recorded in this plan's Status section.
+
+### Phase 3 — Finish the chosen interaction
+
+Work:
+
+- The chosen mode becomes the default and the prototype-only tuning UI is
+  removed or reduced to the settings the user wants to keep.
+- Snapping: when the view comes within a few degrees of a standard view, a
+  haptic detent marks it, and a short dwell snaps it exactly.
+- An edge swipe to a standard view is added.
+- The control and connect screens are moved onto tokens and components in
+  `docs/DESIGN.md`. The control page is rebuilt anyway, and the design
+  system rules (`docs/ARCHITECTURE_PRINCIPLES.md` §"Design system") forbid
+  adding a new screen from literals. This closes the design-token item in
+  `plans/README.md` for the App, while the Bridge's panel stays open.
+- VoiceOver labels and actions are added for every zone and button.
+- `docs/SPEC.md` §"Steer the view by tilting" is rewritten for the new
+  behavior with its acceptance criteria.
+- `app/e2e/` gets the flow's end-to-end test plan and the coverage index.
+
+Definition of Done:
+
+- The end-to-end plan has been executed against FreeCAD on a physical
+  iPhone, including the screen-reader pass, and the outcome is in the
+  Status section.
+- Every goal above holds when checked against the running product.
+- `docs/SPEC.md`, `docs/DESIGN.md` and `docs/ARCHITECTURE.md` describe
+  what was built.
+- The plan is moved to `plans/done/` with references rewritten.
+
+## Risks
+
+- **Lost frames under velocity semantics.** With velocities, a dropped UDP
+  frame loses a sliver of motion rather than being corrected by the next
+  frame. At 60 Hz on a local network this is invisible. If it is not, the
+  frame carries a cumulative counter and the Plugin catches up.
+- **A stale stream keeps spinning.** If the App dies mid-stream, the last
+  velocity persists until the stale timeout. The 150 ms timeout in Phase 1
+  and the existing three neutral frames on every stop path
+  (`app/AGENTS.md` §"Local network and discovery") bound it.
+- **Yaw drift.** `.xArbitraryZVertical` has no magnetometer correction and
+  its yaw drifts slowly. Mode A uses frame-to-frame deltas and mode B a
+  neutral taken at touch-down, so neither accumulates drift across grabs.
+- **Camera API variance.** Turntable and zoom differ between perspective
+  and orthographic cameras and between FreeCAD versions. They go through
+  the existing camera helpers with fallbacks (`freecad/AGENTS.md`
+  §"Camera API"), and Phase 1 verifies both camera types.
+- **Feel cannot be verified by the agent.** Every judgment about how it
+  feels is the user's, on the device. Phase 2 exists so that this judgment
+  happens before polishing, not after it.
+
+## Open questions
+
+Asked on 2026-12-10, not yet answered. None blocks Phase 1.
+
+1. Is the phone held in the air while working, or does it lie or stand on
+   the desk? This decides whether mode B's neutral is the touch-down pose
+   (in the air) or flat (on the desk).
+2. One hand on the phone and the other on the mouse, or both hands on the
+   phone? This decides the zone layout (thumb reach of one hand versus two).
+3. What bothered most in the current version: direction, range, the
+   tilting horizon, or the missing pan and zoom?
+4. Turntable only, or a free-rotation option as well?
+5. The protocol change is breaking. Is one joint release of App, Bridge
+   and Plugin acceptable, with no compatibility for v0 senders? Nothing
+   outside this repository is known to send v0.
