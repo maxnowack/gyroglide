@@ -32,11 +32,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         statusItem.menu = menu
 
-        // Auto-start FreeCAD output
+        // Auto-start FreeCAD output and default to iPhone input
         if broadcaster.start() {
             diagnostics.freeCADoutputActive = true
             diagnostics.appState = .apiRunning
-            motionGen.startZero()
+            // Default source: iPhone (waits for incoming frames)
+            motionGen.stop()
+            diagnostics.inputSource = .iphone
+            diagnostics.appState = .apiRunning
+            debugLog("Source: iPhone (default)")
         }
 
         // Auto-start iPhone receiver (listens on 0.0.0.0:55731)
