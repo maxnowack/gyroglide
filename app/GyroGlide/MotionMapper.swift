@@ -52,6 +52,13 @@ final class MotionMapper {
 
     private func smooth(_ prev: Double, _ raw: Double, _ alpha: Double, dz: Double) -> Double {
         let v = abs(raw) < dz ? 0 : raw
+        // Detect angular wrap: if the raw value jumped by more than half the
+        // rotation range (~180°), it means the attitude crossed the -π/+π
+        // boundary. Skip smoothing to avoid an artificial easing through 0°.
+        let diff = v - prev
+        if diff > 180 || diff < -180 {
+            return v
+        }
         return prev * (1 - alpha) + v * alpha
     }
 

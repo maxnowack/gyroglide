@@ -6,7 +6,5 @@
 	<array>
 		<string>_gyroglide._tcp</string>
 	</array>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Gyroglide needs local network access to discover the Gyroglide Bridge on your Mac.</string>
 </dict>
 </plist>
