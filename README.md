@@ -61,6 +61,8 @@ and `tail_log()` in FreeCAD's Python console.
 
 ## Legal
 
+Gyroglide is released under the MIT License (`LICENSE`).
+
 FreeCAD, macOS and iPhone are trademarks of their respective owners.
 3Dconnexion, SpaceMouse, SpaceNavigator, 3DxWare and CadMouse are
 trademarks of 3Dconnexion SE; this project does not use, emulate or
