@@ -28,7 +28,7 @@ unit — read them before making changes here.
 
 ## Verifying a change
 
-- **(MUST)** Anything that depends on CoreMotion — the attitude, the
+- **(MUST)** Anything that depends on CoreMotion — the rotation rate, the
   mapping, the hold-to-stream timing, what FreeCAD does with it — is
   verified on a physical iPhone against a running Bridge and FreeCAD, never
   only in the simulator: the simulator has no motion sensors, so a green
@@ -36,14 +36,14 @@ unit — read them before making changes here.
   phone; tilting it and judging the view is a step the user performs and
   reports, and the summary says so.
 - **(SHOULD)** Verify the sender side without the phone where it can be:
-  the frames the App would send for a given attitude are a pure function of
+  the frames the App would send for a given motion sample are a pure function of
   `MotionMapper`, and the Bridge's debug panel shows exactly what arrives
   (`bridge/AGENTS.md` §"Verifying a change").
 
 ## Tests
 
 There is no test target yet. The first test target gets `MotionMapper`
-(degrees, deadzone, clamping, the ±180° wrap) and `MotionFrameCodec`
+(the screen-frame mapping and its signs, deadzone, clamping) and `MotionFrameCodec`
 (round-trip, rejection of wrong `magic`/`version`) first: both are pure,
 and both are where a sign or a range error would otherwise surface only as
 a view that moves wrong.

@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| [IPHONE_CONTROL_UX](IPHONE_CONTROL_UX.md) | iPhone steering as a 3D mouse: velocity protocol v1, grip zones, grab vs. tilt-rate modes, haptics | Not started |
+| [IPHONE_CONTROL_UX](IPHONE_CONTROL_UX.md) | iPhone steering as a 3D mouse: velocity protocol v1, grip zones, grab vs. tilt-rate modes, haptics | Phase 1 implemented, awaiting device check |
 
 ## Implemented (`plans/done/`)
 
@@ -24,7 +24,8 @@ Named by the rules and documents that depend on it; each gets a plan file
 here before it is started.
 
 - **Checks per unit.** A `precommit`-style command and a test target for
-  `app/` and `bridge/`, and a check and tests for `freecad/` (`AGENTS.md`
+  `app/` and `bridge/`, and a `precommit`-style check for `freecad/`,
+  whose tests exist (`freecad/tests/`) (`AGENTS.md`
   §"Conventions shared by every unit of one stack", the area files'
   §"Tests").
 - **One protocol definition.** The frame type is copied in `app/` and

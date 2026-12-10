@@ -50,3 +50,4 @@ able to tell what was decided without opening the file.
 - [0001 – The project keeps no technical dossier](0001-the-project-keeps-no-technical-dossier.md)
 - [0002 – Gyroglide drives FreeCAD through a plugin, not a virtual HID device](0002-freecad-is-driven-by-a-plugin-not-a-virtual-hid-device.md)
 - [0003 – Motion frames are JSON over UDP, relayed by the Bridge](0003-motion-frames-are-json-over-udp-relayed-by-the-bridge.md)
+- [0004 – Motion frames carry screen-space velocities, and the sender owns the feel](0004-motion-frames-carry-screen-space-velocities.md)

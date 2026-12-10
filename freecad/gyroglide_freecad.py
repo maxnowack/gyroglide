@@ -3,13 +3,17 @@ gyroglide_freecad.py
 
 Gyroglide FreeCAD macro module.
 
-Behavior:
-- Current FreeCAD camera/view is zero when streaming starts.
-- First iPhone packet becomes the phone baseline, so the camera does not jump.
-- Later packets are applied as deltas from that baseline.
-- The camera orbits the cached focal point and always points at it.
-- If streaming stops, the last useful applied camera pose is committed as the new neutral.
-- Final zero/reset packets are debounced so stopping the stream does not flicker back to start.
+Behavior (Gyroglide Motion Protocol v1,
+docs/adr/0004-motion-frames-carry-screen-space-velocities.md):
+- Every frame states how fast the model on screen should move right now:
+  rotation about the screen's right/up/out axes, pan right/up, zoom in.
+- The GUI timer integrates the latest speeds against the *current* camera,
+  scaled by the real time since its last tick. A new frame replaces the
+  speeds; a neutral frame stops; a stream silent for STALE_PACKET_SECONDS
+  counts as stopped.
+- Rotation orbits the camera's focal point. With TURNTABLE on, rotation
+  about the screen's up axis turns about the world's up axis and roll is
+  ignored, so the model's horizon never tilts.
 
 Expected wrapper:
 
@@ -32,13 +36,11 @@ Console helpers:
     start()
     stop()
     toggle()
-    recache()
-    commit()
     status()
     debug()
     tail_log()
     clear_log()
-    send_test_packet(rx=20, ry=10, rz=0)
+    send_test_packet(ry=15)    # one frame: 30 deg/s for STALE_PACKET_SECONDS
     send_zero_test_packet()
 """
 
@@ -80,49 +82,39 @@ except Exception:
 DEFAULT_HOST = "0.0.0.0"
 DEFAULT_PORT = 55732
 
-ANGLE_SCALE = 1.0
-TRANSLATION_SCALE = 1.0
+PROTOCOL_VERSION = 1
 
-MAX_ABS_DEGREES = 1000000.0
-MAX_ABS_TRANSLATION = 1000000.0
+# Wire units (ADR 0004). One count on the wire is:
+WIRE_DEGREES_PER_SECOND = 2.0  # rx, ry, rz
+WIRE_HEIGHTS_PER_SECOND = 0.01  # x, y: visible heights per second
+WIRE_EFOLDS_PER_SECOND = 0.01  # z: zoom e-folds per second
+WIRE_AXIS_LIMIT = 350.0
+
+# User tuning: multipliers on top of the wire units.
+ROTATION_SPEED_SCALE = 1.0
+PAN_SPEED_SCALE = 1.0
+ZOOM_SPEED_SCALE = 1.0
+
+# Turntable: screen-up rotation turns about the world's up axis, roll is
+# ignored, and the view never tips over the pole.
+TURNTABLE = True
+WORLD_UP = (0.0, 0.0, 1.0)
+POLE_MARGIN_DEGREES = 1.0
 
 GUI_TIMER_INTERVAL_MS = 16
+# A late GUI tick (FreeCAD busy) never moves the view by more than this.
+MAX_TICK_SECONDS = 0.05
 
 HEARTBEAT_SECONDS = 3.0
-STALE_PACKET_SECONDS = 1.0
-STALE_COMMIT_SECONDS = 0.75
-
-# Important:
-# If the stream stops and the app sends one/few final zero packets, applying
-# those immediately causes the flicker you described. This debounce means:
-# - a brief zero burst is ignored, preserving the last useful pose
-# - a deliberate return-to-zero still works if it remains zero long enough
-ZERO_RETURN_CONFIRM_SECONDS = 0.35
+STALE_PACKET_SECONDS = 0.15
 
 LOG_TO_FILE = True
 LOG_EVERY_PACKET = False
 LOG_EVERY_APPLY = False
 
-EULER_ORDER = "ZYX"
-
-# Current direction tuning from your tests.
-INVERT_RX = True
-INVERT_RY = True
-INVERT_RZ = False
-
-# x/y/z are focal-point translation values.
-INVERT_X = True
-INVERT_Y = True
-INVERT_Z = True
-
-ALLOW_ROLL = True
-USE_PLUGIN_UNWRAP = True
-
 FALLBACK_FOCAL_DISTANCE = 100.0
+MIN_FOCAL_DISTANCE = 1e-6
 ZERO_EPSILON = 1e-9
-
-COMMITTABLE_ROTATION_EPSILON_DEG = 0.01
-COMMITTABLE_TRANSLATION_EPSILON = 0.000001
 
 _ctl = None
 
@@ -136,6 +128,8 @@ def _module_dir():
 
 LOG_PATH = os.path.join(_module_dir(), "gyroglide_freecad.log")
 
+ZERO_VELOCITY = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+
 
 class GyroglideController:
     def __init__(self):
@@ -148,16 +142,10 @@ class GyroglideController:
         self._timer = None
         self._lock = threading.RLock()
 
+        self._velocity = ZERO_VELOCITY
         self._last_packet = None
         self._last_packet_at = None
-
-        self._last_rotation = (0.0, 0.0, 0.0)
-        self._last_wrapped_rotation = (0.0, 0.0, 0.0)
-        self._last_unwrapped_absolute_rotation = (0.0, 0.0, 0.0)
-        self._last_unwrapped_relative_rotation = (0.0, 0.0, 0.0)
-        self._last_translation = (0.0, 0.0, 0.0)
-        self._last_raw_translation = (0.0, 0.0, 0.0)
-        self._last_relative_translation = (0.0, 0.0, 0.0)
+        self._last_tick_at = None
 
         self._last_error = None
         self._last_apply_error = None
@@ -167,35 +155,11 @@ class GyroglideController:
         self._packets_received = 0
         self._packets_parsed = 0
         self._packets_bad = 0
-        self._applies_attempted = 0
         self._applies_ok = 0
         self._applies_failed = 0
         self._udp_errors = 0
         self._timer_ticks = 0
-        self._commits = 0
-        self._ignored_zero_packets = 0
-
         self._started_at = None
-        self._neutral = None
-
-        self._pending_motion = None
-        self._pending_seq = 0
-        self._applied_seq = 0
-
-        self._unwrap_initialized = False
-        self._prev_wrapped_rotation = (0.0, 0.0, 0.0)
-        self._continuous_absolute_rotation = (0.0, 0.0, 0.0)
-        self._baseline_continuous_rotation = (0.0, 0.0, 0.0)
-        self._baseline_translation = (0.0, 0.0, 0.0)
-
-        self._stream_active = False
-        self._committed_after_stale = False
-
-        self._last_committable_camera = None
-        self._last_committable_at = None
-        self._last_committable_motion = None
-
-        self._zero_return_started_at = None
 
     def start(self, host=DEFAULT_HOST, port=DEFAULT_PORT):
         with self._lock:
@@ -205,14 +169,7 @@ class GyroglideController:
 
             self.host = host
             self.port = int(port)
-            self._reset_runtime_counters()
-            self._reset_phone_baseline()
-            self._stream_active = False
-            self._committed_after_stale = False
-            self._last_committable_camera = None
-            self._last_committable_at = None
-            self._last_committable_motion = None
-            self._zero_return_started_at = None
+            self._reset_runtime_state()
 
             _log("=== Gyroglide start requested ===")
             _log("Log path: %s" % LOG_PATH)
@@ -227,9 +184,6 @@ class GyroglideController:
                 self._last_error = "PySide/PySide2 QtCore is not available; cannot run GUI timer."
                 _err(self._last_error)
                 _log(self._last_error)
-                return False
-
-            if not self.recache(reset_phone_baseline=True):
                 return False
 
             try:
@@ -260,24 +214,21 @@ class GyroglideController:
             _log("Started on UDP %s:%s" % (self.host, self.port))
             return True
 
-    def _reset_runtime_counters(self):
+    def _reset_runtime_state(self):
+        self._velocity = ZERO_VELOCITY
+        self._last_packet = None
+        self._last_packet_at = None
+        self._last_tick_at = None
         self._last_error = None
         self._last_apply_error = None
         self._last_udp_error = None
         self._packets_received = 0
         self._packets_parsed = 0
         self._packets_bad = 0
-        self._applies_attempted = 0
         self._applies_ok = 0
         self._applies_failed = 0
         self._udp_errors = 0
         self._timer_ticks = 0
-        self._commits = 0
-        self._ignored_zero_packets = 0
-        self._pending_motion = None
-        self._pending_seq = 0
-        self._applied_seq = 0
-        self._last_packet_at = None
         self._last_heartbeat_at = time.time()
         self._started_at = time.time()
 
@@ -288,13 +239,8 @@ class GyroglideController:
                 return True
 
             _log("=== Gyroglide stop requested ===")
-
-            try:
-                self._commit_saved_or_current_camera_as_neutral(reason="stop")
-            except Exception:
-                _log("Commit on stop failed:\n%s" % traceback.format_exc())
-
             self.running = False
+            self._velocity = ZERO_VELOCITY
             self._cleanup_socket()
 
         self._stop_gui_timer()
@@ -316,114 +262,6 @@ class GyroglideController:
             return self.stop()
         return self.start(host=host, port=port)
 
-    def recache(self, reset_phone_baseline=True):
-        try:
-            ok = self._cache_current_camera_as_neutral()
-            if ok and reset_phone_baseline:
-                self._reset_phone_baseline()
-                self._stream_active = False
-                self._committed_after_stale = False
-                self._last_committable_camera = None
-                self._last_committable_at = None
-                self._last_committable_motion = None
-                self._zero_return_started_at = None
-            return ok
-        except Exception as exc:
-            self._last_error = "Could not recache camera: %s" % exc
-            _err(self._last_error)
-            _err(traceback.format_exc())
-            _log(self._last_error)
-            _log(traceback.format_exc())
-            return False
-
-    def _cache_current_camera_as_neutral(self):
-        cam = _get_camera()
-        if cam is None:
-            self._last_error = "No active camera found."
-            _err(self._last_error)
-            _log(self._last_error)
-            return False
-
-        snap = _snapshot_camera(cam)
-        if snap is None:
-            self._last_error = "Could not snapshot active camera."
-            _err(self._last_error)
-            _log(self._last_error)
-            return False
-
-        self._neutral = _neutral_from_snapshot(snap)
-        if self._neutral is None:
-            self._last_error = "Could not derive neutral orbit from camera snapshot."
-            _err(self._last_error)
-            _log(self._last_error)
-            return False
-
-        message = (
-            "Gyroglide cached current camera as neutral. Focal point %s, orbit distance %.6f, focalDistance %.6f"
-            % (
-                _fmt_vec(self._neutral["focal_point"]),
-                self._neutral["orbit_distance"],
-                self._neutral["focal_distance"],
-            )
-        )
-        _msg(message)
-        _log(message)
-        return True
-
-    def _commit_saved_or_current_camera_as_neutral(self, reason="stale"):
-        snap = self._last_committable_camera
-        source = "last_committable_camera"
-
-        if snap is None:
-            cam = _get_camera()
-            if cam is None:
-                _log("Commit skipped: no camera available")
-                return False
-            snap = _snapshot_camera(cam)
-            source = "current_camera"
-
-        if snap is None:
-            _log("Commit skipped: could not snapshot camera")
-            return False
-
-        neutral = _neutral_from_snapshot(snap)
-        if neutral is None:
-            _log("Commit skipped: could not derive neutral from snapshot")
-            return False
-
-        self._neutral = neutral
-        self._reset_phone_baseline()
-        self._stream_active = False
-        self._committed_after_stale = True
-        self._pending_motion = None
-        self._pending_seq = self._applied_seq
-        self._zero_return_started_at = None
-        self._commits += 1
-
-        try:
-            cam = _get_camera()
-            if cam is not None:
-                _apply_camera_snapshot(cam, snap)
-                _redraw()
-        except Exception:
-            _log("Could not restore committed snapshot to camera:\n%s" % traceback.format_exc())
-
-        message = (
-            "Gyroglide committed camera pose as new neutral. "
-            "reason=%s source=%s commits=%s focal=%s distance=%.6f motion=%s"
-            % (
-                reason,
-                source,
-                self._commits,
-                _fmt_vec(self._neutral["focal_point"]),
-                self._neutral["orbit_distance"],
-                self._last_committable_motion,
-            )
-        )
-        _msg(message)
-        _log(message)
-        return True
-
     def status(self):
         s = self._status_dict()
         _msg("Gyroglide status: %s" % s)
@@ -432,51 +270,9 @@ class GyroglideController:
 
     def debug(self):
         s = self._status_dict()
-        lines = [
-            "Gyroglide debug",
-            "  running: %s" % s["running"],
-            "  udp: %s:%s" % (s["host"], s["port"]),
-            "  log_path: %s" % LOG_PATH,
-            "  packets_received: %s" % s["packets_received"],
-            "  packets_parsed: %s" % s["packets_parsed"],
-            "  packets_bad: %s" % s["packets_bad"],
-            "  pending_seq: %s" % s["pending_seq"],
-            "  applied_seq: %s" % s["applied_seq"],
-            "  timer_ticks: %s" % s["timer_ticks"],
-            "  applies_attempted: %s" % s["applies_attempted"],
-            "  applies_ok: %s" % s["applies_ok"],
-            "  applies_failed: %s" % s["applies_failed"],
-            "  commits: %s" % s["commits"],
-            "  ignored_zero_packets: %s" % s["ignored_zero_packets"],
-            "  zero_return_started_at: %s" % s["zero_return_started_at"],
-            "  stream_active: %s" % s["stream_active"],
-            "  committed_after_stale: %s" % s["committed_after_stale"],
-            "  has_committable_camera: %s" % s["has_committable_camera"],
-            "  last_committable_motion: %s" % (s["last_committable_motion"],),
-            "  stale_packets: %s" % s["stale_packets"],
-            "  seconds_since_last_packet: %s" % s["seconds_since_last_packet"],
-            "  last_rotation_applied: %s" % (s["last_rotation_applied"],),
-            "  last_rotation_wrapped_raw: %s" % (s["last_rotation_wrapped_raw"],),
-            "  last_rotation_unwrapped_absolute: %s" % (s["last_rotation_unwrapped_absolute"],),
-            "  last_rotation_unwrapped_relative: %s" % (s["last_rotation_unwrapped_relative"],),
-            "  baseline_rotation: %s" % (s["baseline_rotation"],),
-            "  last_raw_translation: %s" % (s["last_raw_translation"],),
-            "  last_relative_translation: %s" % (s["last_relative_translation"],),
-            "  baseline_translation: %s" % (s["baseline_translation"],),
-            "  last_translation_applied: %s" % (s["last_translation_applied"],),
-            "  last_error: %s" % s["last_error"],
-            "  last_udp_error: %s" % s["last_udp_error"],
-            "  last_apply_error: %s" % s["last_apply_error"],
-            "  invert_rotation: %s" % (s["invert_rotation"],),
-            "  use_plugin_unwrap: %s" % s["use_plugin_unwrap"],
-        ]
-        if self._neutral is not None:
-            lines.extend([
-                "  focal_point: %s" % (s.get("focal_point"),),
-                "  orbit_distance: %s" % s.get("orbit_distance"),
-                "  focal_distance: %s" % s.get("focal_distance"),
-            ])
-        text = "\n".join(lines)
+        text = "Gyroglide debug\n" + "\n".join(
+            "  %s: %s" % (key, s[key]) for key in sorted(s)
+        )
         _msg(text)
         _log(text)
         return s
@@ -488,69 +284,38 @@ class GyroglideController:
             uptime = max(0.0, now - self._started_at)
 
         seconds_since_last_packet = None
-        stale = None
         if self._last_packet_at is not None:
             seconds_since_last_packet = max(0.0, now - self._last_packet_at)
-            stale = seconds_since_last_packet > STALE_PACKET_SECONDS
-        elif self.running:
-            stale = True
 
-        s = {
+        with self._lock:
+            velocity = self._velocity
+            last_packet = self._last_packet
+
+        return {
             "running": self.running,
             "host": self.host,
             "port": self.port,
             "log_path": LOG_PATH,
+            "protocol_version": PROTOCOL_VERSION,
             "packets_received": self._packets_received,
             "packets_parsed": self._packets_parsed,
             "packets_bad": self._packets_bad,
             "udp_errors": self._udp_errors,
             "timer_ticks": self._timer_ticks,
-            "pending_seq": self._pending_seq,
-            "applied_seq": self._applied_seq,
-            "pending_unapplied": self._pending_seq - self._applied_seq,
-            "applies_attempted": self._applies_attempted,
             "applies_ok": self._applies_ok,
             "applies_failed": self._applies_failed,
-            "commits": self._commits,
-            "ignored_zero_packets": self._ignored_zero_packets,
-            "zero_return_started_at": self._zero_return_started_at,
-            "stream_active": self._stream_active,
-            "committed_after_stale": self._committed_after_stale,
-            "has_committable_camera": self._last_committable_camera is not None,
-            "last_committable_motion": self._last_committable_motion,
-            "last_committable_at": self._last_committable_at,
-            "last_rotation_applied": self._last_rotation,
-            "last_rotation_wrapped_raw": self._last_wrapped_rotation,
-            "last_rotation_unwrapped_absolute": self._last_unwrapped_absolute_rotation,
-            "last_rotation_unwrapped_relative": self._last_unwrapped_relative_rotation,
-            "baseline_rotation": self._baseline_continuous_rotation,
-            "last_raw_translation": self._last_raw_translation,
-            "last_relative_translation": self._last_relative_translation,
-            "baseline_translation": self._baseline_translation,
-            "last_translation_applied": self._last_translation,
-            "last_packet": self._last_packet,
+            "velocity": velocity,
+            "stream_stale": _is_stale(self._last_packet_at, now),
+            "seconds_since_last_packet": seconds_since_last_packet,
+            "last_packet": last_packet,
             "last_error": self._last_error,
             "last_udp_error": self._last_udp_error,
             "last_apply_error": self._last_apply_error,
-            "last_packet_at": self._last_packet_at,
-            "seconds_since_last_packet": seconds_since_last_packet,
-            "stale_packets": stale,
             "uptime_seconds": uptime,
-            "has_neutral_camera": self._neutral is not None,
-            "unwrap_initialized": self._unwrap_initialized,
-            "invert_rotation": (INVERT_RX, INVERT_RY, INVERT_RZ),
-            "invert_translation": (INVERT_X, INVERT_Y, INVERT_Z),
-            "use_plugin_unwrap": USE_PLUGIN_UNWRAP,
+            "turntable": TURNTABLE,
             "gui_timer_active": self._timer is not None,
             "qt_available": QtCore is not None,
         }
-
-        if self._neutral is not None:
-            s["focal_point"] = _vec_tuple(self._neutral["focal_point"])
-            s["orbit_distance"] = self._neutral["orbit_distance"]
-            s["focal_distance"] = self._neutral["focal_distance"]
-
-        return s
 
     def _start_gui_timer(self):
         self._stop_gui_timer()
@@ -594,90 +359,47 @@ class GyroglideController:
             self._last_heartbeat_at = now
             _log("Heartbeat: %s" % self._status_dict())
 
+        dt = _tick_seconds(self._last_tick_at, now)
+        self._last_tick_at = now
+
         with self._lock:
-            pending = self._pending_motion
-            pending_seq = self._pending_seq
+            velocity = self._velocity
+            last_packet_at = self._last_packet_at
 
-        if pending is not None and pending_seq != self._applied_seq:
-            rx, ry, rz, x, y, z = pending
-            ok = self._apply_motion(rx, ry, rz, x, y, z, seq=pending_seq)
-            if ok:
-                self._applied_seq = pending_seq
-
-        now = time.time()
-        if (
-            self._stream_active
-            and not self._committed_after_stale
-            and self._last_packet_at is not None
-            and now - self._last_packet_at >= STALE_COMMIT_SECONDS
-        ):
-            self._commit_saved_or_current_camera_as_neutral(reason="stale_packets")
+        if _is_stale(last_packet_at, now) or _is_zero_velocity(velocity) or dt <= 0.0:
             return
 
-    def _reset_phone_baseline(self):
-        self._unwrap_initialized = False
-        self._prev_wrapped_rotation = (0.0, 0.0, 0.0)
-        self._continuous_absolute_rotation = (0.0, 0.0, 0.0)
-        self._baseline_continuous_rotation = (0.0, 0.0, 0.0)
-        self._baseline_translation = (0.0, 0.0, 0.0)
-        self._last_unwrapped_absolute_rotation = (0.0, 0.0, 0.0)
-        self._last_unwrapped_relative_rotation = (0.0, 0.0, 0.0)
-        self._last_relative_translation = (0.0, 0.0, 0.0)
+        self._apply_velocity(velocity, dt)
 
-    def _motion_relative_to_baseline(self, raw_rx, raw_ry, raw_rz, raw_x, raw_y, raw_z):
-        wrapped = (float(raw_rx), float(raw_ry), float(raw_rz))
-        raw_translation = (float(raw_x), float(raw_y), float(raw_z))
+    def _apply_velocity(self, velocity, dt):
+        try:
+            cam = _get_camera()
+            if cam is None:
+                self._applies_failed += 1
+                self._last_apply_error = "No active camera found while applying motion."
+                self._last_error = self._last_apply_error
+                _log(self._last_apply_error)
+                return False
 
-        if not USE_PLUGIN_UNWRAP:
-            absolute = wrapped
-        elif not self._unwrap_initialized:
-            absolute = wrapped
-        else:
-            prev_wrapped = self._prev_wrapped_rotation
-            prev_abs = self._continuous_absolute_rotation
-            absolute = (
-                _unwrap_one(prev_wrapped[0], prev_abs[0], wrapped[0]),
-                _unwrap_one(prev_wrapped[1], prev_abs[1], wrapped[1]),
-                _unwrap_one(prev_wrapped[2], prev_abs[2], wrapped[2]),
-            )
+            pose = _read_camera_pose(cam)
+            new_pose = _integrate_camera_pose(pose, velocity, dt)
+            _write_camera_pose(cam, new_pose)
+            _redraw()
 
-        if not self._unwrap_initialized:
-            self._unwrap_initialized = True
-            self._baseline_continuous_rotation = absolute
-            self._baseline_translation = raw_translation
-            _log(
-                "Phone baseline initialized. rotation=%s translation=%s"
-                % (self._baseline_continuous_rotation, self._baseline_translation)
-            )
+            self._applies_ok += 1
+            self._last_apply_error = None
+            if LOG_EVERY_APPLY:
+                _log("Apply ok dt=%.4f velocity=%s pose=%s" % (dt, velocity, new_pose))
+            return True
 
-        self._prev_wrapped_rotation = wrapped
-        self._continuous_absolute_rotation = absolute
-
-        relative_rotation = (
-            absolute[0] - self._baseline_continuous_rotation[0],
-            absolute[1] - self._baseline_continuous_rotation[1],
-            absolute[2] - self._baseline_continuous_rotation[2],
-        )
-
-        relative_translation = (
-            raw_translation[0] - self._baseline_translation[0],
-            raw_translation[1] - self._baseline_translation[1],
-            raw_translation[2] - self._baseline_translation[2],
-        )
-
-        self._last_unwrapped_absolute_rotation = absolute
-        self._last_unwrapped_relative_rotation = relative_rotation
-        self._last_raw_translation = raw_translation
-        self._last_relative_translation = relative_translation
-
-        return (
-            relative_rotation[0],
-            relative_rotation[1],
-            relative_rotation[2],
-            relative_translation[0],
-            relative_translation[1],
-            relative_translation[2],
-        )
+        except Exception as exc:
+            self._applies_failed += 1
+            self._last_apply_error = "Could not apply camera motion: %s" % exc
+            self._last_error = self._last_apply_error
+            _err(self._last_apply_error)
+            _log(self._last_apply_error)
+            _log(traceback.format_exc())
+            return False
 
     def _udp_loop(self):
         _log("UDP thread started")
@@ -689,7 +411,7 @@ class GyroglideController:
                     continue
 
                 try:
-                    data, addr = sock.recvfrom(4096)
+                    data, _addr = sock.recvfrom(4096)
                 except socket.timeout:
                     continue
                 except OSError as exc:
@@ -704,14 +426,10 @@ class GyroglideController:
                     continue
 
                 self._packets_received += 1
-                self._last_packet_at = time.time()
-                self._stream_active = True
-                self._committed_after_stale = False
-
                 packet_text = data.decode("utf-8", "replace").strip()
-                motion = _parse_packet(packet_text)
+                wire = _parse_packet(packet_text)
 
-                if motion is None:
+                if wire is None:
                     self._packets_bad += 1
                     self._last_error = "Ignored unparsable packet: %r" % packet_text
                     if self._packets_bad <= 5 or self._packets_bad % 50 == 0:
@@ -720,265 +438,26 @@ class GyroglideController:
                     continue
 
                 self._packets_parsed += 1
-
-                raw_rx, raw_ry, raw_rz, raw_x, raw_y, raw_z = motion
-
-                rx, ry, rz, x, y, z = self._motion_relative_to_baseline(
-                    raw_rx,
-                    raw_ry,
-                    raw_rz,
-                    raw_x,
-                    raw_y,
-                    raw_z,
-                )
-
-                if INVERT_RX:
-                    rx = -rx
-                if INVERT_RY:
-                    ry = -ry
-                if INVERT_RZ:
-                    rz = -rz
-
-                if INVERT_X:
-                    x = -x
-                if INVERT_Y:
-                    y = -y
-                if INVERT_Z:
-                    z = -z
-
-                rx = _clamp(rx * ANGLE_SCALE, -MAX_ABS_DEGREES, MAX_ABS_DEGREES)
-                ry = _clamp(ry * ANGLE_SCALE, -MAX_ABS_DEGREES, MAX_ABS_DEGREES)
-                rz = _clamp(rz * ANGLE_SCALE, -MAX_ABS_DEGREES, MAX_ABS_DEGREES)
-
-                x = _clamp(x * TRANSLATION_SCALE, -MAX_ABS_TRANSLATION, MAX_ABS_TRANSLATION)
-                y = _clamp(y * TRANSLATION_SCALE, -MAX_ABS_TRANSLATION, MAX_ABS_TRANSLATION)
-                z = _clamp(z * TRANSLATION_SCALE, -MAX_ABS_TRANSLATION, MAX_ABS_TRANSLATION)
-
-                is_zero_motion = _is_zero_motion(rx, ry, rz, x, y, z)
-
-                # Anti-flicker fix:
-                # If we already have a useful pose and the app suddenly sends
-                # zero packets, do not apply them immediately. This avoids the
-                # stop-stream flicker: zero -> stale commit -> restored pose.
-                if is_zero_motion and self._last_committable_camera is not None:
-                    now = time.time()
-                    if self._zero_return_started_at is None:
-                        self._zero_return_started_at = now
-
-                    elapsed = now - self._zero_return_started_at
-
-                    if elapsed < ZERO_RETURN_CONFIRM_SECONDS:
-                        self._ignored_zero_packets += 1
-                        with self._lock:
-                            self._last_packet = packet_text
-                            self._last_wrapped_rotation = (raw_rx, raw_ry, raw_rz)
-                            self._last_rotation = (rx, ry, rz)
-                            self._last_translation = (x, y, z)
-                        if LOG_EVERY_PACKET:
-                            _log(
-                                "Ignored debounced zero packet elapsed=%.3f text=%r"
-                                % (elapsed, packet_text)
-                            )
-                        continue
-
-                    # If zero stayed long enough, treat it as intentional.
-                    self._last_committable_camera = None
-                    self._last_committable_at = None
-                    self._last_committable_motion = None
-                else:
-                    self._zero_return_started_at = None
+                velocity = _velocity_from_wire(wire)
 
                 with self._lock:
+                    self._velocity = velocity
                     self._last_packet = packet_text
-                    self._last_wrapped_rotation = (raw_rx, raw_ry, raw_rz)
-                    self._last_rotation = (rx, ry, rz)
-                    self._last_translation = (x, y, z)
-                    self._pending_motion = (rx, ry, rz, x, y, z)
-                    self._pending_seq += 1
+                    self._last_packet_at = time.time()
 
                 if LOG_EVERY_PACKET:
-                    _log(
-                        "Packet seq=%s raw_rot=%s rel_rot=%s applied_rot=%s raw_xyz=%s rel_xyz=%s applied_xyz=%s zero=%s text=%r"
-                        % (
-                            self._pending_seq,
-                            (raw_rx, raw_ry, raw_rz),
-                            self._last_unwrapped_relative_rotation,
-                            (rx, ry, rz),
-                            (raw_x, raw_y, raw_z),
-                            self._last_relative_translation,
-                            (x, y, z),
-                            is_zero_motion,
-                            packet_text,
-                        )
-                    )
+                    _log("Packet velocity=%s text=%r" % (velocity, packet_text))
 
             except Exception as exc:
                 self._udp_errors += 1
                 self._last_udp_error = "UDP loop error: %s" % exc
                 self._last_error = self._last_udp_error
                 _err(self._last_udp_error)
-                _err(traceback.format_exc())
                 _log(self._last_udp_error)
                 _log(traceback.format_exc())
                 time.sleep(0.05)
 
         _log("UDP thread exited")
-
-    def _apply_motion(self, rx, ry, rz, x, y, z, seq=None):
-        self._applies_attempted += 1
-
-        if not self.running:
-            return False
-
-        if self._neutral is None:
-            self._applies_failed += 1
-            self._last_apply_error = "No neutral camera cached."
-            _log(self._last_apply_error)
-            return False
-
-        try:
-            cam = _get_camera()
-            if cam is None:
-                self._applies_failed += 1
-                self._last_apply_error = "No active camera found while applying motion."
-                self._last_error = self._last_apply_error
-                _err(self._last_apply_error)
-                _log(self._last_apply_error)
-                return False
-
-            neutral_position = self._neutral["position"]
-            neutral_rotation = self._neutral["rotation"]
-            neutral_focal_point = self._neutral["focal_point"]
-            neutral_offset = self._neutral["offset"]
-            neutral_up = self._neutral["up"]
-            neutral_focal_distance = float(self._neutral["focal_distance"])
-            neutral_orbit_distance = float(self._neutral["orbit_distance"])
-
-            is_zero_rotation = (
-                abs(rx) <= ZERO_EPSILON
-                and abs(ry) <= ZERO_EPSILON
-                and abs(rz) <= ZERO_EPSILON
-            )
-            is_zero_translation = (
-                abs(x) <= ZERO_EPSILON
-                and abs(y) <= ZERO_EPSILON
-                and abs(z) <= ZERO_EPSILON
-            )
-
-            if is_zero_rotation and is_zero_translation:
-                cam.position.setValue(neutral_position)
-                cam.orientation.setValue(neutral_rotation)
-                _set_camera_distance_fields(
-                    cam,
-                    focal_distance=neutral_focal_distance,
-                    height_angle=self._neutral.get("height_angle"),
-                )
-                _redraw()
-                self._applies_ok += 1
-                self._last_apply_error = None
-                if LOG_EVERY_APPLY:
-                    _log("Apply ok seq=%s zero restore" % seq)
-                return True
-
-            translation = _vec(x, y, z)
-            focal_point = _vec_add(neutral_focal_point, translation)
-
-            delta = _euler_rotation_degrees(rx, ry, rz, order=EULER_ORDER)
-            new_offset = _rot_vec(delta, neutral_offset)
-            new_offset = _force_length(new_offset, neutral_orbit_distance)
-            new_position = _vec_add(focal_point, new_offset)
-
-            if ALLOW_ROLL:
-                up = _normalize(_rot_vec(delta, neutral_up))
-            else:
-                up = neutral_up
-
-            cam.position.setValue(new_position)
-            point_at_ok = _camera_point_at(cam, focal_point, up)
-
-            _set_camera_distance_fields(
-                cam,
-                focal_distance=neutral_orbit_distance,
-                height_angle=self._neutral.get("height_angle"),
-            )
-
-            try:
-                actual_position = _copy_vec(cam.position.getValue())
-                actual_rotation = _copy_rot(cam.orientation.getValue())
-                actual_forward = _normalize(_rot_vec(actual_rotation, _vec(0.0, 0.0, -1.0)))
-                actual_focus = _vec_add(actual_position, _vec_scale(actual_forward, neutral_orbit_distance))
-                focus_error = _vec_length(_vec_sub(actual_focus, focal_point))
-                if focus_error > max(0.001, neutral_orbit_distance * 0.001):
-                    warning = (
-                        "Gyroglide warning: camera focus appears off by %.6f. "
-                        "Target focal point %s, actual %s"
-                        % (focus_error, _fmt_vec(focal_point), _fmt_vec(actual_focus))
-                    )
-                    _err(warning)
-                    _log(warning)
-            except Exception as exc:
-                _log("Focus red-team check failed: %s" % exc)
-
-            self._maybe_save_committable_camera(cam, rx, ry, rz, x, y, z)
-
-            _redraw()
-
-            self._applies_ok += 1
-            self._last_apply_error = None
-
-            if LOG_EVERY_APPLY:
-                _log(
-                    "Apply ok seq=%s rxryrz=%s xyz=%s pos=%s focal=%s pointAt=%s"
-                    % (
-                        seq,
-                        (rx, ry, rz),
-                        (x, y, z),
-                        _fmt_vec(new_position),
-                        _fmt_vec(focal_point),
-                        point_at_ok,
-                    )
-                )
-
-            return True
-
-        except Exception as exc:
-            self._applies_failed += 1
-            self._last_apply_error = "Could not apply camera motion: %s" % exc
-            self._last_error = self._last_apply_error
-            _err(self._last_apply_error)
-            _err(traceback.format_exc())
-            _log(self._last_apply_error)
-            _log(traceback.format_exc())
-            return False
-
-    def _maybe_save_committable_camera(self, cam, rx, ry, rz, x, y, z):
-        rot_mag = max(abs(rx), abs(ry), abs(rz))
-        trans_mag = max(abs(x), abs(y), abs(z))
-
-        if (
-            rot_mag <= COMMITTABLE_ROTATION_EPSILON_DEG
-            and trans_mag <= COMMITTABLE_TRANSLATION_EPSILON
-        ):
-            return False
-
-        snap = _snapshot_camera(cam)
-        if snap is None:
-            return False
-
-        self._last_committable_camera = snap
-        self._last_committable_at = time.time()
-        self._last_committable_motion = (rx, ry, rz, x, y, z)
-
-        if LOG_EVERY_APPLY:
-            _log(
-                "Saved committable camera pose motion=%s pos=%s"
-                % (
-                    self._last_committable_motion,
-                    _fmt_vec(snap["position"]),
-                )
-            )
-
-        return True
 
     def _cleanup_socket(self):
         sock = self._sock
@@ -990,53 +469,43 @@ class GyroglideController:
                 pass
 
 
-def start(host=DEFAULT_HOST, port=DEFAULT_PORT):
+def _controller():
     global _ctl
     if _ctl is None:
         _ctl = GyroglideController()
-    return _ctl.start(host=host, port=port)
+    return _ctl
+
+
+def start(host=DEFAULT_HOST, port=DEFAULT_PORT):
+    return _controller().start(host=host, port=port)
 
 
 def stop():
-    global _ctl
-    if _ctl is None:
-        _ctl = GyroglideController()
-    return _ctl.stop()
+    return _controller().stop()
 
 
 def toggle(host=DEFAULT_HOST, port=DEFAULT_PORT):
-    global _ctl
-    if _ctl is None:
-        _ctl = GyroglideController()
-    return _ctl.toggle(host=host, port=port)
+    return _controller().toggle(host=host, port=port)
 
 
 def recache():
-    global _ctl
-    if _ctl is None:
-        _ctl = GyroglideController()
-    return _ctl.recache(reset_phone_baseline=True)
+    """Kept for muscle memory; protocol v1 moves the current camera, so there is nothing to cache."""
+    _msg("Gyroglide: recache() is no longer needed; motion always starts from the current view.")
+    return True
 
 
 def commit():
-    global _ctl
-    if _ctl is None:
-        _ctl = GyroglideController()
-    return _ctl._commit_saved_or_current_camera_as_neutral(reason="manual")
+    """Kept for muscle memory; protocol v1 keeps no neutral pose, so there is nothing to commit."""
+    _msg("Gyroglide: commit() is no longer needed; the view stays where the motion left it.")
+    return True
 
 
 def status():
-    global _ctl
-    if _ctl is None:
-        _ctl = GyroglideController()
-    return _ctl.status()
+    return _controller().status()
 
 
 def debug():
-    global _ctl
-    if _ctl is None:
-        _ctl = GyroglideController()
-    return _ctl.debug()
+    return _controller().debug()
 
 
 def tail_log(lines=80):
@@ -1047,8 +516,7 @@ def tail_log(lines=80):
         _msg(out if out else "(log is empty)")
         return out
     except Exception as exc:
-        msg = "Could not read log %s: %s" % (LOG_PATH, exc)
-        _err(msg)
+        _err("Could not read log %s: %s" % (LOG_PATH, exc))
         return ""
 
 
@@ -1064,8 +532,8 @@ def clear_log():
 
 
 def send_test_packet(
-    rx=20.0,
-    ry=10.0,
+    rx=0.0,
+    ry=15.0,
     rz=0.0,
     x=0.0,
     y=0.0,
@@ -1073,8 +541,12 @@ def send_test_packet(
     host="127.0.0.1",
     port=DEFAULT_PORT,
 ):
+    """Send one v1 frame in wire counts; it moves the view for STALE_PACKET_SECONDS."""
     payload = json.dumps(
         {
+            "magic": "GYROGLIDE",
+            "version": PROTOCOL_VERSION,
+            "source": "manual",
             "rx": rx,
             "ry": ry,
             "rz": rz,
@@ -1095,147 +567,281 @@ def send_test_packet(
 
 
 def send_zero_test_packet(host="127.0.0.1", port=DEFAULT_PORT):
-    return send_test_packet(
-        rx=0.0,
-        ry=0.0,
-        rz=0.0,
-        x=0.0,
-        y=0.0,
-        z=0.0,
-        host=host,
-        port=port,
-    )
+    return send_test_packet(ry=0.0, host=host, port=port)
+
+
+# ---------------------------------------------------------------------------
+# Packets (pure)
+# ---------------------------------------------------------------------------
 
 
 def _parse_packet(text):
+    """Return the six wire axes (rx, ry, rz, x, y, z), or None.
+
+    Accepts a v1 JSON object, and for console tests a JSON array or a
+    comma-separated line of three or six numbers. A JSON object that names
+    a version other than PROTOCOL_VERSION is refused: a v0 frame carries
+    absolute angles, which read as speeds would spin the view.
+    """
     text = text.strip()
     if not text:
         return None
 
     try:
         obj = json.loads(text)
-
-        if isinstance(obj, dict):
-            return _motion_from_dict(obj)
-
-        if isinstance(obj, list):
-            if len(obj) >= 6:
-                return (
-                    float(obj[0]),
-                    float(obj[1]),
-                    float(obj[2]),
-                    float(obj[3]),
-                    float(obj[4]),
-                    float(obj[5]),
-                )
-            if len(obj) >= 3:
-                return (
-                    float(obj[0]),
-                    float(obj[1]),
-                    float(obj[2]),
-                    0.0,
-                    0.0,
-                    0.0,
-                )
     except Exception:
-        pass
+        obj = None
 
-    parts = [p.strip() for p in text.replace(";", ",").split(",")]
+    if isinstance(obj, dict):
+        return _wire_from_dict(obj)
 
-    if len(parts) >= 6:
-        try:
-            return (
-                float(parts[0]),
-                float(parts[1]),
-                float(parts[2]),
-                float(parts[3]),
-                float(parts[4]),
-                float(parts[5]),
-            )
-        except Exception:
-            return None
+    if isinstance(obj, list):
+        values = obj
+    elif obj is None:
+        values = [p.strip() for p in text.replace(";", ",").split(",")]
+    else:
+        return None
 
-    if len(parts) >= 3:
-        try:
-            return (
-                float(parts[0]),
-                float(parts[1]),
-                float(parts[2]),
-                0.0,
-                0.0,
-                0.0,
-            )
-        except Exception:
-            return None
+    try:
+        numbers = [float(v) for v in values]
+    except Exception:
+        return None
 
+    if len(numbers) >= 6:
+        return _clamp_wire(tuple(numbers[:6]))
+    if len(numbers) >= 3:
+        return _clamp_wire((numbers[0], numbers[1], numbers[2], 0.0, 0.0, 0.0))
     return None
 
 
-def _motion_from_dict(obj):
-    rx = ry = rz = 0.0
-    x = y = z = 0.0
+def _wire_from_dict(obj):
+    if "version" in obj:
+        try:
+            if int(obj["version"]) != PROTOCOL_VERSION:
+                return None
+        except Exception:
+            return None
 
-    if all(k in obj for k in ("rx_rad", "ry_rad", "rz_rad")):
-        rx = math.degrees(float(obj["rx_rad"]))
-        ry = math.degrees(float(obj["ry_rad"]))
-        rz = math.degrees(float(obj["rz_rad"]))
-    elif all(k in obj for k in ("roll_rad", "pitch_rad", "yaw_rad")):
-        rx = math.degrees(float(obj["roll_rad"]))
-        ry = math.degrees(float(obj["pitch_rad"]))
-        rz = math.degrees(float(obj["yaw_rad"]))
-    elif all(k in obj for k in ("rx", "ry", "rz")):
-        rx = float(obj["rx"])
-        ry = float(obj["ry"])
-        rz = float(obj["rz"])
-    elif all(k in obj for k in ("roll", "pitch", "yaw")):
-        rx = float(obj["roll"])
-        ry = float(obj["pitch"])
-        rz = float(obj["yaw"])
-    elif all(k in obj for k in ("alpha", "beta", "gamma")):
-        rx = float(obj["alpha"])
-        ry = float(obj["beta"])
-        rz = float(obj["gamma"])
+    try:
+        values = tuple(float(obj.get(key, 0.0)) for key in ("rx", "ry", "rz", "x", "y", "z"))
+    except Exception:
+        return None
 
-    if "x" in obj:
-        x = float(obj["x"])
-    if "y" in obj:
-        y = float(obj["y"])
-    if "z" in obj:
-        z = float(obj["z"])
-
-    if "tx" in obj:
-        x = float(obj["tx"])
-    if "ty" in obj:
-        y = float(obj["ty"])
-    if "tz" in obj:
-        z = float(obj["tz"])
-
-    return rx, ry, rz, x, y, z
+    if not all(math.isfinite(v) for v in values):
+        return None
+    return _clamp_wire(values)
 
 
-def _is_zero_motion(rx, ry, rz, x, y, z):
+def _clamp_wire(values):
+    if not all(math.isfinite(v) for v in values):
+        return None
+    return tuple(_clamp(v, -WIRE_AXIS_LIMIT, WIRE_AXIS_LIMIT) for v in values)
+
+
+def _velocity_from_wire(wire):
+    """Wire counts → (deg/s, deg/s, deg/s, heights/s, heights/s, e-folds/s)."""
+    rx, ry, rz, x, y, z = wire
+    rot = WIRE_DEGREES_PER_SECOND * ROTATION_SPEED_SCALE
+    pan = WIRE_HEIGHTS_PER_SECOND * PAN_SPEED_SCALE
+    zoom = WIRE_EFOLDS_PER_SECOND * ZOOM_SPEED_SCALE
+    return (rx * rot, ry * rot, rz * rot, x * pan, y * pan, z * zoom)
+
+
+def _is_zero_velocity(velocity):
+    return all(abs(v) <= ZERO_EPSILON for v in velocity)
+
+
+def _is_stale(last_packet_at, now):
+    return last_packet_at is None or now - last_packet_at > STALE_PACKET_SECONDS
+
+
+def _tick_seconds(last_tick_at, now):
+    if last_tick_at is None:
+        return GUI_TIMER_INTERVAL_MS / 1000.0
+    return _clamp(now - last_tick_at, 0.0, MAX_TICK_SECONDS)
+
+
+# ---------------------------------------------------------------------------
+# Camera integration (pure; poses are plain tuples)
+# ---------------------------------------------------------------------------
+#
+# A pose is a dict:
+#   position      (x, y, z)
+#   orientation   quaternion (x, y, z, w), Coin's convention: it rotates the
+#                 camera's local frame (looks down -Z, up +Y) into the world
+#   focal_distance
+#   ortho         True for an orthographic camera
+#   height        visible height of an orthographic camera (else None)
+#   height_angle  vertical field of view of a perspective camera, radians
+
+
+def _integrate_camera_pose(pose, velocity, dt):
+    rx, ry, rz, vx, vy, vz = velocity
+    position = pose["position"]
+    orientation = pose["orientation"]
+    distance = max(float(pose["focal_distance"]), MIN_FOCAL_DISTANCE)
+
+    forward = _q_rotate(orientation, (0.0, 0.0, -1.0))
+    focal_point = _v_add(position, _v_scale(forward, distance))
+
+    # Rotation: the model turns by +angle, so the camera orbits by -angle.
+    camera_turn = _camera_turn(orientation, rx * dt, ry * dt, rz * dt)
+    offset = _q_rotate(camera_turn, _v_sub(position, focal_point))
+    orientation = _q_normalize(_q_mul(camera_turn, orientation))
+    position = _v_add(focal_point, offset)
+
+    # Pan: the model moves by +v visible heights, so the camera moves by -v.
+    right = _q_rotate(orientation, (1.0, 0.0, 0.0))
+    up = _q_rotate(orientation, (0.0, 1.0, 0.0))
+    visible = _visible_height(pose, distance)
+    shift = _v_add(_v_scale(right, -vx * visible * dt), _v_scale(up, -vy * visible * dt))
+    position = _v_add(position, shift)
+    focal_point = _v_add(focal_point, shift)
+
+    # Zoom: positive z brings the model closer.
+    factor = math.exp(-vz * dt)
+    height = pose.get("height")
+    if pose.get("ortho"):
+        if height is not None:
+            height = max(float(height) * factor, MIN_FOCAL_DISTANCE)
+    else:
+        distance = max(distance * factor, MIN_FOCAL_DISTANCE)
+        forward = _q_rotate(orientation, (0.0, 0.0, -1.0))
+        position = _v_sub(focal_point, _v_scale(forward, distance))
+
+    return {
+        "position": position,
+        "orientation": orientation,
+        "focal_distance": distance,
+        "ortho": pose.get("ortho", False),
+        "height": height,
+        "height_angle": pose.get("height_angle"),
+    }
+
+
+def _camera_turn(orientation, pitch_deg, yaw_deg, roll_deg):
+    """Quaternion that orbits the camera for a model turn of (pitch, yaw, roll) degrees."""
+    right = _q_rotate(orientation, (1.0, 0.0, 0.0))
+    if not TURNTABLE:
+        up = _q_rotate(orientation, (0.0, 1.0, 0.0))
+        out = _q_rotate(orientation, (0.0, 0.0, 1.0))
+        q = _q_from_axis_angle(right, -pitch_deg)
+        q = _q_mul(_q_from_axis_angle(up, -yaw_deg), q)
+        return _q_mul(_q_from_axis_angle(out, -roll_deg), q)
+
+    pitch = _q_from_axis_angle(right, -pitch_deg)
+    if _crosses_pole(orientation, pitch):
+        pitch = _Q_IDENTITY
+    yaw = _q_from_axis_angle(WORLD_UP, -yaw_deg)
+    return _q_mul(yaw, pitch)
+
+
+def _crosses_pole(orientation, pitch):
+    """True if the pitch would bring the view direction closer than the margin to world up/down."""
+    limit = math.cos(math.radians(POLE_MARGIN_DEGREES))
+    forward_before = _q_rotate(orientation, (0.0, 0.0, -1.0))
+    forward_after = _q_rotate(_q_mul(pitch, orientation), (0.0, 0.0, -1.0))
+    before = _v_dot(forward_before, WORLD_UP)
+    after = _v_dot(forward_after, WORLD_UP)
+    # Going over the pole flips the horizontal part of the view direction.
+    horizontal_before = _v_sub(forward_before, _v_scale(WORLD_UP, before))
+    horizontal_after = _v_sub(forward_after, _v_scale(WORLD_UP, after))
+    if _v_dot(horizontal_before, horizontal_after) < 0.0:
+        return True
+    # Within the margin, only moving away from the pole is allowed.
+    return abs(after) > limit and abs(after) > abs(before)
+
+
+def _visible_height(pose, distance):
+    if pose.get("ortho"):
+        height = pose.get("height")
+        return float(height) if height else distance
+    angle = pose.get("height_angle")
+    if not angle:
+        angle = math.radians(45.0)
+    return 2.0 * distance * math.tan(float(angle) / 2.0)
+
+
+_Q_IDENTITY = (0.0, 0.0, 0.0, 1.0)
+
+
+def _q_from_axis_angle(axis, degrees):
+    axis = _v_normalize(axis)
+    half = math.radians(degrees) / 2.0
+    s = math.sin(half)
+    return (axis[0] * s, axis[1] * s, axis[2] * s, math.cos(half))
+
+
+def _q_mul(a, b):
+    """Hamilton product a*b: rotates by b, then by a."""
+    ax, ay, az, aw = a
+    bx, by, bz, bw = b
     return (
-        abs(rx) <= COMMITTABLE_ROTATION_EPSILON_DEG
-        and abs(ry) <= COMMITTABLE_ROTATION_EPSILON_DEG
-        and abs(rz) <= COMMITTABLE_ROTATION_EPSILON_DEG
-        and abs(x) <= COMMITTABLE_TRANSLATION_EPSILON
-        and abs(y) <= COMMITTABLE_TRANSLATION_EPSILON
-        and abs(z) <= COMMITTABLE_TRANSLATION_EPSILON
+        aw * bx + ax * bw + ay * bz - az * by,
+        aw * by - ax * bz + ay * bw + az * bx,
+        aw * bz + ax * by - ay * bx + az * bw,
+        aw * bw - ax * bx - ay * by - az * bz,
     )
 
 
-def _unwrap_one(prev_wrapped, prev_continuous, new_wrapped):
-    prev_wrapped = float(prev_wrapped)
-    prev_continuous = float(prev_continuous)
-    new_wrapped = float(new_wrapped)
+def _q_rotate(q, v):
+    x, y, z, w = q
+    # v' = v + 2w(u × v) + 2u × (u × v), u = (x, y, z)
+    u = (x, y, z)
+    uv = _v_cross(u, v)
+    uuv = _v_cross(u, uv)
+    return (
+        v[0] + 2.0 * (w * uv[0] + uuv[0]),
+        v[1] + 2.0 * (w * uv[1] + uuv[1]),
+        v[2] + 2.0 * (w * uv[2] + uuv[2]),
+    )
 
-    raw_delta = new_wrapped - prev_wrapped
-    delta = (raw_delta + 180.0) % 360.0 - 180.0
 
-    if delta == -180.0 and raw_delta > 0.0:
-        delta = 180.0
+def _q_normalize(q):
+    n = math.sqrt(sum(c * c for c in q))
+    if n <= ZERO_EPSILON:
+        return _Q_IDENTITY
+    return tuple(c / n for c in q)
 
-    return prev_continuous + delta
+
+def _v_add(a, b):
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def _v_sub(a, b):
+    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+
+
+def _v_scale(v, s):
+    return (v[0] * s, v[1] * s, v[2] * s)
+
+
+def _v_dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def _v_cross(a, b):
+    return (
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0],
+    )
+
+
+def _v_length(v):
+    return math.sqrt(_v_dot(v, v))
+
+
+def _v_normalize(v):
+    n = _v_length(v)
+    if n <= ZERO_EPSILON:
+        return v
+    return (v[0] / n, v[1] / n, v[2] / n)
+
+
+# ---------------------------------------------------------------------------
+# FreeCAD / Coin access (GUI thread only)
+# ---------------------------------------------------------------------------
 
 
 def _freecad_gui_ready():
@@ -1286,322 +892,52 @@ def _redraw():
         pass
 
 
-def _snapshot_camera(cam):
-    try:
-        position = _copy_vec(cam.position.getValue())
-        rotation = _copy_rot(cam.orientation.getValue())
+def _read_camera_pose(cam):
+    position = _vec_tuple(cam.position.getValue())
+    orientation = _q_normalize(tuple(float(c) for c in cam.orientation.getValue().getValue()))
 
-        focal_distance = _safe_get_field(cam, "focalDistance")
-        if focal_distance is None or float(focal_distance) <= ZERO_EPSILON:
-            focal_distance = FALLBACK_FOCAL_DISTANCE
-        focal_distance = float(focal_distance)
+    focal_distance = _safe_get_field(cam, "focalDistance")
+    if focal_distance is None or float(focal_distance) <= ZERO_EPSILON:
+        focal_distance = FALLBACK_FOCAL_DISTANCE
 
-        height_angle = _safe_get_field(cam, "heightAngle")
+    height_angle = _safe_get_field(cam, "heightAngle")
+    height = None
+    ortho = False
+    if height_angle is None:
+        height = _safe_get_field(cam, "height")
+        ortho = height is not None
 
-        return {
-            "position": position,
-            "rotation": rotation,
-            "focal_distance": focal_distance,
-            "height_angle": height_angle,
-        }
-    except Exception:
-        _log("Camera snapshot failed:\n%s" % traceback.format_exc())
-        return None
-
-
-def _apply_camera_snapshot(cam, snap):
-    cam.position.setValue(snap["position"])
-    cam.orientation.setValue(snap["rotation"])
-
-    if hasattr(cam, "focalDistance"):
-        try:
-            cam.focalDistance.setValue(float(snap["focal_distance"]))
-        except Exception:
-            pass
-
-    if snap.get("height_angle") is not None and hasattr(cam, "heightAngle"):
-        try:
-            cam.heightAngle.setValue(snap["height_angle"])
-        except Exception:
-            pass
-
-
-def _neutral_from_snapshot(snap):
-    try:
-        position = _copy_vec(snap["position"])
-        rotation = _copy_rot(snap["rotation"])
-
-        forward = _normalize(_rot_vec(rotation, _vec(0.0, 0.0, -1.0)))
-        up = _normalize(_rot_vec(rotation, _vec(0.0, 1.0, 0.0)))
-        right = _normalize(_rot_vec(rotation, _vec(1.0, 0.0, 0.0)))
-
-        focal_distance = float(snap.get("focal_distance") or FALLBACK_FOCAL_DISTANCE)
-        if focal_distance <= ZERO_EPSILON:
-            focal_distance = FALLBACK_FOCAL_DISTANCE
-
-        focal_point = _vec_add(position, _vec_scale(forward, focal_distance))
-        offset = _vec_sub(position, focal_point)
-        orbit_distance = _vec_length(offset)
-
-        if orbit_distance <= ZERO_EPSILON:
-            return None
-
-        return {
-            "position": position,
-            "rotation": rotation,
-            "forward": forward,
-            "up": up,
-            "right": right,
-            "focal_point": focal_point,
-            "offset": offset,
-            "orbit_distance": orbit_distance,
-            "height_angle": snap.get("height_angle"),
-            "focal_distance": focal_distance,
-        }
-    except Exception:
-        _log("Neutral from snapshot failed:\n%s" % traceback.format_exc())
-        return None
-
-
-def _set_camera_distance_fields(cam, focal_distance, height_angle=None):
-    if hasattr(cam, "focalDistance"):
-        try:
-            cam.focalDistance.setValue(float(focal_distance))
-        except Exception:
-            pass
-
-    if height_angle is not None and hasattr(cam, "heightAngle"):
-        try:
-            cam.heightAngle.setValue(height_angle)
-        except Exception:
-            pass
-
-
-def _camera_point_at(cam, focal_point, up):
-    up = _normalize(up)
-
-    try:
-        cam.pointAt(focal_point, up)
-        return True
-    except TypeError:
-        pass
-    except Exception:
-        pass
-
-    try:
-        cam.pointAt(focal_point)
-        return True
-    except Exception:
-        pass
-
-    rot = _look_at_rotation_fallback(_copy_vec(cam.position.getValue()), focal_point, up)
-    cam.orientation.setValue(rot)
-    return False
-
-
-def _look_at_rotation_fallback(camera_position, target_position, up_hint):
-    forward = _normalize(_vec_sub(target_position, camera_position))
-    if _vec_length(forward) <= ZERO_EPSILON:
-        return _identity_rotation()
-
-    up = _normalize(up_hint)
-    if _vec_length(up) <= ZERO_EPSILON:
-        up = _vec(0.0, 0.0, 1.0)
-
-    if abs(_vec_dot(forward, up)) > 0.98:
-        up = _vec(0.0, 0.0, 1.0)
-        if abs(_vec_dot(forward, up)) > 0.98:
-            up = _vec(0.0, 1.0, 0.0)
-
-    z_axis = _normalize(_vec_scale(forward, -1.0))
-    x_axis = _normalize(_vec_cross(up, z_axis))
-    y_axis = _normalize(_vec_cross(z_axis, x_axis))
-
-    try:
-        matrix = coin.SbMatrix(
-            x_axis[0], y_axis[0], z_axis[0], 0.0,
-            x_axis[1], y_axis[1], z_axis[1], 0.0,
-            x_axis[2], y_axis[2], z_axis[2], 0.0,
-            0.0,       0.0,       0.0,       1.0,
-        )
-        rot = coin.SbRotation()
-        rot.setValue(matrix)
-        return rot
-    except Exception:
-        pass
-
-    try:
-        return coin.SbRotation(_vec(0.0, 0.0, -1.0), forward)
-    except Exception:
-        return _identity_rotation()
-
-
-def _vec(x, y, z):
-    if coin is None:
-        raise RuntimeError("pivy.coin is not available")
-    return coin.SbVec3f(float(x), float(y), float(z))
-
-
-def _copy_vec(v):
-    try:
-        return coin.SbVec3f(v[0], v[1], v[2])
-    except Exception:
-        pass
-
-    try:
-        g = v.getValue()
-        return coin.SbVec3f(g[0], g[1], g[2])
-    except Exception:
-        pass
-
-    try:
-        return coin.SbVec3f(float(v.x), float(v.y), float(v.z))
-    except Exception:
-        pass
-
-    return coin.SbVec3f(v)
-
-
-def _copy_rot(r):
-    try:
-        return coin.SbRotation(r)
-    except Exception:
-        pass
-
-    try:
-        q = r.getValue()
-        if len(q) == 4:
-            return coin.SbRotation(float(q[0]), float(q[1]), float(q[2]), float(q[3]))
-    except Exception:
-        pass
-
-    return r
-
-
-def _rot_vec(r, v):
-    try:
-        return r.multVec(v)
-    except TypeError:
-        out = coin.SbVec3f()
-        r.multVec(v, out)
-        return out
-
-
-def _mul_rot(a, b):
-    try:
-        return a * b
-    except Exception:
-        pass
-
-    try:
-        out = coin.SbRotation(a)
-        out.multRight(b)
-        return out
-    except Exception:
-        pass
-
-    try:
-        out = coin.SbRotation(b)
-        out.multLeft(a)
-        return out
-    except Exception:
-        pass
-
-    raise RuntimeError("Could not multiply SbRotation objects")
-
-
-def _axis_rot_degrees(axis, deg):
-    return coin.SbRotation(axis, math.radians(float(deg)))
-
-
-def _identity_rotation():
-    return coin.SbRotation(_vec(0.0, 0.0, 1.0), 0.0)
-
-
-def _euler_rotation_degrees(rx, ry, rz, order="ZYX"):
-    rxr = _axis_rot_degrees(_vec(1.0, 0.0, 0.0), rx)
-    ryr = _axis_rot_degrees(_vec(0.0, 1.0, 0.0), ry)
-    rzr = _axis_rot_degrees(_vec(0.0, 0.0, 1.0), rz)
-
-    rotations = {
-        "X": rxr,
-        "Y": ryr,
-        "Z": rzr,
+    return {
+        "position": position,
+        "orientation": orientation,
+        "focal_distance": float(focal_distance),
+        "ortho": ortho,
+        "height": height,
+        "height_angle": height_angle,
     }
 
-    result = _identity_rotation()
 
-    for axis_name in order:
-        result = _mul_rot(result, rotations[axis_name])
+def _write_camera_pose(cam, pose):
+    x, y, z = pose["position"]
+    cam.position.setValue(x, y, z)
 
-    return result
-
-
-def _force_length(v, wanted_length):
-    current_length = _vec_length(v)
-    if current_length <= ZERO_EPSILON:
-        return v
-    return _vec_scale(v, float(wanted_length) / current_length)
-
-
-def _vec_add(a, b):
-    ax, ay, az = _vec_tuple(a)
-    bx, by, bz = _vec_tuple(b)
-    return _vec(ax + bx, ay + by, az + bz)
-
-
-def _vec_sub(a, b):
-    ax, ay, az = _vec_tuple(a)
-    bx, by, bz = _vec_tuple(b)
-    return _vec(ax - bx, ay - by, az - bz)
-
-
-def _vec_scale(v, s):
-    x, y, z = _vec_tuple(v)
-    return _vec(x * s, y * s, z * s)
-
-
-def _vec_length(v):
-    x, y, z = _vec_tuple(v)
-    return math.sqrt(x * x + y * y + z * z)
-
-
-def _vec_cross(a, b):
-    ax, ay, az = _vec_tuple(a)
-    bx, by, bz = _vec_tuple(b)
-    return _vec(
-        ay * bz - az * by,
-        az * bx - ax * bz,
-        ax * by - ay * bx,
-    )
-
-
-def _vec_dot(a, b):
-    ax, ay, az = _vec_tuple(a)
-    bx, by, bz = _vec_tuple(b)
-    return ax * bx + ay * by + az * bz
-
-
-def _normalize(v):
+    qx, qy, qz, qw = pose["orientation"]
     try:
-        out = coin.SbVec3f(v)
+        cam.orientation.setValue(qx, qy, qz, qw)
     except Exception:
-        out = _copy_vec(v)
+        cam.orientation.setValue(coin.SbRotation(qx, qy, qz, qw))
 
-    try:
-        length = out.length()
-    except Exception:
-        length = _vec_length(out)
+    if hasattr(cam, "focalDistance"):
+        try:
+            cam.focalDistance.setValue(float(pose["focal_distance"]))
+        except Exception:
+            pass
 
-    if not length or length <= ZERO_EPSILON:
-        return out
-
-    try:
-        out.normalize()
-        return out
-    except Exception:
-        x, y, z = _vec_tuple(out)
-        return _vec(x / length, y / length, z / length)
+    if pose.get("ortho") and pose.get("height") is not None and hasattr(cam, "height"):
+        try:
+            cam.height.setValue(float(pose["height"]))
+        except Exception:
+            pass
 
 
 def _vec_tuple(v):
@@ -1617,11 +953,6 @@ def _vec_tuple(v):
         pass
 
     return float(v.x), float(v.y), float(v.z)
-
-
-def _fmt_vec(v):
-    x, y, z = _vec_tuple(v)
-    return "(%.6f, %.6f, %.6f)" % (x, y, z)
 
 
 def _safe_get_field(obj, name):
@@ -1684,12 +1015,10 @@ def _err(text):
 if _ctl is None:
     _ctl = GyroglideController()
 
-_msg(
-    "gyroglide_freecad loaded. "
-    "Mode: current view is zero; first phone packet becomes baseline; "
-    "last useful applied camera pose is committed when stream stops; "
-    "zero-return packets are debounced to prevent stop flicker. "
-    "Logging enabled at: %s. "
-    "Use debug(), status(), tail_log(), commit()." % LOG_PATH
-)
+if FreeCAD is not None:
+    _msg(
+        "gyroglide_freecad loaded (protocol v%s): frames are speeds applied to the "
+        "current view%s. Log: %s. Use status(), debug(), tail_log()."
+        % (PROTOCOL_VERSION, ", turntable" if TURNTABLE else "", LOG_PATH)
+    )
 _log("Module loaded")

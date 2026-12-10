@@ -1,6 +1,6 @@
 import Foundation
 
-/// Encodes/decodes Gyroglide Motion Protocol v0 JSON frames.
+/// Encodes/decodes Gyroglide Motion Protocol v1 JSON frames.
 struct MotionFrameCodec: Sendable {
     private static let encoder: JSONEncoder = {
         let e = JSONEncoder()

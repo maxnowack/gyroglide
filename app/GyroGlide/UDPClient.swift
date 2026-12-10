@@ -2,7 +2,7 @@ import Foundation
 import Network
 import Combine
 
-/// Sends Gyroglide Motion Protocol v0 frames over UDP to the Bridge.
+/// Sends Gyroglide Motion Protocol v1 frames over UDP to the Bridge.
 final class UDPClient: ObservableObject {
     private var connection: NWConnection?
     private let queue = DispatchQueue(label: "gyroglide.udp", qos: .userInitiated)

@@ -20,9 +20,8 @@ describe this unit — read them before making changes here.
   parsing, the vector and rotation helpers — be checked with a plain
   `python3` outside FreeCAD.
 - **(MUST)** Until `freecad/` has its `precommit`-style command, the
-  stand-in is `python3 -m py_compile gyroglide_freecad.py` and an import
-  of the module with a plain `python3 -I` that exercises the functions the
-  change touched. Wiring a real check (formatter, linter, tests) is open
+  stand-in is `python3 -m py_compile gyroglide_freecad.py` and the tests
+  (§"Tests"). Wiring a real check (formatter, linter, tests) is open
   work in `plans/README.md`.
 - **(MUST NOT)** Start, quit or restart the user's FreeCAD without asking.
   It holds the user's open documents.
@@ -43,10 +42,15 @@ describe this unit — read them before making changes here.
 
 ## Tests
 
-There are no tests yet. The first ones cover `_parse_packet` (every
-accepted shape, and garbage), `_unwrap_one` and the rotation helpers with a
-plain `python3`: they are pure, and they are where a sign or wrap error
-turns into a view that spins.
+`tests/test_gyroglide_freecad.py` covers the pure parts with `unittest`:
+`_parse_packet` (every accepted shape, the v0 refusal, garbage), the wire
+units, the stale and tick timing, and `_integrate_camera_pose` (signs of
+every axis, the turntable horizon, the pole limit, pan and zoom for both
+camera types). Run it from `freecad/` with
+`python3 -I -m unittest discover -s tests` — FreeCAD's own interpreter
+(`/Applications/FreeCAD.app/Contents/Resources/bin/python`) works too.
+**(MUST)** A change to the camera math or the parser adds or adjusts a
+test there: they are where a sign error turns into a view that spins.
 
 ## FreeCAD's UI thread
 
@@ -74,15 +78,15 @@ turns into a view that spins.
 ## Camera API
 
 - **(MUST)** Read FreeCAD's camera through the helpers that already exist
-  (`_get_active_view`, `_get_camera`, `_snapshot_camera`,
-  `_apply_camera_snapshot`) and keep a fallback when an API is missing.
+  (`_get_active_view`, `_get_camera`, `_read_camera_pose`,
+  `_write_camera_pose`) and keep a fallback when an API is missing.
   The camera API differs between FreeCAD versions and between the Coin
   camera types (perspective, orthographic); a direct call that works on
   one fails with an `AttributeError` on the other, inside a timer, where
   nobody sees it but the log.
-- **(MUST)** Axis signs and the Euler order (`INVERT_*`, `EULER_ORDER`) are
-  part of the contract (`docs/ARCHITECTURE.md` §"Axis model"); changing one
-  is verified with the iPhone and recorded there.
+- **(MUST)** Axis signs are part of the contract (`docs/ARCHITECTURE.md`
+  §"Axis model"), fixed by ADR 0004 and pinned by the tests; the plugin
+  has no per-axis inversion setting. Changing a sign is a protocol change.
 
 ## Coding rules
 

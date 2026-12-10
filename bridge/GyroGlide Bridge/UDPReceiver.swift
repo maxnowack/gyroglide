@@ -1,6 +1,6 @@
 import Foundation
 
-/// Listens for Gyroglide Motion Protocol v0 frames from the iOS app over UDP.
+/// Listens for Gyroglide Motion Protocol v1 frames from the iOS app over UDP.
 /// Binds to 0.0.0.0:55731 (all interfaces) so iPhone can reach it over Wi-Fi.
 final class UDPReceiver {
     private let port: UInt16

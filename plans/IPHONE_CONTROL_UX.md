@@ -2,10 +2,36 @@
 
 ## Status
 
-Not started (2026-12-10). The plan is written and confirmed; Phase 1 has
-not begun. The open questions below are not yet answered: Phase 1 does not
-depend on them, and Phase 2 is built so that their answers are settings,
-not rewrites.
+Phase 1 is implemented and checked by tests and builds, but not yet in
+FreeCAD or on the iPhone (2026-12-10). ADR 0004 is accepted. Protocol v1
+is implemented in all three units, and `docs/ARCHITECTURE.md` and
+`docs/SPEC.md` describe it. The plugin integrates the speeds as a
+turntable. Its 20 pure tests pass under both plain `python3` and
+FreeCAD's interpreter, and the App and the Bridge build without new
+warnings.
+
+Not yet done: the end-to-end check with the Bridge's synthetic modes in
+FreeCAD, and the user's check on the device. Both are DoD items of Phase 1
+and are still open.
+
+Deviations from the plan:
+
+- **The App's input.** The App derives mode A from CoreMotion's rotation
+  rate and gravity instead of from attitude deltas. It needs no
+  quaternion differences and has no yaw drift. Its pointing direction is
+  re-derived each sample, so after the phone itself turns, "tilt the top
+  toward you" still means its current top.
+- **Direction semantics.** "Turning the phone to the right turns the model
+  to the right" is pinned down as "the model turns the same way the phone
+  turns" (ADR 0004 §"Decision", `docs/ARCHITECTURE.md` §"Axis model").
+- **The `buttons` field.** Its bits are left for Phase 3 as an additive
+  change instead of being defined in v1.
+- **The plugin's console helpers.** `recache()` and `commit()` remain as
+  messages only, because muscle memory calls them (`freecad/AGENTS.md`
+  §"Reload and the socket").
+
+The open questions below are not yet answered. Phase 2 is built so that
+their answers are settings, not rewrites.
 
 ## Problem
 
@@ -152,8 +178,8 @@ Definition of Done:
   up axis at a steady rate without its horizon tilting, and it stops
   within 150 ms of switching the output off. Checked in FreeCAD with both
   a perspective and an orthographic camera.
-- With the iPhone, holding and turning the phone to the right turns the
-  model to the right, for any heading the phone starts at (the user
+- With the iPhone, holding and turning the phone turns the model the same
+  way, for any heading the phone starts at, held flat or upright (the user
   performs and reports this).
 - The new Python tests pass. Both Swift units build without new warnings,
   and swift-format shows no new findings in the touched files.

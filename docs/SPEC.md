@@ -18,17 +18,14 @@ plans exist yet; every feature below is unverified by a plan until its
   motion and forwards it to the Plugin. Not a driver; it creates no input
   device.
 - **Plugin** — the Gyroglide FreeCAD macro module that moves FreeCAD's view.
-- **Frame** — one motion sample on the wire: six axes plus metadata
-  (`docs/ARCHITECTURE.md` §"Contracts").
-- **Axis** — one of `x`, `y`, `z` (translation) or `rx`, `ry`, `rz`
-  (rotation), an integer in −350…+350.
+- **Frame** — one motion command on the wire: six axis speeds plus
+  metadata (`docs/ARCHITECTURE.md` §"Contracts").
+- **Axis** — one of `x`, `y`, `z` (pan and zoom) or `rx`, `ry`, `rz`
+  (rotation), an integer speed in −350…+350, relative to the screen.
 - **Stream** — the frames sent while the user holds the App's control
   surface; it starts on touch-down and ends on touch-up.
-- **Baseline** — the phone attitude of a stream's first frame; the Plugin
-  applies later frames relative to it so the view does not jump.
-- **Neutral** — the camera pose the Plugin returns motion to; it is the
-  pose at stream start and is replaced by the last applied pose when a
-  stream ends.
+- **Turntable** — the Plugin's default orbit: turning left and right
+  happens about the world's up axis and the model's horizon never tilts.
 - **Input source** — what the Bridge forwards: the iPhone, or a synthetic
   mode.
 - **Synthetic mode** — motion the Bridge generates itself for testing
@@ -52,20 +49,26 @@ Acceptance criteria:
 
 Verified by: *(no plan yet)*
 
-### Steer the view by tilting (App → Bridge → Plugin)
+### Steer the view by turning the phone (App → Bridge → Plugin)
 
-While the user holds the control surface, the App streams the phone's
-attitude; on release it stops and sends three neutral frames. The Plugin
-moves the active FreeCAD 3D view: the camera orbits the focal point and
-keeps pointing at it. The view does not jump at stream start (baseline),
-and it stays where it was at stream end (that pose becomes the neutral).
+While the user holds the control surface, the model in the active FreeCAD
+3D view turns the way the phone turns ("grab and turn"), at twice the
+phone's angle; on release it stops and the App sends three neutral frames.
+The camera orbits the focal point as a turntable. Each grab continues from
+the current view, so the user re-grabs to turn further. Directions are
+relative to the screen, whichever way the phone points when grabbed.
 
 Acceptance criteria:
 
-- Touch-down and tilting moves the FreeCAD view within a frame or two;
-  touch-up stops it where it is, without flicking back.
-- Rolling, pitching and turning the phone each rotate the view about the
-  matching axis, in the direction the hand moves.
+- Touch-down and turning moves the FreeCAD view within a frame or two;
+  holding still or lifting the finger stops it where it is.
+- Turning the phone left/right turns the model the same way about the
+  world's up axis; tilting the phone's top toward the user tips the model's
+  top toward the viewer; the model's horizon never tilts.
+- The directions hold for any heading the phone starts at, held flat or
+  upright.
+- If the stream breaks off without neutral frames, the view stops within
+  150 ms.
 - The App shows the live axis values and the frame count while streaming.
 
 Verified by: *(no plan yet)*

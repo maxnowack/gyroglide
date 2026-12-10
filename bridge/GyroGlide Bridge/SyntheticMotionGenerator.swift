@@ -71,26 +71,28 @@ final class SyntheticMotionGenerator {
         }
     }
 
+    /// Protocol v1 speeds (docs/adr/0004-motion-frames-carry-screen-space-velocities.md):
+    /// rotation counts are 2 °/s, pan counts 1 % of the visible height per second.
     private func computeAxes() -> (Int16, Int16, Int16, Int16, Int16, Int16) {
+        let e = startTime.map { Date().timeIntervalSince($0) } ?? 0
         switch mode {
-        case .zero:
+        case .zero, .stopped:
             return (0, 0, 0, 0, 0, 0)
         case .sineRx:
-            let e = startTime.map { Date().timeIntervalSince($0) } ?? 0
-            let v = Int16(clamping: Int((sin(e * .pi * 0.5) * 150).rounded()))
-            return (0, 0, 0, v, 0, 0)
+            // Rocks the model about the screen's right axis, about ±38°.
+            let rx = Int16(clamping: Int((sin(e * .pi * 0.5) * 30).rounded()))
+            return (0, 0, 0, rx, 0, 0)
         case .orbitPan:
-            let e = startTime.map { Date().timeIntervalSince($0) } ?? 0
+            // Turns the model at 30 °/s about the up axis while it circles
+            // about a fifth of the visible height on screen.
             return (
-                Int16(clamping: Int((sin(e * .pi * 0.15) * 80).rounded())),
-                Int16(clamping: Int((cos(e * .pi * 0.15) * 80).rounded())),
+                Int16(clamping: Int((cos(e * .pi * 0.3) * 20).rounded())),
+                Int16(clamping: Int((sin(e * .pi * 0.3) * 20).rounded())),
                 0,
-                Int16(clamping: Int((sin(e * .pi * 0.3) * 100).rounded())),
-                Int16(clamping: Int((cos(e * .pi * 0.3) * 100).rounded())),
+                0,
+                15,
                 0
             )
-        case .stopped:
-            return (0, 0, 0, 0, 0, 0)
         }
     }
 

@@ -50,7 +50,7 @@ struct TouchControlView: View {
                                 Text("Touch to Stream")
                                     .font(.title2)
                                     .foregroundColor(.white.opacity(0.5))
-                                Text("Hold phone and tilt to control the 3D view"
+                                Text("Hold and turn the phone: the model turns with it"
                                      + "\nLift to stop"
                                      + "\n\n← Swipe right or tap back arrow to return")
                                     .font(.caption)
@@ -129,14 +129,7 @@ struct TouchControlView: View {
         let t = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .userInteractive))
         t.schedule(deadline: .now(), repeating: .milliseconds(16))
         t.setEventHandler {
-            let roll = motionManager.calibratedRoll
-            let pitch = motionManager.calibratedPitch
-            let yaw = motionManager.yaw
-            let m = mapper.map(roll: roll, pitch: pitch, yaw: yaw,
-                               accelX: motionManager.accelX,
-                               accelY: motionManager.accelY,
-                               accelZ: motionManager.accelZ,
-                               useAccel: false)
+            let m = motionManager.latestSample().map { mapper.map($0) } ?? (0, 0, 0, 0, 0, 0)
 
             counter += 1
             let frame = MotionFrame(sequence: counter, source: "iphone",

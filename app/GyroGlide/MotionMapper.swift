@@ -1,69 +1,91 @@
 import Foundation
 
-/// Maps CoreMotion attitude/acceleration to Gyroglide axis values (-350..+350).
+/// Grab and turn: while the user holds the control surface, the model turns
+/// the way the phone turns, as protocol v1 screen-space speeds
+/// (docs/adr/0004-motion-frames-carry-screen-space-velocities.md).
+///
+/// The phone's rotation rate is expressed in a frame built from gravity and
+/// the direction the phone points at (its top edge or its back, whichever
+/// is more horizontal), so the meaning of each turn does not depend on how
+/// the phone is held or which way the user faces.
 final class MotionMapper {
-    var rotationGain: Double = 180.0
-    var translationGain: Double = 220.0
-    var zoomGain: Double = 180.0
-    var smoothAlpha: Double = 0.35
-    var deadzone: Double = 0.03
+    /// Model degrees per phone degree.
+    var gain: Double = 2.0
+    /// Phone rotation slower than this per axis (°/s) is hand tremor, not intent.
+    var deadzoneDegreesPerSecond: Double = 1.5
+    /// Weight of the newest sample in the exponential smoothing, 0…1.
+    var smoothing: Double = 0.5
 
-    private var smRX: Double = 0
-    private var smRY: Double = 0
-    private var smRZ: Double = 0
-    private var smX: Double = 0
-    private var smY: Double = 0
-    private var smZ: Double = 0
-
-    func reset() {
-        smRX = 0; smRY = 0; smRZ = 0
-        smX = 0; smY = 0; smZ = 0
-    }
+    /// One wire count of rotation (ADR 0004).
+    static let degreesPerSecondPerCount: Double = 2.0
 
     typealias Axes = (rx: Int16, ry: Int16, rz: Int16, x: Int16, y: Int16, z: Int16)
 
-    func map(roll: Double, pitch: Double, yaw: Double,
-             accelX: Double, accelY: Double, accelZ: Double,
-             useAccel: Bool) -> Axes {
-        let rawRX = roll * rotationGain / .pi
-        let rawRY = pitch * rotationGain / .pi
-        let rawRZ = yaw * rotationGain / .pi
+    private var smoothed = SIMD3<Double>(repeating: 0)
+    private var lastForward: SIMD3<Double>?
 
-        smRX = smooth(smRX, rawRX, smoothAlpha, dz: deadzone * rotationGain / .pi)
-        smRY = smooth(smRY, rawRY, smoothAlpha, dz: deadzone * rotationGain / .pi)
-        smRZ = smooth(smRZ, rawRZ, smoothAlpha, dz: deadzone * rotationGain / .pi)
+    func reset() {
+        smoothed = SIMD3(repeating: 0)
+        lastForward = nil
+    }
 
-        let rx = clampToAxis(smRX)
-        let ry = clampToAxis(smRY)
-        let rz = clampToAxis(smRZ)
+    func map(_ sample: MotionManager.Sample) -> Axes {
+        guard let screen = screenRate(sample) else { return (0, 0, 0, 0, 0, 0) }
+        let degrees = screen * (180.0 / .pi)
+        let gated = SIMD3(
+            abs(degrees.x) < deadzoneDegreesPerSecond ? 0 : degrees.x,
+            abs(degrees.y) < deadzoneDegreesPerSecond ? 0 : degrees.y,
+            abs(degrees.z) < deadzoneDegreesPerSecond ? 0 : degrees.z
+        )
+        smoothed = smoothed * (1 - smoothing) + gated * smoothing
+        let counts = smoothed * gain / Self.degreesPerSecondPerCount
+        return (count(counts.x), count(counts.y), count(counts.z), 0, 0, 0)
+    }
 
-        var tx: Int16 = 0, ty: Int16 = 0, tz: Int16 = 0
-        if useAccel {
-            smX = smooth(smX, accelX * translationGain, smoothAlpha, dz: deadzone * translationGain)
-            smY = smooth(smY, accelY * translationGain, smoothAlpha, dz: deadzone * translationGain)
-            smZ = smooth(smZ, accelZ * zoomGain, smoothAlpha, dz: deadzone * zoomGain)
-            tx = clampToAxis(smX)
-            ty = clampToAxis(smY)
-            tz = clampToAxis(smZ)
+    /// The phone's rotation rate about the screen's right, up and toward-viewer
+    /// axes, rad/s, or nil while the pointing direction is undefined.
+    func screenRate(_ sample: MotionManager.Sample) -> SIMD3<Double>? {
+        let gravityLength = length(sample.gravity)
+        guard gravityLength > 0.1 else { return nil }
+        let up = -sample.gravity / gravityLength
+
+        // Held flat, the top edge (+y) points at the monitor; held upright,
+        // the back (-z) does. Their horizontal parts add up in between.
+        let pointing = horizontal(SIMD3(0, 1, 0), up) + horizontal(SIMD3(0, 0, -1), up)
+        var forward = lastForward
+        if length(pointing) > 0.2 {
+            forward = pointing / length(pointing)
         }
+        guard let forward else { return nil }
+        lastForward = forward
 
-        return (rx, ry, rz, tx, ty, tz)
+        let right = cross(forward, up)
+        let toward = -forward
+        let w = sample.rotationRate
+        return SIMD3(dot(w, right), dot(w, up), dot(w, toward))
     }
 
-    private func smooth(_ prev: Double, _ raw: Double, _ alpha: Double, dz: Double) -> Double {
-        let v = abs(raw) < dz ? 0 : raw
-        // Detect angular wrap: if the raw value jumped by more than half the
-        // rotation range (~180°), it means the attitude crossed the -π/+π
-        // boundary. Skip smoothing to avoid an artificial easing through 0°.
-        let diff = v - prev
-        if diff > 180 || diff < -180 {
-            return v
-        }
-        return prev * (1 - alpha) + v * alpha
+    private func horizontal(_ v: SIMD3<Double>, _ up: SIMD3<Double>) -> SIMD3<Double> {
+        v - up * dot(v, up)
     }
 
-    private func clampToAxis(_ v: Double) -> Int16 {
-        let clamped = max(-350, min(350, v.rounded()))
-        return Int16(clamped)
+    private func count(_ v: Double) -> Int16 {
+        Int16(max(-350, min(350, v.rounded())))
     }
+}
+
+private func dot(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> Double {
+    (a * b).sum()
+}
+
+private func length(_ v: SIMD3<Double>) -> Double {
+    dot(v, v).squareRoot()
+}
+
+private func cross(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> SIMD3<Double> {
+    SIMD3(
+        a.y * b.z - a.z * b.y,
+        a.z * b.x - a.x * b.z,
+        a.x * b.y - a.y * b.x
+    )
 }

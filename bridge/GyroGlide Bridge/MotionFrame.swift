@@ -7,6 +7,10 @@
 
 import Foundation
 
+/// Canonical 6-DOF motion frame for the Gyroglide protocol (v1).
+/// Every axis is a speed in the screen's frame (x right, y up, z toward the viewer):
+/// rx/ry/rz in 2 °/s per count, x/y in 1 % of the visible height per second,
+/// z in 0.01 zoom e-folds per second (docs/adr/0004-motion-frames-carry-screen-space-velocities.md).
 struct MotionFrame: Sendable, Codable {
     let magic: String
     let version: Int
@@ -22,7 +26,7 @@ struct MotionFrame: Sendable, Codable {
     var buttons: UInt32
 
     static let requiredMagic = "GYROGLIDE"
-    static let requiredVersion = 0
+    static let requiredVersion = 1
     static let axisMin: Int16 = -350
     static let axisMax: Int16 = 350
 
