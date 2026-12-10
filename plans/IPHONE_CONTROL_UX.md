@@ -2,17 +2,45 @@
 
 ## Status
 
-Phase 1 is implemented and checked by tests and builds, but not yet in
-FreeCAD or on the iPhone (2026-12-10). ADR 0004 is accepted. Protocol v1
+Phase 1 is implemented, checked by tests and builds, and verified end to
+end through the Bridge in FreeCAD; the iPhone check is open (2026-12-10). ADR 0004 is accepted. Protocol v1
 is implemented in all three units, and `docs/ARCHITECTURE.md` and
 `docs/SPEC.md` describe it. The plugin integrates the speeds as a
 turntable. Its 20 pure tests pass under both plain `python3` and
 FreeCAD's interpreter, and the App and the Bridge build without new
 warnings.
 
-Not yet done: the end-to-end check with the Bridge's synthetic modes in
-FreeCAD, and the user's check on the device. Both are DoD items of Phase 1
-and are still open.
+**End-to-end check, 2026-12-10.** Scripted v1 frames went through the
+Bridge's iPhone listener (debug build) to the plugin in FreeCAD 26.3, with
+a camera trace sampled every 50 ms. Each phase was run with both the
+perspective and the orthographic camera, starting from the isometric view:
+
+- **Turn about up** (`ry` = 30 °/s for 3 s): the view orbited 90.0° (90.4°
+  with perspective). The horizon tilt was 0.0000 and the focal point did
+  not move.
+- **Tip** (`rx` = 30 °/s for 2 s): the view rose 53.7°, from −35.3° to the
+  1° pole margin, and stopped there.
+- **Roll** (`rz`): ignored.
+- **Pan** (`x` 0.2 and `y` 0.1 heights/s for 2 s): the view moved 25.6 units
+  against the expected 25.4.
+- **Zoom** (`z` = 0.5 e-folds/s for 2 s): the focal distance went from 68.6
+  to 25.1 with perspective, and the visible height from 56.8 to 20.9 with
+  orthographic, both ×e⁻¹ as expected.
+- **Stopping:** after neutral frames the view stopped within 34 ms. After a
+  stream broke off without them, it stopped within 130 ms with
+  perspective and 152 ms with orthographic, the second figure within the
+  trace's sampling.
+- **A v0 frame** (`rx` = 120) is dropped by the Bridge, and the view does
+  not move.
+
+Not yet done:
+
+- **The Bridge's synthetic modes, driven from its menu.** The agent's
+  desktop control cannot reach a menu bar app that is not indexed; the
+  modes' code changed only in the speeds it emits.
+- **The user's check on the device.**
+
+Both are DoD items of Phase 1 and are still open.
 
 Deviations from the plan:
 
