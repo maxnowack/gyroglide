@@ -52,3 +52,4 @@ able to tell what was decided without opening the file.
 - [0003 – Motion frames are JSON over UDP, relayed by the Bridge](0003-motion-frames-are-json-over-udp-relayed-by-the-bridge.md)
 - [0004 – Motion frames carry screen-space velocities, and the sender owns the feel](0004-motion-frames-carry-screen-space-velocities.md)
 - [0005 – The turntable rolls the view about its own axis](0005-the-turntable-rolls-the-view-about-its-axis.md)
+- [0006 – Rotation is free by default; the turntable stays as an option](0006-rotation-is-free-by-default.md)

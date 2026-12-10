@@ -49,8 +49,9 @@ on it.
 A single Python module, `gyroglide_freecad.py`, started and stopped by the
 macro `Gyroglide.FCMacro`. Runs inside FreeCAD's Python and Qt. Owns the
 camera: each GUI tick it integrates the latest frame's speeds against the
-*current* view over the real elapsed time — orbiting the focal point, as a
-turntable about the world's up axis by default (`TURNTABLE`), panning by
+*current* view over the real elapsed time — orbiting the focal point with
+free rotation by default, or as a turntable about the world's up axis
+(`TURNTABLE`), panning by
 the visible height, zooming perspective and orthographic cameras alike. A
 stream silent for 150 ms counts as stopped. Writes a log next to itself
 (`gyroglide_freecad.log`, ignored by git). Depends on the Bridge and on
@@ -135,10 +136,12 @@ changes all three implementations in one change set.
 The frame is right-handed and screen-relative: x right, y up, z out of the
 screen toward the viewer. Rotations follow the right-hand rule: positive
 `rx` tips the model's top toward the viewer, positive `ry` turns its front
-to the right. With `TURNTABLE` on (the default), the plugin applies `ry`
-about the world's up axis and `rz` as a roll of the view about its own
-axis (`docs/adr/0005-the-turntable-rolls-the-view-about-its-axis.md`), so
-only a roll tilts the horizon. The App maps the phone so that
+to the right. By default the plugin rotates freely about all three screen
+axes at once, with no lock at the poles
+(`docs/adr/0006-rotation-is-free-by-default.md`). With `TURNTABLE` on, it
+applies `ry` about the world's up axis, `rz` as a roll about the view axis
+and stops tipping short of the poles
+(`docs/adr/0005-the-turntable-rolls-the-view-about-its-axis.md`). The App maps the phone so that
 the model turns the way the phone turns (`MotionMapper.screenRate`). Signs
 are fixed by this contract; a sign change on any side is a contract change:
 it moves the view the wrong way and still looks plausible.

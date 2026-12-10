@@ -41,11 +41,20 @@ next grab continues from there. The user expected a sideways roll to roll
 the view in the screen plane, not to be ignored, so the turntable now
 applies `rz` as a roll about the view axis
 (`docs/adr/0005-the-turntable-rolls-the-view-about-its-axis.md`).
-The tests pin the roll direction.
+The tests pin the roll direction. The user confirmed the roll on the
+device. They then found the turntable's pole limit, which stops tipping
+over the top, to feel like a lock, and chose free rotation as the
+default (`docs/adr/0006-rotation-is-free-by-default.md`). The turntable
+stays available as `TURNTABLE = True`.
+
+**Deviation from the Goal.** The goal "Orbiting is a turntable … by
+default" no longer holds, by the user's decision of 2026-12-10: the
+default is free rotation, and turntable is an option. This also answers
+open question 4.
 
 Not yet done:
 
-- **The roll on the device.** The user still has to confirm it.
+- **Free rotation on the device.** The user still has to confirm it.
 - **The Bridge's synthetic modes, driven from its menu.** The agent's
   desktop control cannot reach a menu bar app that is not indexed; the
   modes' code changed only in the speeds it emits.

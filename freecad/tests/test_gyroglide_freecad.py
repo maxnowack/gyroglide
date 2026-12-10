@@ -42,7 +42,57 @@ class VecAssert(unittest.TestCase):
             self.assertAlmostEqual(a[i], b[i], places=places, msg="%s != %s" % (a, b))
 
 
+class FreeRotationTests(VecAssert):
+    def test_free_rotation_is_the_default(self):
+        self.assertFalse(g.TURNTABLE)
+
+    def test_positive_ry_turns_the_models_front_to_the_right(self):
+        pose = g._integrate_camera_pose(front_view(), velocity(ry=90.0), 1.0)
+        self.assertVec(pose["position"], (-10.0, 0.0, 0.0))
+        self.assertVec(forward(pose), (1.0, 0.0, 0.0))
+
+    def test_positive_rx_tips_the_models_top_toward_the_viewer(self):
+        pose = g._integrate_camera_pose(front_view(), velocity(rx=30.0), 1.0)
+        self.assertGreater(pose["position"][2], 0.0)
+        self.assertLess(forward(pose)[2], 0.0)
+
+    def test_positive_rz_rolls_the_model_counterclockwise_on_screen(self):
+        pose = g._integrate_camera_pose(front_view(), velocity(rz=90.0), 1.0)
+        self.assertVec(g._q_rotate(pose["orientation"], (0.0, 1.0, 0.0)), (1.0, 0.0, 0.0))
+        self.assertVec(pose["position"], (0.0, -10.0, 0.0))
+
+    def test_tipping_goes_over_the_top_without_a_lock(self):
+        pose = front_view()
+        for _ in range(60):
+            pose = g._integrate_camera_pose(pose, velocity(rx=180.0), 1.0 / 60.0)
+        # 180° over the top: the camera now looks at the back, upside down.
+        self.assertVec(pose["position"], (0.0, 10.0, 0.0), places=5)
+        self.assertVec(forward(pose), (0.0, -1.0, 0.0), places=5)
+        self.assertVec(g._q_rotate(pose["orientation"], (0.0, 1.0, 0.0)), (0.0, 0.0, -1.0), places=5)
+
+    def test_turn_follows_the_screen_after_a_roll(self):
+        # After rolling 90°, the screen's up axis is world +X, so turning
+        # about it orbits the camera in the world's Y-Z plane.
+        pose = g._integrate_camera_pose(front_view(), velocity(rz=90.0), 1.0)
+        pose = g._integrate_camera_pose(pose, velocity(ry=90.0), 1.0)
+        self.assertAlmostEqual(pose["position"][0], 0.0, places=6)
+        self.assertAlmostEqual(g._v_length(pose["position"]), 10.0, places=6)
+
+    def test_orbit_keeps_focal_point_and_distance(self):
+        pose = front_view()
+        for _ in range(100):
+            pose = g._integrate_camera_pose(pose, velocity(rx=20.0, ry=35.0, rz=-15.0), 0.016)
+        self.assertVec(focal(pose), (0.0, 0.0, 0.0), places=5)
+        self.assertAlmostEqual(g._v_length(pose["position"]), 10.0, places=5)
+
+
 class TurntableTests(VecAssert):
+    def setUp(self):
+        g.TURNTABLE = True
+
+    def tearDown(self):
+        g.TURNTABLE = False
+
     def test_positive_ry_turns_the_models_front_to_the_right(self):
         # The model turns +90° about world up, so the camera orbits to -X and
         # now looks at what was the model's -X side, which turned to the front.

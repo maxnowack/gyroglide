@@ -11,10 +11,11 @@ docs/adr/0004-motion-frames-carry-screen-space-velocities.md):
   scaled by the real time since its last tick. A new frame replaces the
   speeds; a neutral frame stops; a stream silent for STALE_PACKET_SECONDS
   counts as stopped.
-- Rotation orbits the camera's focal point. With TURNTABLE on, rotation
-  about the screen's up axis turns about the world's up axis, so turning
-  and tipping never tilt the model's horizon; only roll (rz) does, by
-  rolling the view about its own axis.
+- Rotation orbits the camera's focal point. By default it is free: the
+  model turns about the screen's right, up and out axes at once, with no
+  lock at the poles (docs/adr/0006-rotation-is-free-by-default.md). With
+  TURNTABLE on, rotation about the screen's up axis turns about the
+  world's up axis and tipping stops short of the poles instead.
 
 Expected wrapper:
 
@@ -96,10 +97,10 @@ ROTATION_SPEED_SCALE = 1.0
 PAN_SPEED_SCALE = 1.0
 ZOOM_SPEED_SCALE = 1.0
 
-# Turntable: screen-up rotation turns about the world's up axis, roll turns
-# the view about its own axis, and the view never tips over the pole
-# (docs/adr/0005-the-turntable-rolls-the-view-about-its-axis.md).
-TURNTABLE = True
+# Free rotation is the default (ADR 0006). Turntable instead: screen-up
+# rotation turns about the world's up axis, roll turns the view about its
+# own axis, and the view never tips over the pole (ADR 0005).
+TURNTABLE = False
 WORLD_UP = (0.0, 0.0, 1.0)
 POLE_MARGIN_DEGREES = 1.0
 
@@ -724,14 +725,17 @@ def _integrate_camera_pose(pose, velocity, dt):
 def _camera_turn(orientation, pitch_deg, yaw_deg, roll_deg):
     """Quaternion that orbits the camera for a model turn of (pitch, yaw, roll) degrees."""
     right = _q_rotate(orientation, (1.0, 0.0, 0.0))
-    if not TURNTABLE:
-        up = _q_rotate(orientation, (0.0, 1.0, 0.0))
-        out = _q_rotate(orientation, (0.0, 0.0, 1.0))
-        q = _q_from_axis_angle(right, -pitch_deg)
-        q = _q_mul(_q_from_axis_angle(up, -yaw_deg), q)
-        return _q_mul(_q_from_axis_angle(out, -roll_deg), q)
-
     out = _q_rotate(orientation, (0.0, 0.0, 1.0))
+    if not TURNTABLE:
+        # One rotation about the combined axis: the three speeds act at once.
+        up = _q_rotate(orientation, (0.0, 1.0, 0.0))
+        axis = _v_add(_v_add(_v_scale(right, pitch_deg), _v_scale(up, yaw_deg)), _v_scale(out, roll_deg))
+        angle = _v_length(axis)
+        if angle <= ZERO_EPSILON:
+            return _Q_IDENTITY
+        return _q_from_axis_angle(axis, -angle)
+
+
     roll = _q_from_axis_angle(out, -roll_deg)
     pitch = _q_from_axis_angle(right, -pitch_deg)
     if _crosses_pole(orientation, pitch):
@@ -1023,6 +1027,6 @@ if FreeCAD is not None:
     _msg(
         "gyroglide_freecad loaded (protocol v%s): frames are speeds applied to the "
         "current view%s. Log: %s. Use status(), debug(), tail_log()."
-        % (PROTOCOL_VERSION, ", turntable" if TURNTABLE else "", LOG_PATH)
+        % (PROTOCOL_VERSION, ", turntable" if TURNTABLE else ", free rotation", LOG_PATH)
     )
 _log("Module loaded")

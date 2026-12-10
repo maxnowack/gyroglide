@@ -24,9 +24,12 @@ plans exist yet; every feature below is unverified by a plan until its
   (rotation), an integer speed in −350…+350, relative to the screen.
 - **Stream** — the frames sent while the user holds the App's control
   surface; it starts on touch-down and ends on touch-up.
-- **Turntable** — the Plugin's default orbit: turning left and right
-  happens about the world's up axis, so turning and tipping never tilt the
-  model's horizon; only rolling does.
+- **Free rotation** — the Plugin's default orbit: the model turns about
+  the screen's three axes exactly as the phone does, over the top
+  included; combined motions can tilt its horizon.
+- **Turntable** — the Plugin's optional orbit (`TURNTABLE`): turning left
+  and right happens about the world's up axis and tipping stops short of
+  the poles.
 - **Input source** — what the Bridge forwards: the iPhone, or a synthetic
   mode.
 - **Synthetic mode** — motion the Bridge generates itself for testing
@@ -55,7 +58,7 @@ Verified by: *(no plan yet)*
 While the user holds the control surface, the model in the active FreeCAD
 3D view turns the way the phone turns ("grab and turn"), at twice the
 phone's angle; on release it stops and the App sends three neutral frames.
-The camera orbits the focal point as a turntable. Each grab continues from
+The camera orbits the focal point with free rotation. Each grab continues from
 the current view, so the user re-grabs to turn further. Directions are
 relative to the screen, whichever way the phone points when grabbed.
 
@@ -64,10 +67,10 @@ Acceptance criteria:
 - Touch-down and turning moves the FreeCAD view within a frame or two;
   holding still or lifting the finger stops it where it is.
 - Turning the phone left/right turns the model the same way about the
-  world's up axis; tilting the phone's top toward the user tips the model's
-  top toward the viewer; neither tilts the model's horizon.
-- Rolling the phone sideways rolls the view in the screen plane, the same
-  way the phone rolls.
+  screen's up axis; tilting the phone's top toward the user tips the
+  model's top toward the viewer; rolling the phone sideways rolls the view
+  in the screen plane, the same way the phone rolls.
+- Tipping continues over the top and under the bottom without a stop.
 - The directions hold for any heading the phone starts at, held flat or
   upright.
 - If the stream breaks off without neutral frames, the view stops within
