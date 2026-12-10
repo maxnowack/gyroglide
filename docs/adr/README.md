@@ -51,3 +51,4 @@ able to tell what was decided without opening the file.
 - [0002 – Gyroglide drives FreeCAD through a plugin, not a virtual HID device](0002-freecad-is-driven-by-a-plugin-not-a-virtual-hid-device.md)
 - [0003 – Motion frames are JSON over UDP, relayed by the Bridge](0003-motion-frames-are-json-over-udp-relayed-by-the-bridge.md)
 - [0004 – Motion frames carry screen-space velocities, and the sender owns the feel](0004-motion-frames-carry-screen-space-velocities.md)
+- [0005 – The turntable rolls the view about its own axis](0005-the-turntable-rolls-the-view-about-its-axis.md)

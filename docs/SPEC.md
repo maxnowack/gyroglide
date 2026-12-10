@@ -25,7 +25,8 @@ plans exist yet; every feature below is unverified by a plan until its
 - **Stream** — the frames sent while the user holds the App's control
   surface; it starts on touch-down and ends on touch-up.
 - **Turntable** — the Plugin's default orbit: turning left and right
-  happens about the world's up axis and the model's horizon never tilts.
+  happens about the world's up axis, so turning and tipping never tilt the
+  model's horizon; only rolling does.
 - **Input source** — what the Bridge forwards: the iPhone, or a synthetic
   mode.
 - **Synthetic mode** — motion the Bridge generates itself for testing
@@ -64,7 +65,9 @@ Acceptance criteria:
   holding still or lifting the finger stops it where it is.
 - Turning the phone left/right turns the model the same way about the
   world's up axis; tilting the phone's top toward the user tips the model's
-  top toward the viewer; the model's horizon never tilts.
+  top toward the viewer; neither tilts the model's horizon.
+- Rolling the phone sideways rolls the view in the screen plane, the same
+  way the phone rolls.
 - The directions hold for any heading the phone starts at, held flat or
   upright.
 - If the stream breaks off without neutral frames, the view stops within

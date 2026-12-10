@@ -20,7 +20,8 @@ perspective and the orthographic camera, starting from the isometric view:
   not move.
 - **Tip** (`rx` = 30 °/s for 2 s): the view rose 53.7°, from −35.3° to the
   1° pole margin, and stopped there.
-- **Roll** (`rz`): ignored.
+- **Roll** (`rz`): ignored. ADR 0005 later changed this; see the device
+  check below.
 - **Pan** (`x` 0.2 and `y` 0.1 heights/s for 2 s): the view moved 25.6 units
   against the expected 25.4.
 - **Zoom** (`z` = 0.5 e-folds/s for 2 s): the focal distance went from 68.6
@@ -33,12 +34,21 @@ perspective and the orthographic camera, starting from the isometric view:
 - **A v0 frame** (`rx` = 120) is dropped by the Bridge, and the view does
   not move.
 
+**Device check by the user, 2026-12-10**, on an iPhone 15 Pro against the
+Bridge and FreeCAD. Turning and tipping move the model the same way the
+phone moves, with any grip and heading. Releasing stops the view, and the
+next grab continues from there. The user expected a sideways roll to roll
+the view in the screen plane, not to be ignored, so the turntable now
+applies `rz` as a roll about the view axis
+(`docs/adr/0005-the-turntable-rolls-the-view-about-its-axis.md`).
+The tests pin the roll direction.
+
 Not yet done:
 
+- **The roll on the device.** The user still has to confirm it.
 - **The Bridge's synthetic modes, driven from its menu.** The agent's
   desktop control cannot reach a menu bar app that is not indexed; the
   modes' code changed only in the speeds it emits.
-- **The user's check on the device.**
 
 Both are DoD items of Phase 1 and are still open.
 

@@ -57,12 +57,20 @@ class TurntableTests(VecAssert):
         self.assertVec(focal(pose), (0.0, 0.0, 0.0), places=5)
         self.assertAlmostEqual(g._v_length(pose["position"]), 10.0, places=5)
 
-    def test_turntable_never_tilts_the_horizon(self):
+    def test_turning_and_tipping_never_tilt_the_horizon(self):
         pose = front_view()
         for _ in range(200):
-            pose = g._integrate_camera_pose(pose, velocity(rx=15.0, ry=40.0, rz=90.0), 0.016)
+            pose = g._integrate_camera_pose(pose, velocity(rx=15.0, ry=40.0), 0.016)
         right = g._q_rotate(pose["orientation"], (1.0, 0.0, 0.0))
         self.assertAlmostEqual(right[2], 0.0, places=6)
+
+    def test_positive_rz_rolls_the_model_counterclockwise_on_screen(self):
+        # The model's +X side, on the right of the screen, rolls up to the
+        # top: the camera's up axis now points along world +X.
+        pose = g._integrate_camera_pose(front_view(), velocity(rz=90.0), 1.0)
+        self.assertVec(g._q_rotate(pose["orientation"], (0.0, 1.0, 0.0)), (1.0, 0.0, 0.0))
+        self.assertVec(forward(pose), (0.0, 1.0, 0.0))
+        self.assertVec(pose["position"], (0.0, -10.0, 0.0))
 
     def test_positive_rx_tips_the_models_top_toward_the_viewer(self):
         # Seeing more of the top means the camera rises above the model.

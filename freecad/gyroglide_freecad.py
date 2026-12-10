@@ -12,8 +12,9 @@ docs/adr/0004-motion-frames-carry-screen-space-velocities.md):
   speeds; a neutral frame stops; a stream silent for STALE_PACKET_SECONDS
   counts as stopped.
 - Rotation orbits the camera's focal point. With TURNTABLE on, rotation
-  about the screen's up axis turns about the world's up axis and roll is
-  ignored, so the model's horizon never tilts.
+  about the screen's up axis turns about the world's up axis, so turning
+  and tipping never tilt the model's horizon; only roll (rz) does, by
+  rolling the view about its own axis.
 
 Expected wrapper:
 
@@ -95,8 +96,9 @@ ROTATION_SPEED_SCALE = 1.0
 PAN_SPEED_SCALE = 1.0
 ZOOM_SPEED_SCALE = 1.0
 
-# Turntable: screen-up rotation turns about the world's up axis, roll is
-# ignored, and the view never tips over the pole.
+# Turntable: screen-up rotation turns about the world's up axis, roll turns
+# the view about its own axis, and the view never tips over the pole
+# (docs/adr/0005-the-turntable-rolls-the-view-about-its-axis.md).
 TURNTABLE = True
 WORLD_UP = (0.0, 0.0, 1.0)
 POLE_MARGIN_DEGREES = 1.0
@@ -729,11 +731,13 @@ def _camera_turn(orientation, pitch_deg, yaw_deg, roll_deg):
         q = _q_mul(_q_from_axis_angle(up, -yaw_deg), q)
         return _q_mul(_q_from_axis_angle(out, -roll_deg), q)
 
+    out = _q_rotate(orientation, (0.0, 0.0, 1.0))
+    roll = _q_from_axis_angle(out, -roll_deg)
     pitch = _q_from_axis_angle(right, -pitch_deg)
     if _crosses_pole(orientation, pitch):
         pitch = _Q_IDENTITY
     yaw = _q_from_axis_angle(WORLD_UP, -yaw_deg)
-    return _q_mul(yaw, pitch)
+    return _q_mul(yaw, _q_mul(pitch, roll))
 
 
 def _crosses_pole(orientation, pitch):

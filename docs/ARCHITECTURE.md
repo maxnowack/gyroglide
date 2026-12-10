@@ -136,7 +136,9 @@ The frame is right-handed and screen-relative: x right, y up, z out of the
 screen toward the viewer. Rotations follow the right-hand rule: positive
 `rx` tips the model's top toward the viewer, positive `ry` turns its front
 to the right. With `TURNTABLE` on (the default), the plugin applies `ry`
-about the world's up axis and ignores `rz`. The App maps the phone so that
+about the world's up axis and `rz` as a roll of the view about its own
+axis (`docs/adr/0005-the-turntable-rolls-the-view-about-its-axis.md`), so
+only a roll tilts the horizon. The App maps the phone so that
 the model turns the way the phone turns (`MotionMapper.screenRate`). Signs
 are fixed by this contract; a sign change on any side is a contract change:
 it moves the view the wrong way and still looks plausible.
