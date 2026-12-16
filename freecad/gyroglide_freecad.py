@@ -90,7 +90,7 @@ except Exception:
         QtCore = None
 
 
-DEFAULT_HOST = "0.0.0.0"
+DEFAULT_HOST = "127.0.0.1"  # only the Bridge on this Mac sends here
 DEFAULT_PORT = 55732
 
 PROTOCOL_VERSION = 1
@@ -206,8 +206,10 @@ class GyroglideController:
             _log("=== Gyroglide start requested ===")
             _log("Log path: %s" % LOG_PATH)
 
-            if not _freecad_gui_ready():
-                self._last_error = "FreeCAD GUI / active 3D view is not available."
+            # Only the GUI is needed: the tick finds the active 3D view anew
+            # each time, so the addon can start before a model is open.
+            if FreeCADGui is None:
+                self._last_error = "FreeCAD's GUI is not available."
                 _err(self._last_error)
                 _log(self._last_error)
                 return False
@@ -1117,15 +1119,6 @@ def _v_normalize(v):
 # ---------------------------------------------------------------------------
 # FreeCAD / Coin access (GUI thread only)
 # ---------------------------------------------------------------------------
-
-
-def _freecad_gui_ready():
-    if FreeCADGui is None:
-        return False
-    try:
-        return _get_active_view() is not None and _get_camera() is not None
-    except Exception:
-        return False
 
 
 def _get_active_view():

@@ -2,9 +2,10 @@
 
 ## Status
 
-**Not started; waiting for the user's confirmation of this plan.** The
-user chose this approach on 2026-12-16 ("Direkt B, die Bridge installiert
-die Plugins") over a disk image that only carries the plugins as files.
+**In progress: phase 1 done (2026-12-16).** The user chose this approach
+on 2026-12-16 ("Direkt B, die Bridge installiert die Plugins") over a disk
+image that only carries the plugins as files, and confirmed the plan with
+"Alle Phasen fertig machen".
 
 ## Goal
 
@@ -81,6 +82,28 @@ plugins, and amends ADR 0011's release assets.
 - **DoD:** for both apps a written answer in this plan: the folder, what
   file layout loads, how an old install is cleaned up. Anything that does
   not work is brought back to the user before phase 2.
+
+**Result (2026-12-16, Rhino 9.2 and FreeCAD 26.3 on the user's Mac):**
+
+- **Rhino:** a folder copied into `packages/9.0/` by hand is *deleted* by
+  Rhino at its next start. A package installed with Rhino's own Yak CLI
+  (`<Rhino.app>/Contents/Resources/bin/yak install --source <folder>
+  gyroglide <version>`, the folder holding the `.yak` file that
+  `yak build --platform mac` makes from `Gyroglide.rhp` and
+  `manifest.yml`) loads at the next start and listens on 55733. Yak keeps
+  the installed version in `packages/<8.0|9.0>/gyroglide/manifest.txt`.
+  With the 1.0.0 path registration still in Rhino's settings, Rhino
+  loads the package copy; the old registration needs no cleanup. So the
+  Bridge installs through each Rhino's own `yak`, from a feed folder in
+  its bundle, and reads `manifest.txt` for the installed version.
+- **FreeCAD:** a folder `Mod/Gyroglide/` with `InitGui.py`, the module and
+  the macro loads at FreeCAD's start. `start()` refused to start without
+  an open model ("active 3D view is not available"); it now needs only
+  the GUI, since every tick looks for the active view anyway. With that,
+  FreeCAD listens right after its start. Because the listener now runs
+  whenever FreeCAD runs, it binds `127.0.0.1` instead of all interfaces
+  (`docs/ARCHITECTURE.md` §"Trust boundaries"); the Bridge sends only to
+  loopback.
 
 ### Phase 2 — Plugins ready to install
 

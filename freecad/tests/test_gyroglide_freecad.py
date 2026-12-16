@@ -420,3 +420,31 @@ class _clock:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ListenerTests(unittest.TestCase):
+    """The listener's trust boundary and its start before a model is open."""
+
+    def test_listens_on_loopback_only(self):
+        self.assertEqual(g.DEFAULT_HOST, "127.0.0.1")
+
+    def test_starts_without_an_open_model(self):
+        saved = (g.FreeCADGui, g.QtCore, g.socket.socket)
+        g.FreeCADGui = object()  # the GUI is up, but no document is open
+        g.QtCore = None  # stops start() right after the GUI check
+        try:
+            ctl = g.GyroglideController()
+            self.assertFalse(ctl.start(port=0))
+            self.assertIn("QtCore", ctl._last_error)  # past the GUI check
+        finally:
+            g.FreeCADGui, g.QtCore, g.socket.socket = saved
+
+    def test_refuses_to_start_without_the_gui(self):
+        saved = g.FreeCADGui
+        g.FreeCADGui = None
+        try:
+            ctl = g.GyroglideController()
+            self.assertFalse(ctl.start(port=0))
+            self.assertIn("GUI", ctl._last_error)
+        finally:
+            g.FreeCADGui = saved

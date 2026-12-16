@@ -132,7 +132,7 @@ their `pose`, and the Bridge sends each its own `orient` from it
 ### Bridge → FreeCAD plugin
 
 UDP datagrams from the Bridge to `127.0.0.1:55732`. The plugin binds the
-port (by default on all interfaces, `DEFAULT_HOST = "0.0.0.0"`), receives
+port on `127.0.0.1` only (`DEFAULT_HOST`), receives
 on a background thread (`GyroglideUDP`) and applies the latest motion to
 the camera from a Qt timer on the GUI thread (16 ms), so FreeCAD's UI
 thread never waits on the network and the camera is only touched from the
@@ -282,14 +282,15 @@ ever leaves a trusted network.
 Runs inside FreeCAD with the user's privileges, so anything it does with
 input runs with full access to the open documents. It parses JSON or a
 comma-separated line and uses only the numeric values as camera motion; it must never evaluate, import or
-open anything named in a frame. Because it binds all interfaces by default,
-it is reachable from the local network, not only from the Bridge. It
+open anything named in a frame. It binds `127.0.0.1` only, so it is
+reachable from programs on this Mac, not from the network; since the
+plugin starts with FreeCAD (it is installed as an addon), binding all
+interfaces would have exposed every running FreeCAD. It
 takes an `orient` only as two validated unit vectors. It answers a
 frame's sender with its camera's direction (`pose`), at most once per
 33 ms and only when the direction changed, smaller than the frames that
-cause it, so it cannot amplify traffic; a sender on the network learns
-which way the view looks, and can turn it, which it could already do
-with frames.
+cause it, so it cannot amplify traffic; a local sender learns which way
+the view looks, and can turn it, which it could already do with frames.
 
 ### Bridge output socket (loopback, ephemeral port)
 
