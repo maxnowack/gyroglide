@@ -1,0 +1,95 @@
+import SwiftUI
+
+/// Where the guide's download links point. Empty until the first release
+/// (plans/IPHONE_CONTROL_UX.md, Phase 3a); the guide says so instead of
+/// showing a dead link.
+enum DownloadLinks {
+    static let bridge: URL? = nil
+    static let plugin: URL? = nil
+}
+
+/// The Bridges found on the network as tappable rows, with the states the
+/// search can be in: looking, found, failed. A manual address is offered
+/// below them. Used by the setup guide and the settings; the container
+/// around the rows is theirs.
+struct BridgeRows: View {
+    @ObservedObject var browser: ServiceBrowser
+    let chosen: BridgeHost?
+    /// A value, not a closure: SwiftUI re-renders the rows when it changes.
+    let chosenIsReachable: Bool
+    let choose: (BridgeHost) -> Void
+
+    @State private var asksForAddress = false
+    @State private var address = ""
+
+    var body: some View {
+        Group {
+            if browser.discoveredHosts.isEmpty {
+                if let error = browser.lastError {
+                    Label {
+                        Text(
+                            "Gyroglide can't search your network. Allow Local Network access for Gyroglide in the iOS Settings."
+                        )
+                    } icon: {
+                        Image(systemName: "exclamationmark.triangle")
+                    }
+                    .font(Theme.Typography.caption)
+                    .accessibilityHint(error)
+                } else {
+                    HStack(spacing: Theme.Spacing.m) {
+                        ProgressView()
+                        Text("Looking for Macs running the Bridge…")
+                            .font(Theme.Typography.caption)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            } else {
+                ForEach(browser.discoveredHosts) { host in
+                    row(host)
+                }
+            }
+            Button("Enter address manually") { asksForAddress = true }
+                .font(Theme.Typography.caption)
+                .foregroundStyle(Theme.Colors.accent)
+                .frame(minHeight: Theme.Size.tapTarget)
+        }
+        .alert("Bridge address", isPresented: $asksForAddress) {
+            TextField("IP address or name", text: $address)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.URL)
+            Button("Connect") {
+                let trimmed = address.trimmingCharacters(in: .whitespaces)
+                guard !trimmed.isEmpty else { return }
+                choose(BridgeHost(name: trimmed, hostName: trimmed, port: 55731, isManual: true))
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The address the Bridge shows in its menu on your Mac.")
+        }
+    }
+
+    private func row(_ host: BridgeHost) -> some View {
+        let isChosen = chosen == host
+        return Button {
+            choose(host)
+        } label: {
+            HStack(spacing: Theme.Spacing.m) {
+                Image(systemName: "desktopcomputer")
+                    .accessibilityHidden(true)
+                Text(host.name)
+                    .font(Theme.Typography.body)
+                Spacer()
+                if isChosen && chosenIsReachable {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Theme.Colors.positive)
+                        .accessibilityLabel("Connected")
+                }
+            }
+            .frame(minHeight: Theme.Size.tapTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+}

@@ -1,27 +1,56 @@
 import SwiftUI
 
-/// The settings sheet behind the control page's gear button: choosing a
-/// Bridge, and the tuning of the steering.
+/// The settings sheet behind the control page's gear: the Bridge, the
+/// rotation mode, the setup guide and, under Advanced, the tuning. A
+/// standard grouped list, so it takes the system's look on every iOS.
 struct SettingsView: View {
-    @Binding var selectedHost: BridgeHost?
-    @Binding var isConnected: Bool
-    var onConnect: (BridgeHost) -> Void
+    @ObservedObject var connection: BridgeConnection
+    var onShowGuide: () -> Void
     var onDone: () -> Void
+
+    @AppStorage(TuningKey.mode) private var modeRaw = SteeringMode.grab.rawValue
 
     var body: some View {
         NavigationStack {
-            HostSelectionView(
-                selectedHost: $selectedHost, isConnected: $isConnected, onConnect: onConnect
-            )
+            List {
+                Section {
+                    BridgeRows(
+                        browser: connection.browser,
+                        chosen: connection.chosen,
+                        chosenIsReachable: connection.chosen.map(connection.isReachable) ?? false,
+                        choose: connection.choose)
+                } header: {
+                    Text("Your Mac")
+                } footer: {
+                    Text("Open Gyroglide Bridge on a Mac in the same Wi-Fi.")
+                }
+
+                Section {
+                    Picker("Rotation", selection: $modeRaw) {
+                        Text("Grab").tag(SteeringMode.grab.rawValue)
+                        Text("Tilt").tag(SteeringMode.tilt.rawValue)
+                    }
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text("Rotation")
+                } footer: {
+                    Text(
+                        modeRaw == SteeringMode.tilt.rawValue
+                            ? "Tilt: tip the phone from where you started, and the model keeps turning while you hold it. Good with the phone on the desk."
+                            : "Grab: the model turns exactly as you turn the phone. Lift your thumb and grab again to turn further."
+                    )
+                }
+
+                Section {
+                    Button("Show the setup guide", action: onShowGuide)
+                    NavigationLink("Advanced") { TuningView() }
+                }
+            }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink("Tuning") { TuningView() }
-                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", action: onDone)
-                        .disabled(selectedHost == nil)
                 }
             }
         }
@@ -68,7 +97,7 @@ struct TuningView: View {
                 }
             }
         }
-        .navigationTitle("Tuning")
+        .navigationTitle("Advanced")
     }
 
     private func slider(

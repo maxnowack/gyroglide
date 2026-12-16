@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| [IPHONE_CONTROL_UX](IPHONE_CONTROL_UX.md) | iPhone steering as a 3D mouse: velocity protocol v1, grip zones, grab vs. tilt-rate modes, haptics | Phase 2 done (grab is the default); Phase 3 next |
+| [IPHONE_CONTROL_UX](IPHONE_CONTROL_UX.md) | iPhone steering as a 3D mouse: velocity protocol v1, grip zones, grab vs. tilt-rate modes, haptics | Phase 3a built, awaiting the device test; Phase 3b next |
 
 ## Implemented (`plans/done/`)
 
@@ -32,10 +32,9 @@ here before it is started.
   `bridge/` and re-implemented in `freecad/`; a shared Swift package for the
   two Swift copies, and a contract test the Python side runs against the
   same sample frames, would make drift fail a check instead of the view.
-- **Design tokens.** Extract the literals in the App's screens and the
-  Bridge's debug panel into the tokens and components of `docs/DESIGN.md`.
-- **End-to-end test plans.** `e2e/` with a coverage index in `app/` and
-  `bridge/`, one plan per feature in `docs/SPEC.md`.
+- **End-to-end test plans.** `app/e2e/` covers the App's screens; the
+  Bridge has no `e2e/` yet, and the SPEC features of the Bridge and the
+  plugin have no plan.
 
 ## The shape of a plan
 

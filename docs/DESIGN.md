@@ -7,12 +7,10 @@ It is extended in the same change set that adds a token or a component
 *does* lives in `docs/SPEC.md`; how it is built lives in
 `docs/ARCHITECTURE.md`.
 
-**State on adoption (2026-12-10):** the screens below were built before
-this document existed. They style with literals in the views (system fonts
-with fixed sizes, `Color.white` with opacities) and there is no token set
-and no component library yet. Until the tokens are extracted, a change to a
-screen keeps to the literals that screen already uses and adds none; the
-extraction is open work in `plans/README.md`.
+**State (2026-12-16):** the App's screens are built from the tokens and
+components below (`app/GyroGlide/Theme.swift`, `Components.swift`); a
+screen uses no literal colour, size or font. The Bridge's menu and debug
+panel are standard AppKit/SwiftUI and have no tokens of their own.
 
 ## Principles
 
@@ -21,32 +19,93 @@ extraction is open work in `plans/README.md`.
   it is secondary.
 - **Platform first.** Standard SwiftUI on iOS and AppKit menus on macOS; the
   Bridge lives in the menu bar and shows a window only for debugging.
-- **Diagnostics are honest.** Every number shown is the live value, never a
-  smoothed or invented one.
+- **Plain words, no raw data.** The App says what is happening ("Connected
+  to …", "Looking for your Mac…") and never shows sensor values or axis
+  numbers; the Bridge's debug panel is where those live.
+- **Diagnostics are honest.** Every number the Bridge shows is the live
+  value, never a smoothed or invented one.
+- **Not FreeCAD only.** App copy says "your CAD app" and names FreeCAD only
+  where a step is FreeCAD's own, so a second CAD app adds steps instead of
+  rewriting screens.
+- **Liquid Glass on iOS 26 and later, material below.** Every glass surface
+  and button goes through one modifier with an `#available` branch
+  (`glassSurface`, `glassButtonStyle`); no screen branches on the OS.
 
 ## Tokens
 
-*(Not yet extracted — see the state note above. One subsection each once
-they are: colour, typography, spacing, shape, elevation, motion.)*
+All in `app/GyroGlide/Theme.swift`. The App is dark only.
+
+**Colour** (`Theme.Colors`)
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `backdropTop` / `backdropBottom` | #1C2130 → #050508 | The full-screen gradient |
+| `onBackdrop` | white | Titles, symbols |
+| `onBackdropSecondary` | white 68 % | Hints, body text |
+| `inactiveDot` | white 28 % | Page dots not current |
+| `accent` | #5C9EFF | Primary buttons, symbols, the active zone's tint |
+| `positive` | #4DD980 | Connected (always with words) |
+| `caution` | #FFBD47 | Searching or not connected (always with words) |
+| `fallbackSurfaceStroke` | white 14 % | Surface outline below iOS 26 |
+
+**Typography** (`Theme.Typography`): system text styles, so Dynamic Type
+applies — `hero` (large title, bold), `title` (title 2, semibold),
+`headline`, `body`, `caption` (subheadline), `footnote`.
+
+**Spacing** (`Theme.Spacing`): `xs` 4, `s` 8, `m` 12, `l` 16, `xl` 24,
+`xxl` 36.
+
+**Shape** (`Theme.Radius`): `card` 32 (grip zones), `row` 16 (panels);
+buttons are capsules or circles.
+
+**Size** (`Theme.Size`): `tapTarget` 44 (the minimum for anything
+tappable), `zoneSymbol` 40, `heroSymbol` 64, `statusDot` 8.
+
+**Motion** (`Theme.Motion`): `standard` spring for page and state changes;
+an active zone scales to `activeScale` 1.02 and is tinted with the accent
+at `activeTint` 0.35. Reduce Motion drops the scale.
 
 ## Components
 
-*(Not yet extracted. Candidates found in the screens: the grip zone, the
-axis value bar, the Bridge list row, the status dot.)*
+All in `app/GyroGlide/Components.swift` unless named otherwise.
+
+| Component | Role | States | Accessibility |
+| --- | --- | --- | --- |
+| `glassSurface` | A floating surface: Liquid Glass on iOS 26+, ultra-thin material with an outline below | plain, tinted, interactive | Decorative |
+| `glassButtonStyle` | Glass button style; `prominent` for a page's one primary action | normal, pressed, disabled | System button traits |
+| `GlassGroup` | Lets neighbouring glass shapes blend (iOS 26), a plain container below | — | Transparent |
+| `GlassIconButton` | Round button with a symbol (gear, back) | normal, pressed, disabled | Its `label` is the name; at least 44 pt |
+| `PrimaryButton` | Full-width capsule, the one primary action of a page | enabled, disabled | Button; disabled is read out |
+| `StatusPill` | The connection in words with a dot; opens the settings | connected (name), searching, disconnected | One element: the sentence, hint "Opens the settings" |
+| `GripZone` | One area of the control surface: symbol, title, hint | idle, active (tint and scale while held) | One combined element; active adds the Selected trait |
+| `GuidePage` | A setup-guide page: symbol, title, text, content, primary action | action enabled or not | Title is a header |
+| `DownloadRow` | A download link, or "The download link arrives with the first release." | link, pending | Link or static text |
+| `InstructionRow` | A gesture with its symbol, title and detail | — | One combined element |
+| `PageDots` | Position in the guide | current page | "Step n of m" |
+| `Backdrop` | The dark gradient behind every full-screen page | — | Hidden |
+| `BridgeRows` (`BridgePicker.swift`) | The Macs found, the chosen one with a check, "Enter address manually" | searching, found, chosen and reachable, local-network permission missing | Rows are buttons; the check reads "Connected" |
 
 ## Screens
 
-- **App · Settings** (`app/GyroGlide/SettingsView.swift`,
-  `HostSelectionView.swift`) — a sheet over the control page: title, the
-  controls explained, the Bonjour Bridge list with refresh, the manual IP
-  field; a Tuning link (a standard form of labeled sliders with their
-  values) and Done.
-- **App · Control** (`app/GyroGlide/TouchControlView.swift`) — full
-  screen on black: the grip zones (pan in the upper 40 %, rotate below;
-  the grabbed zone is tinted while streaming), the live axis values and
-  the double-tap hint at the bottom, a top bar with the Grab/Tilt mode
-  switch and the gear button. Haptics: a medium impact on grab, a light
-  one on release, a rigid impact on fit all.
+- **App · Setup guide** (`app/GyroGlide/SetupGuideView.swift`) — full
+  screen over the control page on first launch, and from the settings.
+  Five `GuidePage`s: welcome; open the Bridge on the Mac (download row);
+  add the plugin to the CAD app (download row); connect (`BridgeRows` on a
+  glass panel, Continue enabled once the chosen Bridge is reachable); how
+  to steer (four `InstructionRow`s, "Start steering"). Back and Skip at
+  the top, `PageDots` at the bottom.
+- **App · Settings** (`app/GyroGlide/SettingsView.swift`) — a sheet with a
+  standard grouped list: Your Mac (`BridgeRows`), Rotation (Grab/Tilt
+  segmented, with a sentence explaining the chosen mode), Show the setup
+  guide, Advanced (the tuning sliders with their values and Reset to
+  defaults); Done.
+- **App · Control** (`app/GyroGlide/TouchControlView.swift`) — full screen
+  on the `Backdrop`: the `StatusPill` top left and the gear top right, two
+  `GripZone`s (Move in the upper 40 %, Turn below; the held zone is
+  active), "Double-tap to fit all" at the bottom. No sensor values.
+  Haptics: a medium impact on grab, a light one on release, a rigid
+  impact on fit all. VoiceOver offers "Fit all" as an action on the
+  surface.
 - **Bridge · Menu** (`bridge/GyroGlide Bridge/AppDelegate.swift`) — the
   status-item menu.
 - **Bridge · Debug panel** (`bridge/GyroGlide Bridge/DebugPanelView.swift`)

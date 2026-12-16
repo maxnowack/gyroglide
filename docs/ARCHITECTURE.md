@@ -34,8 +34,14 @@ gyro-integrated tilt since touch-down through a deadzone and a curve);
 both read motion in the screen's frame (`ScreenFrame`). The pure steering
 code is tested on the Mac with `swift test` from `app/`. It sends a frame
 every 16 ms while the user holds the control surface, and a double tap
-sends the fit-all bit. It discovers Bridges over Bonjour (`ServiceBrowser`) and falls
-back to a manually entered host. It owns no knowledge of FreeCAD and never
+sends the fit-all bit. `BridgeConnection` owns the link: it discovers
+Bridges over Bonjour (`ServiceBrowser`), accepts a manually entered host,
+sends over `UDPClient`, remembers the chosen Bridge across launches and
+follows it to a new address under the same name, and reduces all of it
+to the plain status the control page shows. The setup guide's download
+links live in one place, `DownloadLinks` (`BridgePicker.swift`), empty
+until the first release. The screens are built from `Theme` and the
+components in `Components.swift` (`docs/DESIGN.md`). It owns no knowledge of FreeCAD and never
 talks to the plugin directly. Depends on: a reachable Bridge.
 
 ### Gyroglide Bridge (`bridge/`)
@@ -179,8 +185,9 @@ gate; the consequence is described per boundary above.
 
 ## Data
 
-No persistent data and nothing personal leaves the devices. The app keeps the
-chosen host in memory only. The Bridge keeps counters
+Nothing personal leaves the devices. The app keeps in `UserDefaults` the
+chosen Bridge (its name, host, port and whether it was typed in), whether
+the setup guide was completed, the rotation mode and the tuning values. The Bridge keeps counters
 and the last frame for diagnostics. The plugin writes a local log file
 beside itself.
 

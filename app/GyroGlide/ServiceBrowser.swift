@@ -8,6 +8,8 @@ struct BridgeHost: Identifiable, Equatable {
     let name: String
     let hostName: String
     let port: UInt16
+    /// Typed in by the user rather than found over Bonjour.
+    var isManual = false
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.hostName == rhs.hostName && lhs.port == rhs.port

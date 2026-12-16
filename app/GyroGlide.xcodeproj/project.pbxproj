@@ -13,7 +13,6 @@
 		003B2D60FD225E04E943D78A /* TouchControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D99F5426C075041DAA5 /* TouchControlView.swift */; };
 		003B2D718C9EC0B12C4FCC9A /* UDPClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2DBF7DEC08E61E479FB2 /* UDPClient.swift */; };
 		003B2D878A7B331667477697 /* ServiceBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D5A8B06DA397A42DBAA /* ServiceBrowser.swift */; };
-		003B2D8D7284E1CC744CF7B1 /* HostSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D6EE5AAF9C85F4740A8 /* HostSelectionView.swift */; };
 		003B2D9DBA1891970B4CCAA9 /* MotionMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D9929D7BA10FE4C60BB /* MotionMapper.swift */; };
 		003B2D9E53F822D79148F184 /* MotionFrameCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2DF99619358CC54F6592 /* MotionFrameCodec.swift */; };
 		003B2DA3D3AEBE79E548B892 /* GyroGlideApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D6225AA6BC4C14FB6AA /* GyroGlideApp.swift */; };
@@ -22,6 +21,11 @@
 		003B2DA88D0FF00FEAB2F637 /* TiltMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D5B1EB25B4AA0289733 /* TiltMapper.swift */; };
 		003B2D72DF9E67F5DF08BB9A /* Steering.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2DA89D510B7E0DE54B61 /* Steering.swift */; };
 		003B2D00A7B5FEBF64773EA7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D6BD8BDFD504E3E8EE3 /* SettingsView.swift */; };
+		003B2D6E89CBBE3814FB8284 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D294B3B32DCAA96A456 /* Theme.swift */; };
+		003B2D6628F551CB6CF6B1FC /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D99EA0A099882E0C189 /* Components.swift */; };
+		003B2D76A6E9261089EF21F5 /* BridgePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2DE250983563AD60198E /* BridgePicker.swift */; };
+		003B2D33B3F7C22B96D25FD3 /* BridgeConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D858B9BE45F87DC210C /* BridgeConnection.swift */; };
+		003B2D366B13B25D8E0981A4 /* SetupGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D8CBCEEC2E8252BAF32 /* SetupGuideView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,7 +35,6 @@
 		003B2D35BACB05C337407EAE /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		003B2D5A8B06DA397A42DBAA /* ServiceBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceBrowser.swift; sourceTree = "<group>"; };
 		003B2D6225AA6BC4C14FB6AA /* GyroGlideApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GyroGlideApp.swift; sourceTree = "<group>"; };
-		003B2D6EE5AAF9C85F4740A8 /* HostSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostSelectionView.swift; sourceTree = "<group>"; };
 		003B2D9929D7BA10FE4C60BB /* MotionMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionMapper.swift; sourceTree = "<group>"; };
 		003B2D99F5426C075041DAA5 /* TouchControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchControlView.swift; sourceTree = "<group>"; };
 		003B2DBF7DEC08E61E479FB2 /* UDPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UDPClient.swift; sourceTree = "<group>"; };
@@ -42,6 +45,11 @@
 		003B2D5B1EB25B4AA0289733 /* TiltMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TiltMapper.swift; sourceTree = "<group>"; };
 		003B2DA89D510B7E0DE54B61 /* Steering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Steering.swift; sourceTree = "<group>"; };
 		003B2D6BD8BDFD504E3E8EE3 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		003B2D294B3B32DCAA96A456 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		003B2D99EA0A099882E0C189 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		003B2DE250983563AD60198E /* BridgePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgePicker.swift; sourceTree = "<group>"; };
+		003B2D858B9BE45F87DC210C /* BridgeConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeConnection.swift; sourceTree = "<group>"; };
+		003B2D8CBCEEC2E8252BAF32 /* SetupGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupGuideView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -70,6 +78,11 @@
 				003B2DF99619358CC54F6592 /* MotionFrameCodec.swift */,
 				003B2DE4F0C61654FB4E21A0 /* MotionManager.swift */,
 				003B2D9929D7BA10FE4C60BB /* MotionMapper.swift */,
+				003B2D8CBCEEC2E8252BAF32 /* SetupGuideView.swift */,
+				003B2D858B9BE45F87DC210C /* BridgeConnection.swift */,
+				003B2DE250983563AD60198E /* BridgePicker.swift */,
+				003B2D99EA0A099882E0C189 /* Components.swift */,
+				003B2D294B3B32DCAA96A456 /* Theme.swift */,
 				003B2D6BD8BDFD504E3E8EE3 /* SettingsView.swift */,
 				003B2DA89D510B7E0DE54B61 /* Steering.swift */,
 				003B2D5B1EB25B4AA0289733 /* TiltMapper.swift */,
@@ -77,7 +90,6 @@
 				003B2D31FE15B568089CE335 /* MotionSample.swift */,
 				003B2DBF7DEC08E61E479FB2 /* UDPClient.swift */,
 				003B2D5A8B06DA397A42DBAA /* ServiceBrowser.swift */,
-				003B2D6EE5AAF9C85F4740A8 /* HostSelectionView.swift */,
 				003B2D99F5426C075041DAA5 /* TouchControlView.swift */,
 				003B2D2A5DF73C51B94A5D91 /* Info.plist */,
 			);
@@ -160,6 +172,11 @@
 				003B2D9E53F822D79148F184 /* MotionFrameCodec.swift in Sources */,
 				003B2D2E502C574DA5486EAD /* MotionManager.swift in Sources */,
 				003B2D9DBA1891970B4CCAA9 /* MotionMapper.swift in Sources */,
+				003B2D366B13B25D8E0981A4 /* SetupGuideView.swift in Sources */,
+				003B2D33B3F7C22B96D25FD3 /* BridgeConnection.swift in Sources */,
+				003B2D76A6E9261089EF21F5 /* BridgePicker.swift in Sources */,
+				003B2D6628F551CB6CF6B1FC /* Components.swift in Sources */,
+				003B2D6E89CBBE3814FB8284 /* Theme.swift in Sources */,
 				003B2D00A7B5FEBF64773EA7 /* SettingsView.swift in Sources */,
 				003B2D72DF9E67F5DF08BB9A /* Steering.swift in Sources */,
 				003B2DA88D0FF00FEAB2F637 /* TiltMapper.swift in Sources */,
@@ -167,7 +184,6 @@
 				003B2D6CC31183DD5267DD13 /* MotionSample.swift in Sources */,
 				003B2D718C9EC0B12C4FCC9A /* UDPClient.swift in Sources */,
 				003B2D878A7B331667477697 /* ServiceBrowser.swift in Sources */,
-				003B2D8D7284E1CC744CF7B1 /* HostSelectionView.swift in Sources */,
 				003B2D60FD225E04E943D78A /* TouchControlView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

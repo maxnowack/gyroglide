@@ -47,26 +47,58 @@ plans exist yet; every feature below is unverified by a plan until its
 
 ## Features
 
+### Set up the App (App)
+
+On first launch a setup guide covers the control page. It walks through
+five pages: what Gyroglide does; opening the Bridge on the Mac; adding the
+plugin to the CAD app; connecting to the Mac; the gestures. The copy speaks
+of "your CAD app" and names FreeCAD where a step is FreeCAD's own, since
+other CAD apps may follow. Download links for the Bridge and the plugin
+are placeholders until the first release and say so. The guide can be
+skipped and reopened from the settings.
+
+Acceptance criteria:
+
+- A fresh install opens the guide; finishing or skipping it opens the
+  control page, and it does not open again on the next launch.
+- On the connect page, Continue is disabled until a Bridge is chosen and
+  reachable; the chosen Bridge shows a check once it is.
+- Without the local-network permission, the connect page says so and how
+  to allow it.
+- "Show the setup guide" in the settings opens it again.
+- Every page is usable with VoiceOver: the title is a header, the page
+  dots read "Step n of m", Back and Skip are named buttons.
+
+Verified by: `app/e2e/setup-guide.md`
+
 ### Find and choose a Bridge (App)
 
-The App lists Bridges found on the local network over Bonjour, offers
-"Refresh"/"Scan again", and accepts a manually entered IP address. Choosing
-a Bridge switches to the control page.
+The App lists the Macs running a Bridge, found on the local network over
+Bonjour, in the guide's connect page and in the settings, and accepts a
+manually entered address (port 55731). The chosen Bridge is remembered
+and reconnected on the next launch; if it appears at a new address under
+the same name, the App follows it. The control page shows the connection
+in words: "Connected to <name>", "Looking for your Mac…" or "Not
+connected"; tapping it opens the settings.
 
 Acceptance criteria:
 
 - With the Bridge running on a Mac in the same network, the App lists it
   within a few seconds without any address being typed.
-- With no Bridge running, the App says that no Bridge was found and how to
-  fix it.
-- A manually entered IP address is used as the target on port 55731.
+- With no Bridge running, the App says it is looking for the Mac and how
+  to fix it.
+- A manually entered address is used as the target on port 55731.
+- After a relaunch the App reconnects to the remembered Bridge without
+  asking.
+- The App shows no sensor values or axis numbers anywhere.
 
-Verified by: *(no plan yet)*
+Verified by: `app/e2e/setup-guide.md`, `app/e2e/control.md`
 
 ### Steer the view with the phone (App → Bridge → Plugin)
 
 The control page fills the screen and works with one hand; there is no
-page swipe, and the settings (choosing a Bridge, tuning) sit behind a gear
+page swipe, and the settings (choosing a Bridge, the rotation mode, the
+setup guide, tuning under Advanced) sit behind a gear
 button and open on their own while no Bridge is chosen. The surface is
 split into grip zones that can be hit blind; the zone the thumb lands in
 holds for the whole grab. In the rotate zone, phone motion turns the model
@@ -86,7 +118,7 @@ How motion turns the model is the mode, chosen on the control page:
   deadzone sets the speed along a progressive curve, up to a top speed at
   12° by default; holding still at a tilt keeps turning.
 
-The settings' tuning page sets the turn gain, the tilt top speed,
+The settings' Advanced page sets the turn gain, the tilt top speed,
 deadzone and curve, and the pan and zoom speeds; the values persist on the
 phone.
 
@@ -112,9 +144,10 @@ Acceptance criteria:
   upright.
 - If the stream breaks off without neutral frames, the view stops within
   150 ms.
-- The App shows the live axis values while streaming.
+- While the thumb holds a zone, that zone is highlighted; the App shows no
+  axis values.
 
-Verified by: *(no plan yet)*
+Verified by: `app/e2e/control.md`
 
 ### Choose the input source and output (Bridge)
 

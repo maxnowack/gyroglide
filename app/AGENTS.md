@@ -53,6 +53,19 @@ added to the package's `sources` list as well as to the Xcode target, and
 nothing that imports CoreMotion, UIKit or SwiftUI is. `MotionFrameCodec`
 (round-trip, rejection of wrong `magic`/`version`) has no test yet.
 
+## End-to-end test plans
+
+The plans live in `app/e2e/`, indexed by `app/e2e/README.md`. Screens are
+executed on the shared simulator with the simulator tool (holding the
+`ios-simulator` lock), reinstalling the App for a fresh-install flow
+rather than erasing the device. Steps that need motion run on a physical
+iPhone and are performed by the user, who reports each outcome; the
+summary says which steps were executed by whom.
+
+- **(MUST)** A screen built from the components in `Components.swift` uses
+  `Theme` tokens only, and a new token or component is added to
+  `docs/DESIGN.md` in the same change set.
+
 ## Local network and discovery
 
 - **(MUST)** Discovery and sending need the local-network permission: the

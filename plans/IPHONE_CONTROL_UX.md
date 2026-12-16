@@ -2,9 +2,37 @@
 
 ## Status
 
-**2026-12-16: Phase 2 is done. Grab is the default mode, and the tilt
-values are still being tuned. Phase 3 is next.** Phase 1 is
-complete except for the Bridge-menu check below.
+**2026-12-16: Phase 3a is built and awaits the user's test on the
+iPhone; Phase 3b is next.** Phase 2 is done (grab is the default mode, the
+tilt values are still being tuned). Phase 1 is complete except for the
+Bridge-menu check below.
+
+Phase 3a, as built:
+
+- **Setup guide** on first launch and from the settings: five pages,
+  live check on the connect page, download links as placeholders in
+  `DownloadLinks` (the repository is private and has no release yet; the
+  user chose placeholders).
+- **Plain App.** The axis bars are gone; a status pill says "Connected to
+  …", "Looking for your Mac…" or "Not connected". Settings are a grouped
+  list: Your Mac, Rotation, Show the setup guide, Advanced (tuning). The
+  chosen Bridge is remembered across launches (`BridgeConnection`).
+- **Liquid Glass on iOS 26+, material below**, each through one modifier
+  in `Components.swift`; tokens in `Theme.swift`; both documented in
+  `docs/DESIGN.md`. The deployment target stays iOS 18.6 (user's choice).
+- **Copy is CAD-app neutral** (user, 2026-12-16: other tools such as Rhino
+  may follow): "your CAD app", FreeCAD named only where a step is its own.
+- **Removed** `UDPClient`'s sent/error counters: published at 60 Hz and
+  read by nothing, they re-rendered every view observing the client.
+- **Verified:** build without new warnings, typecheck against iOS 18.6,
+  `swift test` 15/15, the screens of `app/e2e/setup-guide.md` steps 1–7
+  and 9 executed on the simulator (iOS 27.2) against the running Bridge.
+- **Not verified:** the iOS 18 fallback look (no iOS 18 simulator runtime
+  on this machine, and none may be created), the VoiceOver pass, and
+  `app/e2e/control.md`, which needs the phone in the user's hand. In the
+  first simulator run the gear did not open the settings twice right
+  after the guide closed; it could not be reproduced afterwards and is
+  watched in the user's test.
 
 Phase 2, as built:
 
