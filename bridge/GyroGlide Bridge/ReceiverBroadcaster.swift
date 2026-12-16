@@ -1,5 +1,5 @@
 //
-//  FreeCADBroadcaster.swift
+//  ReceiverBroadcaster.swift
 //  Gyroglide Bridge
 //
 //  Created by Max Nowack on 09.06.26.
@@ -8,7 +8,7 @@
 import Foundation
 
 @MainActor
-final class FreeCADBroadcaster {
+final class ReceiverBroadcaster {
     private let host: String
     private let port: UInt16
     private let diagnostics: BridgeDiagnostics

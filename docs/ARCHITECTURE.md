@@ -51,7 +51,7 @@ activation policy, no Dock icon). Owns the iPhone listener
 (`UDPReceiver`, all interfaces, port 55731), the Bonjour advertisement
 (`_gyroglide._tcp.`), the choice of input source (iPhone or one of the
 synthetic modes in `SyntheticMotionGenerator`), the forwarding to FreeCAD
-(`FreeCADBroadcaster`), diagnostics (`BridgeDiagnostics`, debug panel) and
+(`ReceiverBroadcaster`), diagnostics (`BridgeDiagnostics`, debug panel) and
 launch at login (`SMAppService`). Starts listening and forwarding on launch.
 It owns no camera logic. Depends on nothing; the app and the plugin depend
 on it.

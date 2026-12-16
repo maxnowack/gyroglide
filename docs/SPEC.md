@@ -154,7 +154,7 @@ Verified by: `app/e2e/control.md`
 
 The Bridge's menu bar menu shows the status and the iPhone frame count,
 switches the input source between iPhone and the synthetic modes, starts
-and stops the FreeCAD output, toggles launch at login and opens the debug
+and stops the output to the CAD app, toggles launch at login and opens the debug
 panel. On launch it listens for the iPhone and forwards to FreeCAD without
 any click; the default source is iPhone.
 

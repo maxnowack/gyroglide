@@ -9,7 +9,7 @@ import Foundation
 
 @MainActor
 final class SyntheticMotionGenerator {
-    private let broadcaster: FreeCADBroadcaster
+    private let broadcaster: ReceiverBroadcaster
     private let diagnostics: BridgeDiagnostics
     private var timer: DispatchSourceTimer?
     private var mode: Mode = .stopped
@@ -19,7 +19,7 @@ final class SyntheticMotionGenerator {
     enum Mode: String { case stopped, zero, sineRx, orbitPan }
     var currentMode: Mode { mode }
 
-    init(broadcaster: FreeCADBroadcaster, diagnostics: BridgeDiagnostics) {
+    init(broadcaster: ReceiverBroadcaster, diagnostics: BridgeDiagnostics) {
         self.broadcaster = broadcaster
         self.diagnostics = diagnostics
     }

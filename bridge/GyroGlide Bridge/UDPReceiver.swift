@@ -137,7 +137,7 @@ final class UDPReceiver {
         diagnostics.logFrame(frame)
         diagnostics.appState = .sending
 
-        // Forward to FreeCAD
+        // Forward to the CAD app receivers
         onFrame(frame)
     }
 

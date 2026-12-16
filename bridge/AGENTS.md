@@ -82,7 +82,7 @@ is the Bridge's whole trust boundary.
 ## Coding rules
 
 - **(SHOULD)** Keep the menu in `AppDelegate`, networking in
-  `UDPReceiver`/`FreeCADBroadcaster`, the wire in
+  `UDPReceiver`/`ReceiverBroadcaster`, the wire in
   `MotionFrame`/`MotionFrameCodec`, and observable state in
   `BridgeDiagnostics`; the debug panel only reads diagnostics.
 - **(SHOULD)** Log through `debugLog` (`DebugLog.swift`), not `print`: it

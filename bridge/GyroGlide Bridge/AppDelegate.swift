@@ -4,7 +4,7 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     let diagnostics = BridgeDiagnostics()
-    lazy var broadcaster = FreeCADBroadcaster(host: "127.0.0.1", port: 55732, diagnostics: diagnostics)
+    lazy var broadcaster = ReceiverBroadcaster(host: "127.0.0.1", port: 55732, diagnostics: diagnostics)
     lazy var motionGen = SyntheticMotionGenerator(broadcaster: broadcaster, diagnostics: diagnostics)
     lazy var iphoneReceiver = UDPReceiver(port: 55731, diagnostics: diagnostics) { [weak self] frame in
         self?.broadcaster.send(frame: frame)
@@ -32,9 +32,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         statusItem.menu = menu
 
-        // Auto-start FreeCAD output and default to iPhone input
+        // Auto-start the output and default to iPhone input
         if broadcaster.start() {
-            diagnostics.freeCADoutputActive = true
+            diagnostics.outputActive = true
             diagnostics.appState = .apiRunning
             // Default source: iPhone (waits for incoming frames)
             motionGen.stop()
@@ -108,11 +108,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         m.addItem(.separator())
 
-        // FreeCAD output toggle
-        if diagnostics.freeCADoutputActive {
-            m.addItem(makeItem("FreeCAD Output: Stop", #selector(stopOut)))
+        // Output toggle
+        if diagnostics.outputActive {
+            m.addItem(makeItem("CAD App Output: Stop", #selector(stopOut)))
         } else {
-            m.addItem(makeItem("FreeCAD Output: Start", #selector(startOut)))
+            m.addItem(makeItem("CAD App Output: Start", #selector(startOut)))
         }
 
         m.addItem(.separator())
@@ -149,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func startOut() {
         if broadcaster.start() {
-            diagnostics.freeCADoutputActive = true
+            diagnostics.outputActive = true
             diagnostics.appState = .apiRunning
         } else {
             diagnostics.appState = .failed
@@ -159,7 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func stopOut() {
         motionGen.stop()
         broadcaster.stop()
-        diagnostics.freeCADoutputActive = false
+        diagnostics.outputActive = false
         diagnostics.appState = .inactive
         diagnostics.inputSource = .none
     }
@@ -182,9 +182,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - Source Activation
 
     private func activateSource(_ source: BridgeDiagnostics.InputSource) {
-        if !diagnostics.freeCADoutputActive {
+        if !diagnostics.outputActive {
             if broadcaster.start() {
-                diagnostics.freeCADoutputActive = true
+                diagnostics.outputActive = true
                 diagnostics.appState = .apiRunning
             } else {
                 return

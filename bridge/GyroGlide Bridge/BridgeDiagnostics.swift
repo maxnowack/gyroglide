@@ -35,7 +35,7 @@ final class BridgeDiagnostics: ObservableObject {
 
     @Published var appState: AppState = .inactive
     @Published var inputSource: InputSource = .none
-    @Published var freeCADoutputActive: Bool = false
+    @Published var outputActive: Bool = false
 
     @Published var x: Int16 = 0
     @Published var y: Int16 = 0
