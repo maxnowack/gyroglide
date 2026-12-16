@@ -336,34 +336,81 @@ Definition of Done:
   both kept as a setting, or a combination. The decision, and the tunable
   values they settled on, are recorded in this plan's Status section.
 
-### Phase 3 — Finish the chosen interaction
+### Phase 3a — A friendly App: setup guide, plain controls, Liquid Glass
+
+Scope decided by the user on 2026-12-16: look and guide first. Snapping
+and standard views follow in Phase 3b.
 
 Work:
 
-- The chosen mode becomes the default and the prototype-only tuning UI is
-  removed or reduced to the settings the user wants to keep.
-- Snapping: when the view comes within a few degrees of a standard view, a
-  haptic detent marks it, and a short dwell snaps it exactly.
-- An edge swipe to a standard view is added.
-- The control and connect screens are moved onto tokens and components in
-  `docs/DESIGN.md`. The control page is rebuilt anyway, and the design
-  system rules (`docs/ARCHITECTURE_PRINCIPLES.md` §"Design system") forbid
-  adding a new screen from literals. This closes the design-token item in
-  `plans/README.md` for the App, while the Bridge's panel stays open.
-- VoiceOver labels and actions are added for every zone and button.
-- `docs/SPEC.md` §"Steer the view by tilting" is rewritten for the new
-  behavior with its acceptance criteria.
-- `app/e2e/` gets the flow's end-to-end test plan and the coverage index.
+- **Setup guide.** It opens on first launch and can be reopened from the
+  settings. Short pages lead through four steps:
+  1. Get the Bridge onto the Mac and open it, with a download link.
+  2. Get the plugin into FreeCAD and run the macro, with a download link.
+  3. Put both devices on the same Wi-Fi and choose the Bridge, with a
+     live check mark as soon as the App finds a Bridge.
+  4. A short introduction to the gestures: turn, swipe to zoom, drag to
+     pan, double tap.
+
+  The App cannot see the plugin, because frames flow one way only, so the
+  FreeCAD step is an instruction, not a check.
+- **Plain controls.** The axis values leave the control page. A small
+  status shows "Connected to <Bridge>" or "Not connected", with a way to
+  fix it. Zone labels and hints use the user's words. The mode switch
+  explains its two modes. The tuning moves under "Advanced" in the
+  settings. The settings become a standard grouped list: Bridge, Mode,
+  Setup guide, Advanced. The manual address sits behind "Enter address
+  manually".
+- **Liquid Glass.** On iOS 26 and later, the floating controls (top bar,
+  status, guide buttons) use the system glass (`glassEffect`, glass
+  button styles, `GlassEffectContainer`), and sheets and lists get the
+  system look. Below iOS 26 the same views fall back to `.ultraThinMaterial`.
+  Every screen still targets iOS 18.6 (user decision of 2026-12-16).
+  The branch lives in one place per effect, a small view modifier, so no
+  screen is written twice.
+- **Tokens.** The App's screens move onto tokens and components in
+  `docs/DESIGN.md`: colors, type, spacing, radii and the glass surface.
+  This follows the design system rules
+  (`docs/ARCHITECTURE_PRINCIPLES.md` §"User interface") and closes the
+  App's part of the design-token item in `plans/README.md`.
+- **VoiceOver.** Every zone, button and guide page gets labels and
+  actions.
+- **End-to-end plan.** `app/e2e/` gets the plans for the setup flow and
+  the control flow, and the coverage index.
 
 Definition of Done:
 
-- The end-to-end plan has been executed against FreeCAD on a physical
-  iPhone, including the screen-reader pass, and the outcome is in the
-  Status section.
-- Every goal above holds when checked against the running product.
+- A fresh install on the user's iPhone runs the guide. It finds the
+  running Bridge with a visible check, and it ends on the control page.
+- The control page shows no raw numbers and no technical terms. The
+  user confirms it reads as friendly.
+- On iOS 27 the floating controls render as Liquid Glass. A build for
+  iOS 18.6 compiles, and on an iOS 18 simulator it falls back to the
+  material look. That run is subject to the simulator lock and to an
+  iOS 18 runtime being installed; without one, the summary says the
+  check is open.
+- `docs/DESIGN.md` names the tokens and components, and the screens use
+  no other literals.
+- Both end-to-end plans, VoiceOver pass included, were executed on the
+  physical iPhone. The outcome is in the Status section.
 - `docs/SPEC.md`, `docs/DESIGN.md` and `docs/ARCHITECTURE.md` describe
   what was built.
-- The plan is moved to `plans/done/` with references rewritten.
+
+### Phase 3b — Snapping and standard views
+
+Work:
+
+- **Snapping.** When the view comes within a few degrees of a standard
+  view, a haptic detent marks it, and a short dwell snaps it exactly.
+- **Standard views.** An edge swipe jumps to a standard view, via further
+  `buttons` bits (ADR 0007).
+- **Tilt values.** The tilt values the user settles on are recorded in
+  this plan.
+
+Definition of Done:
+
+- The user has tried snapping and standard views on the device.
+- The plan is moved to `plans/done/`, with every reference rewritten.
 
 ## Risks
 
