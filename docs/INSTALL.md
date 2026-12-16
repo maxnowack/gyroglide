@@ -4,61 +4,62 @@ This guide owns how a user installs, updates and troubleshoots Gyroglide
 from a release. Building from source is in `README.md` §"Build from
 source"; how a release is made is in `docs/RELEASE.md`.
 
-Gyroglide has three parts, and you need all three:
+Gyroglide has three parts. You download two of them; the third comes with
+the Bridge:
 
 | Part | Where it runs | Where you get it |
 | --- | --- | --- |
 | **Gyroglide** (the App) | your iPhone | TestFlight: [join the beta](https://testflight.apple.com/join/bvwsE1Rq) |
-| **Gyroglide Bridge** | your Mac's menu bar | `Gyroglide-Bridge.zip` from the [latest release](https://github.com/maxnowack/gyroglide/releases/latest) |
-| **The plugin for your CAD app** | FreeCAD or Rhino on your Mac | `Gyroglide-FreeCAD.zip` or `Gyroglide-Rhino.zip` from the same release |
+| **Gyroglide Bridge** | your Mac's menu bar | `Gyroglide.dmg` from the [latest release](https://github.com/maxnowack/gyroglide/releases/latest) |
+| **The plugin for your CAD app** | FreeCAD or Rhino on your Mac | carried by the Bridge, which installs it |
 
 You need a Mac on macOS 26.5 or later and an iPhone on iOS 18.6 or later,
 both on the same Wi-Fi.
 
 ## Bridge
 
-1. Download `Gyroglide-Bridge.zip` and double-click it.
-2. Drag **GyroGlide Bridge** into your Applications folder and open it.
-   A Gyroglide icon appears in the menu bar; there is no window.
+1. Download `Gyroglide.dmg` and open it.
+2. Drag **Gyroglide Bridge** onto **Applications**, then open it from
+   your Applications folder. A Gyroglide icon appears in the menu bar;
+   there is no window.
 3. If macOS asks whether the Bridge may accept incoming network
    connections, choose **Allow**. Without it your iPhone cannot reach it.
-4. Optional: to start it with your Mac, add it under **System Settings →
-   General → Login Items**.
+4. The Bridge asks once whether to install the plugin for the CAD apps it
+   found. Choose **Install** (see below).
+5. Optional: to start it with your Mac, choose **Launch at Login** in its
+   menu.
 
 The Bridge is signed and notarized by Apple, so it opens without a
 warning.
 
 ## FreeCAD
 
-1. Download `Gyroglide-FreeCAD.zip` and double-click it.
-2. In FreeCAD, open **Macro → Macros…** and note the folder shown as
-   **User macros location**.
-3. Copy `Gyroglide.FCMacro` and `gyroglide_freecad.py` into that folder.
-   Both files must sit side by side.
-4. Open a model, then select `Gyroglide.FCMacro` in **Macro → Macros…**
-   and click **Execute**. The Report View says that Gyroglide is
-   listening. Run the macro again to stop it.
+The Bridge installs the plugin: choose **Install** when it asks, or
+**Install FreeCAD Plugin** in its menu under **CAD Plugins**. Then restart
+FreeCAD. From then on Gyroglide starts with FreeCAD by itself; the Report
+View says that it is listening.
 
-Run the macro each time you start FreeCAD. To make that one click, add it
-to a toolbar: **Tools → Customize → Macros**, then add the macro to a
-toolbar.
+- If the menu says **FreeCAD: open it once, then install the plugin**,
+  FreeCAD has not made its settings folder yet. Open FreeCAD once, quit
+  it, and install again.
+- To stop or start Gyroglide by hand, run the macro `Gyroglide.FCMacro`
+  from **Macro → Macros…**. The Bridge puts it there.
 
 ## Rhino
 
 For Rhino 8 (Service Release 19 or later) and Rhino 9 for Mac.
 
-1. Download `Gyroglide-Rhino.zip` and double-click it.
-2. Drag `Gyroglide.rhp` onto Rhino's window. Rhino installs the plugin
-   and loads it with every start from then on; it listens at once.
-3. Type the command `Gyroglide` to see its status or to stop and start it.
-
-Keep `Gyroglide.rhp` where it is after installing: Rhino loads it from
-that place. A folder in your Documents is a good spot.
+The Bridge installs the plugin through Rhino's own package manager:
+choose **Install** when it asks, or **Install Rhino 9 Plugin** (or
+Rhino 8) in its menu under **CAD Plugins**. Then restart Rhino. From then
+on it loads with Rhino and listens at once; the command `Gyroglide` shows
+its status and stops or starts it. It also appears in Rhino's Package
+Manager as **gyroglide**.
 
 ## iPhone
 
-1. Open <https://testflight.apple.com/join/bvwsE1Rq> on your iPhone, install TestFlight if asked, and install
-   **Gyroglide**.
+1. Open <https://testflight.apple.com/join/bvwsE1Rq> on your iPhone,
+   install TestFlight if asked, and install **Gyroglide**.
 2. Open it. The setup guide walks you through the Mac side and finds your
    Bridge. Allow **Local Network** access when iOS asks; without it the
    App cannot see the Bridge.
@@ -69,21 +70,29 @@ that place. A folder in your Documents is a good spot.
 
 ## Update
 
-Download the new release and replace each part: the Bridge in
-Applications, the two FreeCAD files in the macro folder, and
-`Gyroglide.rhp` in its folder (then restart Rhino). The release notes say
-when the Bridge and the plugins must be updated together.
+Download the new `Gyroglide.dmg` and drag the Bridge onto Applications
+again, replacing the old one. When you open it, it offers to update the
+plugins; its menu shows **Update … Plugin** for each one that is older.
+Restart the CAD app after the update. The Bridge and its plugins always
+come from the same release.
+
+Coming from 1.0.0, where the plugins were installed by hand: the Bridge
+removes the module that 1.0.0 put in FreeCAD's macro folder. A
+`Gyroglide.rhp` that you dragged onto Rhino can stay where it is; Rhino
+loads the installed package instead. Delete the old file if you like.
 
 ## Troubleshooting
 
 | What you see | What to do |
 | --- | --- |
 | The App finds no Bridge | Check that the Bridge runs (menu bar icon), that both devices are on the same Wi-Fi, and that the App has **Local Network** access in iOS **Settings → Privacy & Security → Local Network**. Networks that isolate devices from each other (guest or hotel Wi-Fi) block Gyroglide. Enter the Mac's address by hand under **Settings → Enter address manually** if discovery is blocked. |
-| The App is connected, but the view does not move | Make sure the plugin runs: in FreeCAD run the macro (the Report View confirms it), in Rhino type `Gyroglide`. Only one copy of each can listen: quit a second FreeCAD or Rhino. |
+| The App is connected, but the view does not move | Check the Bridge menu under **CAD Plugins**: the plugin must show a ✓. Restart the CAD app after installing. In FreeCAD the Report View says whether Gyroglide listens; in Rhino type `Gyroglide`. Only one copy of each can listen: quit a second FreeCAD or Rhino. |
+| The plugin could not be installed | The Bridge says why. For Rhino, update Rhino and try again; its package manager comes with Rhino 8 and 9. |
 | The Bridge menu shows "Status: failed" | Another Bridge is already running. Quit it and open the Bridge again. |
 | macOS asks again about incoming connections | Allow them; the firewall asks once per Bridge version. |
 | The view keeps moving a moment after you let go | The Wi-Fi dropped frames; the view stops on its own within a fifth of a second. |
 
 Still stuck? Open the Bridge's **Debug Panel** from its menu, and in
-FreeCAD run `status()` in the Python console; then open an
-[issue](https://github.com/maxnowack/gyroglide/issues) with what they show.
+FreeCAD run `gyroglide_freecad.status()` in the Python console; then open
+an [issue](https://github.com/maxnowack/gyroglide/issues) with what they
+show.

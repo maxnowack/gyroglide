@@ -140,6 +140,15 @@ the G is the brand.
   once the view has stayed on it. VoiceOver offers "Fit all" as
   an action on the surface, and the views button as "Views".
 - **Bridge · Menu** (`bridge/GyroGlide Bridge/AppDelegate.swift`) — the
-  status-item menu.
+  status-item menu. Its **CAD Plugins** section has one line per CAD app
+  found, saying what to do or what is true: "Install FreeCAD Plugin",
+  "Update Rhino 9 Plugin (1.0.0 → 1.1.0)", "FreeCAD Plugin 1.1.0 ✓"
+  (disabled), "FreeCAD: open it once, then install the plugin"
+  (disabled), or "No FreeCAD or Rhino found". Installing shows a standard
+  alert with the result, naming the apps to restart.
+- **Bridge · Plugin offer** — once per Bridge version, when a found CAD
+  app lacks the current plugin, a standard alert asks "Install the
+  Gyroglide plugin for FreeCAD and Rhino 9?" with **Install** (default)
+  and **Not Now**; the menu offers it again any time.
 - **Bridge · Debug panel** (`bridge/GyroGlide Bridge/DebugPanelView.swift`)
   — status, rate, axes, counters, last frame JSON, frame log.

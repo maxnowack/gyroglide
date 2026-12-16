@@ -1,6 +1,6 @@
 # 0011 – The Mac side ships as GitHub release assets, and the App through TestFlight
 
-- Status: accepted
+- Status: accepted; the three zips superseded by [0012](0012-the-bridge-carries-and-installs-the-cad-plugins.md) (one `Gyroglide.dmg`)
 - Date: 2026-12-16
 
 ## Context

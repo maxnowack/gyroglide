@@ -189,6 +189,27 @@ Acceptance criteria:
 
 Verified by: *(no plan yet)*
 
+### Install the CAD plugins (Bridge)
+
+The Bridge carries the plugin for each supported CAD app and installs it.
+On its first start of a version it offers, once, to install the plugin
+into every CAD app it found that lacks the current one; its menu lists
+each CAD app under **CAD Plugins** with its state and installs or updates
+it on a click.
+
+Acceptance criteria:
+
+- With FreeCAD and Rhino 8 or 9 installed, one click installs both; after
+  a restart each listens and the iPhone steers it.
+- An older plugin (from 1.0.0) shows as "Update … (1.0.0 → 1.1.0)" and is
+  replaced; FreeCAD's 1.0.0 module in the macro folder is removed.
+- A FreeCAD that was never opened shows "open it once" instead of an
+  install.
+- A failed install names the CAD app and the reason; nothing half
+  installed is left behind.
+
+Verified by: *(no plan yet)*
+
 ### Diagnose the pipeline (Bridge, Plugin)
 
 The Bridge's debug panel shows the state, frame rate, the six axes, frame
@@ -211,11 +232,15 @@ Verified by: *(no plan yet)*
 
 ### Start and stop the Plugin (FreeCAD)
 
-Running `Gyroglide.FCMacro` starts the Plugin; running it again stops it.
-Re-running after editing `gyroglide_freecad.py` loads the new code without
-restarting FreeCAD.
+Once the Bridge has installed it, the Plugin starts with FreeCAD and
+listens at once. Running `Gyroglide.FCMacro` stops it; running it again
+starts it. Re-running after editing `gyroglide_freecad.py` loads the new
+code without restarting FreeCAD.
 
 Acceptance criteria:
+
+- After the install and a FreeCAD restart, the Plugin listens with no
+  macro run and no model open.
 
 - The Report View confirms start and stop.
 - Re-running the macro never leaves two receivers bound to the port.
@@ -224,8 +249,7 @@ Verified by: *(no plan yet)*
 
 ### Start and stop the Plugin (Rhino)
 
-Installing `Gyroglide.rhp` once (dragging it onto Rhino's window) makes
-the Plugin load with every Rhino 8 (SR19 or later) or Rhino 9 for Mac and
+Once the Bridge has installed it as a Rhino package, the Plugin loads with every Rhino 8 (SR19 or later) or Rhino 9 for Mac and
 listen at once, with no command to run. The `Gyroglide` command shows the
 status; its options `Start` and `Stop` start and stop the Plugin.
 

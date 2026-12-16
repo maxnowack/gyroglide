@@ -2,7 +2,21 @@
 
 ## Status
 
-**In progress: phase 1 done (2026-12-16).** The user chose this approach
+**In progress: phases 1–4 built and tested (2026-12-16); the 1.1.0
+release waits for the user's yes to publish.** Deviations from the design
+below: the Rhino plugin installs through Rhino's own Yak (`yak install
+--source=<folder>`) rather than by copying a package folder, because Rhino
+deletes package folders Yak did not install; no `package.xml` is needed;
+`scripts/release.sh` places the plugins in the archived app before the
+export signs it, so `project.pbxproj` is untouched; Yak splits a source
+path at spaces, so the Bridge hands the package over from a temporary
+folder. Verified: `swift test` 36/36; the notarized DMG passes Gatekeeper;
+its installer, run on this Mac, installed FreeCAD's addon and updated
+Rhino 9's package from 1.0.0 to 1.1.0; after a restart FreeCAD (no macro
+run) and Rhino listened, and a probe through the DMG's Bridge got detent,
+snap and exit feedback from both. Not verified: the Bridge's own install
+alert and menu clicks (the menu bar app was not reachable by the
+desktop-control tool), and the App on an iPhone against 1.1.0. The user chose this approach
 on 2026-12-16 ("Direkt B, die Bridge installiert die Plugins") over a disk
 image that only carries the plugins as files, and confirmed the plan with
 "Alle Phasen fertig machen".

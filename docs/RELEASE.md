@@ -50,13 +50,15 @@ local Apple Distribution certificate and an App Store profile that
 `fastlane sigh` creates with the key.
 
 1. Bump the version in every unit (§"Versioning") and commit.
-2. Build the Mac assets, with the API key in the environment so the
-   Bridge is notarized:
+2. Build `Gyroglide.dmg` (the Bridge with both plugins inside), with the
+   API key in the environment so it is notarized. It needs Rhino 8 or 9
+   installed, for its `yak`:
    `ASC_KEY_PATH=… ASC_KEY_ID=… ASC_ISSUER_ID=… scripts/release.sh <out>`,
    run under one `op run` so that 1Password asks once. `<out>` lies
    outside the repository. The script stops if notarization fails.
-3. Install the three zips from `<out>` the way `docs/INSTALL.md` says,
-   and drive FreeCAD and Rhino through the Bridge.
+3. Open `<out>/Gyroglide.dmg`, install the Bridge the way
+   `docs/INSTALL.md` says, let it install the plugins, and drive FreeCAD
+   and Rhino through it.
 4. Raise `CURRENT_PROJECT_VERSION` if this version was uploaded before.
    Archive the App:
    `xcodebuild -project app/GyroGlide.xcodeproj -scheme GyroGlide -configuration Release -destination 'generic/platform=iOS' -archivePath <out>/App.xcarchive archive`.
@@ -68,7 +70,7 @@ local Apple Distribution certificate and an App Store profile that
    (`-authenticationKeyPath`, `-authenticationKeyID`,
    `-authenticationKeyIssuerID`).
 5. Push `main` and the tag `v<version>`, then
-   `gh release create v<version> <out>/Gyroglide-*.zip` with notes written
+   `gh release create v<version> <out>/Gyroglide.dmg` with notes written
    from the commits since the last tag.
 6. Upload the listing from `marketing/` (`marketing/README.md`) with
    `fastlane deliver --metadata_path … --screenshots_path …

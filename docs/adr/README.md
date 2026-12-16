@@ -58,3 +58,4 @@ able to tell what was decided without opening the file.
 - [0009 – Receivers report view feedback back through the Bridge](0009-receivers-report-view-feedback-back-through-the-bridge.md) (its snapping in the receivers superseded by 0010)
 - [0010 – Receivers stay thin, and the Bridge owns the view logic](0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md)
 - [0011 – The Mac side ships as GitHub release assets, and the App through TestFlight](0011-the-mac-side-ships-as-github-release-assets-and-the-app-through-testflight.md)
+- [0012 – The Bridge carries and installs the CAD plugins](0012-the-bridge-carries-and-installs-the-cad-plugins.md)

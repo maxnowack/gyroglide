@@ -40,8 +40,8 @@ iPhone app  ──Wi-Fi──▶  Gyroglide Bridge (Mac menu bar)  ──▶  pl
 ```
 
 1. **iPhone:** install the app from [TestFlight](https://testflight.apple.com/join/bvwsE1Rq).
-2. **Mac:** download [Gyroglide Bridge](https://github.com/maxnowack/gyroglide/releases/latest/download/Gyroglide-Bridge.zip) and move it to Applications.
-3. **CAD app:** add the plugin for [FreeCAD](https://github.com/maxnowack/gyroglide/releases/latest/download/Gyroglide-FreeCAD.zip) or [Rhino](https://github.com/maxnowack/gyroglide/releases/latest/download/Gyroglide-Rhino.zip).
+2. **Mac:** download [Gyroglide.dmg](https://github.com/maxnowack/gyroglide/releases/latest/download/Gyroglide.dmg) and drag the Bridge to Applications.
+3. **CAD app:** open the Bridge and choose **Install**. It adds the plugin to FreeCAD and Rhino for you.
 
 The app's setup guide walks you through the rest. Details and
 troubleshooting: [install guide](docs/INSTALL.md).

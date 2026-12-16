@@ -53,7 +53,13 @@ activation policy, no Dock icon). Owns the iPhone listener
 (`_gyroglide._tcp.`), the choice of input source (iPhone or one of the
 synthetic modes in `SyntheticMotionGenerator`), the forwarding to every
 CAD app receiver (`ReceiverBroadcaster`), diagnostics (`BridgeDiagnostics`, debug panel) and
-launch at login (`SMAppService`). Starts listening and forwarding on launch.
+launch at login (`SMAppService`), and the CAD plugins: it carries them in
+`Contents/Resources/Plugins` and `PluginInstaller` installs them —
+FreeCAD's addon into `Mod/Gyroglide` of each
+`~/Library/Application Support/FreeCAD/v<major>-<minor>/`, Rhino's
+package through that Rhino's own Yak
+(`docs/adr/0012-the-bridge-carries-and-installs-the-cad-plugins.md`).
+Starts listening and forwarding on launch.
 It owns the view logic, not the camera
 (`docs/adr/0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md`):
 `ViewDirector` runs `ViewCoordinator` on the main queue, which turns the
@@ -68,8 +74,9 @@ on it.
 
 ### Gyroglide FreeCAD Plugin (`freecad/`)
 
-A single Python module, `gyroglide_freecad.py`, started and stopped by the
-macro `Gyroglide.FCMacro`. Runs inside FreeCAD's Python and Qt. Owns the
+A single Python module, `gyroglide_freecad.py`, installed by the Bridge as
+the addon `Mod/Gyroglide`, whose `InitGui.py` starts it with FreeCAD's GUI;
+the macro `Gyroglide.FCMacro` stops and starts it by hand. Runs inside FreeCAD's Python and Qt. Owns the
 camera: each GUI tick it integrates the latest frame's speeds against the
 *current* view over the real elapsed time — orbiting the focal point with
 free rotation by default, or as a turntable about the world's up axis
@@ -327,6 +334,7 @@ memory for the `Gyroglide` command and writes nothing.
 
 One Bridge per Mac: the listener and the forwarding targets are fixed
 ports, so a second Bridge instance fails to bind 55731. One plugin instance per
-FreeCAD process; re-running the macro stops the running controller and
-reloads the module. One Rhino plugin instance per Mac: it binds the fixed
+FreeCAD process; the addon starts it, and re-running the macro stops the
+running controller and reloads the module. The release is one
+`Gyroglide.dmg`; the Bridge in it installs both plugins (ADR 0012). One Rhino plugin instance per Mac: it binds the fixed
 port 55733, so a second running Rhino reports that it cannot listen.
