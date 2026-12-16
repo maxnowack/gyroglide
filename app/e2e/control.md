@@ -31,13 +31,14 @@
 6. Tap the cube and choose Front. The view turns to the front over a
    quarter second and keeps its zoom. Repeat with Top and Isometric.
 7. Hold the Turn zone and turn slowly to the left until the model's side
-   faces you. The phone clicks once as the view passes the side view.
-   Lift the thumb a few degrees past it: the view settles onto the side
-   view without a further vibration. Grab again, hold the phone still at a
-   standard view for two seconds: nothing repeats. Turn away by about 30°:
-   a soft rumble as the view leaves the cone; lift: no knock, the view
-   stays where it is. Swing the phone quickly past several sides: no
-   vibration.
+   faces you, and pause there: the phone clicks once, a moment after the
+   view arrives. Lift the thumb, letting it drift a few degrees: the view
+   settles onto the side view without a further vibration. Grab again,
+   hold the phone still at a standard view for two seconds: nothing
+   repeats. Turn away by about 30°: a soft rumble as the view leaves;
+   lift: no knock, the view stays where it is. Swing the phone quickly
+   past several sides without pausing: no vibration. Run once with
+   FreeCAD and Rhino both receiving: each still clicks once.
 8. Roll the phone so the horizon tilts, lift, then tap the cube and
    choose "Level the horizon". The horizon is level again and the view
    still looks the same way.

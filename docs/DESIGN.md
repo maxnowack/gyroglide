@@ -135,8 +135,9 @@ the G is the brand.
   impact on fit all; the CAD app's view feedback plays Core Haptics
   patterns of its own that no tap resembles: a detent is a 90 ms low
   rumble with a knock at its edge, leaving a cone a 50 ms softer rumble (a heavy impact without Core
-  Haptics); a snap plays nothing, since the detent already marked it, and
-  nothing plays while the model turns faster than 150 °/s. VoiceOver offers "Fit all" as
+  Haptics); a snap plays nothing, since the detent already marked it. A
+  view swept past plays nothing, because the Bridge reports a detent only
+  once the view has stayed on it. VoiceOver offers "Fit all" as
   an action on the surface, and the views button as "Views".
 - **Bridge · Menu** (`bridge/GyroGlide Bridge/AppDelegate.swift`) — the
   status-item menu.

@@ -28,7 +28,6 @@ struct TouchControlView: View {
     @State private var input = ControlInput()
     @State private var zone: ControlZone = .rotate
     @State private var streamingTimer: DispatchSourceTimer?
-    @State private var turnSpeed = TurnSpeed()
     @State private var feedbackHaptics = FeedbackHaptics()
 
     /// Share of the surface, from the top, that is the move zone.
@@ -45,8 +44,7 @@ struct TouchControlView: View {
         }
         .onAppear {
             let haptics = feedbackHaptics
-            let speed = turnSpeed
-            connection.udp.onFeedback = { haptics.play($0, quiet: speed.isFast) }
+            connection.udp.onFeedback = { haptics.play($0) }
         }
         .onDisappear {
             connection.udp.onFeedback = nil
@@ -184,12 +182,10 @@ struct TouchControlView: View {
         let t = DispatchSource.makeTimerSource(queue: DispatchQueue.global(qos: .userInteractive))
         t.schedule(deadline: .now(), repeating: .milliseconds(16))
         let udp = connection.udp
-        let speed = turnSpeed
         t.setEventHandler {
             let axes = steering.axes(
                 sample: motionManager.latestSample(), touch: input.snapshot(),
                 now: ProcessInfo.processInfo.systemUptime)
-            speed.degreesPerSecond = axes.rotationDegreesPerSecond
             let c = axes.counts
 
             counter += 1
@@ -208,7 +204,6 @@ struct TouchControlView: View {
         guard isStreaming else { return }
         streamingTimer?.cancel()
         streamingTimer = nil
-        turnSpeed.degreesPerSecond = 0
         // Send 3 neutral frames so the bridge doesn't hang
         for _ in 0..<3 {
             connection.udp.send(frame: MotionFrame(sequence: 0, source: "iphone"))
@@ -236,8 +231,8 @@ struct TouchControlView: View {
 /// be mistaken for the taps of grab, release and fit all: a detent is a
 /// short low rumble with a knock at its edge, leaving one a shorter, softer
 /// rumble. A snap plays nothing: the detent already said where the view
-/// lands. Nothing plays while the model turns fast (`TurnSpeed`): a view
-/// swept past is not one the user is aiming for. Falls back to a heavy impact on a device without Core Haptics.
+/// lands. A view swept past stays silent because the Bridge reports a
+/// detent only after the view has stayed on it (ADR 0010). Falls back to a heavy impact on a device without Core Haptics.
 @MainActor
 private final class FeedbackHaptics {
     private let engine: CHHapticEngine?
@@ -264,10 +259,8 @@ private final class FeedbackHaptics {
         self.engine = engine
     }
 
-    func play(_ feedback: ViewFeedback, quiet: Bool) {
-        guard filter.accept(feedback, at: ProcessInfo.processInfo.systemUptime), !quiet else {
-            return
-        }
+    func play(_ feedback: ViewFeedback) {
+        guard filter.accept(feedback, at: ProcessInfo.processInfo.systemUptime) else { return }
         let pattern: CHHapticPattern?
         switch feedback.event {
         case .detent: pattern = detent
