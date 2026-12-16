@@ -388,7 +388,7 @@ private struct ConnectPage: View {
                 symbol: "wifi",
                 title: "Connect your iPhone",
                 text:
-                    "Open Gyroglide on your iPhone and choose this Mac. Both must be on the same Wi-Fi."
+                    "Open Gyroglide on your iPhone and choose this Mac on the same Wi-Fi."
             )
             Group {
                 if model.iphoneConnected {
