@@ -24,7 +24,7 @@ Gyroglide Rhino Plugin (RhinoCommon plugin inside Rhino 8/9, :55733)
 
 ### Gyroglide App (`app/`)
 
-Native SwiftUI iOS app (`de.unsou.GyroGlide`, iOS 18.6+). Owns reading
+Native SwiftUI iOS app (`dev.nowack.gyroglide`, shown as "Gyroglide", iOS 18.6+). Owns reading
 CoreMotion (`MotionManager`: rotation rate and gravity, handed on as a
 plain `MotionSample`) and the feel of the interaction. `Steering` turns
 samples and the touch state (`ControlInput`: the grip zone and the

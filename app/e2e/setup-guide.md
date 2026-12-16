@@ -11,7 +11,7 @@
 - A Bridge runs on a Mac in the same network (the debug build is enough)
   and advertises `_gyroglide._tcp`.
 - The App is freshly installed (`xcrun simctl uninstall <udid>
-  de.unsou.GyroGlide` on the simulator, delete the App on a phone), so the
+  dev.nowack.gyroglide` on the simulator, delete the App on a phone), so the
   guide has not been completed and no Bridge is remembered.
 
 ## Steps

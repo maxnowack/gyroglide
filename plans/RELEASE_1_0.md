@@ -8,7 +8,11 @@ becomes public (the user switches it), every unit is versioned 1.0.0, the
 existing Icon Composer icon (`AppIcon.icon`) is used, and the agent
 uploads to TestFlight and notarizes the Bridge with an App Store Connect
 API key from 1Password. The user creates the App Store Connect app record
-and names the 1Password item.
+and names the 1Password item. The user registered the bundle identifier
+`dev.nowack.gyroglide`, which replaces `de.unsou.GyroGlide`; "GyroGlide" is
+taken as a store name, so the record is named for search ("Gyroglide: 3D
+Mouse for CAD", the user asked for a search-friendly name) while the home
+screen shows "Gyroglide".
 
 ## Goal
 
