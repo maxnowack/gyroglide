@@ -183,6 +183,8 @@ the reader cannot tell which one is current.
 | `docs/ARCHITECTURE.md` | System components, communication paths, API and channel contracts, data and sync formats, auth model |
 | `docs/DESIGN.md` | The visual appearance: tokens, the component vocabulary, the states and accessibility contract of every component — of the App's screens and the Bridge's menu and debug panel |
 | `docs/RELEASE.md` | How a version is named, released and rolled back, per unit; the release checklist |
+| `docs/INSTALL.md` | How a user installs, updates and troubleshoots Gyroglide from a release |
+| `docs/PRIVACY.md` | The privacy policy the App's listing links to |
 | `docs/ARCHITECTURE_PRINCIPLES.md` | The technology-independent architectural rules |
 | `docs/RULE_WRITING.md` | How a rule is phrased, where it lives, and the shape of an area file |
 | `docs/PROCESSES.md`, `docs/VERIFICATION.md`, `docs/COMMITS.md` | The situational working rules: what is started or connected to, how a change is verified, how a commit is made — read at the moment this file names |

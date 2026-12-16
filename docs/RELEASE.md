@@ -6,9 +6,10 @@ satisfies are in `docs/ARCHITECTURE_PRINCIPLES.md` §"Release and
 versioning". A release is performed by following this document, and a step
 it lacks is added in the release that needed it.
 
-Gyroglide has not been released. Every unit is built from source and run
-locally; there is no distribution channel yet (no TestFlight, no
-notarised Bridge, no FreeCAD addon listing, no Rhino package).
+Gyroglide ships through two channels
+(`docs/adr/0011-the-mac-side-ships-as-github-release-assets-and-the-app-through-testflight.md`):
+the Bridge and both plugins as assets of a GitHub release, the App
+through TestFlight. Users install from `docs/INSTALL.md`.
 
 ## Versioning
 
@@ -16,15 +17,20 @@ notarised Bridge, no FreeCAD addon listing, no Rhino package).
   Protocol, version field `version` in every frame
   (`docs/ARCHITECTURE.md` §"Contracts"). A change that is not additive
   bumps it, and every unit ships it together.
-- **App** and **Bridge**: `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`
-  in each Xcode project, bumped by hand. Both are `1.0` today.
-- **FreeCAD plugin**: no version yet; it is the file at the commit it was
-  copied from.
+All four units carry one version, `MAJOR.MINOR.PATCH`, and the release
+tag is `v<version>`. A unit that did not change still carries the new
+number, so a user never has to match versions across parts.
+
+- **App** and **Bridge**: `MARKETING_VERSION` in each Xcode project;
+  `CURRENT_PROJECT_VERSION` is the build number, raised for every upload
+  to App Store Connect.
+- **FreeCAD plugin**: `__version__` in `freecad/gyroglide_freecad.py`,
+  shown in its load message and in `status()`.
 - **Rhino plugin**: `<Version>` in
-  `rhino/src/Gyroglide.RhinoPlugin/Gyroglide.RhinoPlugin.csproj`, bumped
-  by hand; `0.1.0` today. The RhinoCommon version it references sets the
-  oldest Rhino that loads it (`rhino/AGENTS.md` §"Toolchain"); raising it
-  is named in the release notes.
+  `rhino/src/Gyroglide.RhinoPlugin/Gyroglide.RhinoPlugin.csproj`. The
+  RhinoCommon version it references sets the oldest Rhino that loads it
+  (`rhino/AGENTS.md` §"Toolchain"); raising it is named in the release
+  notes.
 
 ## Review
 
@@ -36,20 +42,37 @@ protocol.
 
 ## Release procedure
 
-Not defined until the first distribution channel is chosen. Today a "release"
-is:
+What it needs: the Developer ID certificate in the keychain, Xcode signed
+in to the team, the .NET SDK, `gh` signed in, and the App Store Connect
+API key (key id, issuer id and the `.p8` file) from 1Password.
 
-1. Build and run the Bridge from `bridge/` and the App on a physical iPhone
-   from `app/`.
-2. Run `freecad/Gyroglide.FCMacro` in FreeCAD, and/or build the Rhino
-   plugin from `rhino/` (`dotnet build -c Release Gyroglide.Rhino.slnx`)
-   and drag `Gyroglide.rhp` onto Rhino's window.
-3. Walk the acceptance criteria in `docs/SPEC.md`.
+1. Bump the version in every unit (§"Versioning") and commit.
+2. Build the Mac assets, with the API key in the environment so the
+   Bridge is notarized:
+   `ASC_KEY_PATH=… ASC_KEY_ID=… ASC_ISSUER_ID=… scripts/release.sh <out>`,
+   run under one `op run` so that 1Password asks once. `<out>` lies
+   outside the repository. The script stops if notarization fails.
+3. Install the three zips from `<out>` the way `docs/INSTALL.md` says,
+   and drive FreeCAD and Rhino through the Bridge.
+4. Archive the App and upload it:
+   `xcodebuild -project app/GyroGlide.xcodeproj -scheme GyroGlide -configuration Release -destination 'generic/platform=iOS' -archivePath <out>/App.xcarchive archive`,
+   then `xcodebuild -exportArchive` with `method` `app-store-connect`,
+   `destination` `upload` and the API key
+   (`-authenticationKeyPath`, `-authenticationKeyID`,
+   `-authenticationKeyIssuerID`).
+5. Push `main` and the tag `v<version>`, then
+   `gh release create v<version> <out>/Gyroglide-*.zip` with notes written
+   from the commits since the last tag.
+6. In App Store Connect, add the build to the TestFlight group once it
+   has processed; the privacy policy URL is `docs/PRIVACY.md` on GitHub.
 
 ## Rollback procedure
 
-Check out the previous commit and rebuild the unit; there is no persistent
-state to migrate.
+- **Mac assets:** mark the bad GitHub release as a pre-release or delete
+  it, so `releases/latest` points at the previous one again; users
+  reinstall from there. There is no persistent state to migrate.
+- **App:** expire the build in TestFlight; testers fall back to the
+  previous build they still have, or get the next one.
 
 ## Release checklist
 

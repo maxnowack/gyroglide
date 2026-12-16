@@ -1,24 +1,65 @@
 # Gyroglide
 
-Gyroglide turns an iPhone into a motion controller for the 3D view of
-your CAD app on macOS — **FreeCAD** and **Rhino 8 and 9** today: hold the screen, tilt the phone, and the camera
-follows. It is a proof of concept and needs no 3Dconnexion hardware, no
-virtual HID device and no entitlement
-(`docs/adr/0002-freecad-is-driven-by-a-plugin-not-a-virtual-hid-device.md`).
+**Your iPhone as a 3D mouse for CAD.** Hold the screen and turn the phone,
+and the model in FreeCAD or Rhino turns with it. Drag to pan, swipe to
+zoom, double-tap to fit, and snap to the standard views with a click you
+can feel. One hand, no extra hardware.
+
+- **Works with** FreeCAD and Rhino 8 and 9 on macOS.
+- **Six degrees of freedom:** rotate on all three axes, pan both ways,
+  zoom.
+- **Feels right:** the model follows the phone in screen space, with no
+  gimbal lock and nothing that springs back; it snaps onto front, top,
+  isometric and the other standard views, and the phone ticks when you
+  reach one.
+- **Private by design:** everything stays on your Wi-Fi; no account, no
+  cloud, no tracking (`docs/PRIVACY.md`).
 
 ```text
-iPhone App ──UDP :55731──▶ Bridge (macOS menu bar) ─┬─UDP 127.0.0.1:55732──▶ FreeCAD plugin
-                                                   └─UDP 127.0.0.1:55733──▶ Rhino plugin
+iPhone App ──Wi-Fi──▶ Gyroglide Bridge (Mac menu bar) ─┬─▶ FreeCAD plugin
+                                                       └─▶ Rhino plugin
 ```
+
+## Install
+
+1. **iPhone:** install **Gyroglide** through TestFlight.
+2. **Mac:** download `Gyroglide-Bridge.zip` from the
+   [latest release](https://github.com/maxnowack/gyroglide/releases/latest),
+   unzip it, move the Bridge to Applications and open it.
+3. **CAD app:** from the same release, `Gyroglide-FreeCAD.zip` (copy two
+   files into FreeCAD's macro folder and run the macro) or
+   `Gyroglide-Rhino.zip` (drag `Gyroglide.rhp` onto Rhino).
+4. Open the App: its setup guide finds your Mac.
+
+Step by step, with troubleshooting: [`docs/INSTALL.md`](docs/INSTALL.md).
+Requirements: macOS 26.5 or later, iOS 18.6 or later, FreeCAD, or Rhino 8
+(SR19 or later) or Rhino 9 for Mac.
+
+## Build from source
+
+You need Xcode, and the .NET SDK for the Rhino plugin.
+
+| Part | How |
+| --- | --- |
+| Bridge | Open `bridge/GyroGlide Bridge.xcodeproj` and run (⌘R). Without a phone, pick *Sine Rx* or *Orbit+Pan* in its menu and the view moves. |
+| FreeCAD plugin | Run `freecad/Gyroglide.FCMacro` from **Macro → Macros…**; run it again to stop. |
+| Rhino plugin | `dotnet build -c Release Gyroglide.Rhino.slnx` in `rhino/`, then drag `src/Gyroglide.RhinoPlugin/bin/Release/net7.0/Gyroglide.rhp` onto Rhino. |
+| App | Open `app/GyroGlide.xcodeproj` and run on a physical iPhone (the simulator has no motion sensors). |
+| Release assets | `scripts/release.sh <out-dir>` (`docs/RELEASE.md`). |
+
+Diagnostics: the Bridge menu's *Debug Panel*, `status()`, `debug()` and
+`tail_log()` in FreeCAD's Python console, and the `Gyroglide` command in
+Rhino.
 
 ## Repository layout
 
 | Path | What it is |
 | --- | --- |
-| `app/` | Gyroglide App — iOS, Swift/SwiftUI (`GyroGlide.xcodeproj`) |
-| `bridge/` | Gyroglide Bridge — macOS menu bar app, Swift/AppKit (`GyroGlide Bridge.xcodeproj`) |
-| `freecad/` | Gyroglide FreeCAD plugin — `gyroglide_freecad.py` and the macro `Gyroglide.FCMacro` |
-| `rhino/` | Gyroglide Rhino plugin — C# RhinoCommon, `Gyroglide.rhp` for Rhino 8 and 9 for Mac (`Gyroglide.Rhino.slnx`) |
+| `app/` | Gyroglide App: iOS, Swift/SwiftUI |
+| `bridge/` | Gyroglide Bridge: macOS menu bar app, Swift/AppKit |
+| `freecad/` | FreeCAD plugin: `gyroglide_freecad.py` and the macro `Gyroglide.FCMacro` |
+| `rhino/` | Rhino plugin: C# RhinoCommon, `Gyroglide.rhp` for Rhino 8 and 9 for Mac |
+| `scripts/` | `release.sh`, which builds the release assets |
 | `docs/` | The living documents (below) and the decision records in `docs/adr/` |
 | `plans/` | Open plans and, in `plans/done/`, implemented ones |
 
@@ -26,54 +67,30 @@ iPhone App ──UDP :55731──▶ Bridge (macOS menu bar) ─┬─UDP 127.0.
 
 | Question | Document |
 | --- | --- |
+| How do I install and troubleshoot it? | `docs/INSTALL.md` |
 | What does it do, and what counts as working? | `docs/SPEC.md` |
-| How is it built — components, ports, the frame format, trust? | `docs/ARCHITECTURE.md` |
+| How is it built: components, ports, the frame format, trust? | `docs/ARCHITECTURE.md` |
 | Why is it built that way? | `docs/adr/` |
-| How do screens look? | `docs/DESIGN.md` |
+| How do the screens look? | `docs/DESIGN.md` |
 | How is it versioned and released? | `docs/RELEASE.md` |
-| How do people and agents work on it? | `AGENTS.md`, and `app/`, `bridge/`, `freecad/`, `rhino/` `AGENTS.md` per unit |
+| What happens to my data? | `docs/PRIVACY.md` |
+| How do people and agents work on it? | `AGENTS.md`, and the `AGENTS.md` of each unit |
 | What is planned? | `plans/README.md` |
-
-## Run it
-
-Requirements: a Mac on macOS 26.5 or later with Xcode, and FreeCAD or
-Rhino 8 (SR19 or later) or Rhino 9 (with the .NET SDK to build the Rhino
-plugin); an iPhone on the same network for the real thing.
-
-1. **Bridge.** Open `bridge/GyroGlide Bridge.xcodeproj` and run (⌘R). It
-   appears in the menu bar and starts listening and forwarding at once.
-2. **FreeCAD.** Open a document with 3D geometry, then
-   **Macro → Macros… → `freecad/Gyroglide.FCMacro` → Execute**. Run it
-   again to stop. The Report View confirms both.
-   **Rhino.** Build the plugin from `rhino/` with
-   `dotnet build -c Release Gyroglide.Rhino.slnx` and drag
-   `src/Gyroglide.RhinoPlugin/bin/Release/net7.0/Gyroglide.rhp` onto
-   Rhino's window once; from then on it loads with Rhino and listens at
-   once. The `Gyroglide` command shows its status and starts or stops it.
-3. **Without a phone:** pick *Sine Rx* or *Orbit+Pan* in the Bridge menu —
-   the view moves.
-4. **With the phone:** open `app/GyroGlide.xcodeproj`, run on a physical
-   iPhone (the simulator has no motion sensors), allow local network
-   access, pick the Bridge from the list, then hold the control surface
-   and tilt.
-
-Diagnostics: the Bridge menu's *Debug Panel*, `status()`, `debug()`
-and `tail_log()` in FreeCAD's Python console, and the `Gyroglide` command
-in Rhino.
 
 ## Known limitations
 
-- FreeCAD and Rhino for Mac only; another CAD application needs its own
+- macOS only, and only FreeCAD and Rhino; another CAD app needs its own
   plugin. With both running, both views move.
-- No authentication: anyone on the local network can send frames
-  (`docs/ARCHITECTURE.md` §"Trust boundaries").
-- UDP is best effort; a lost frame is a moment of jitter.
+- No authentication: anyone on the local network can send motion to the
+  Bridge (`docs/ARCHITECTURE.md` §"Trust boundaries"). Use it on a network
+  you trust.
+- Networks that isolate devices from each other (guest Wi-Fi) block it.
 
 ## Legal
 
 Gyroglide is released under the MIT License (`LICENSE`).
 
-FreeCAD, macOS and iPhone are trademarks of their respective owners.
-3Dconnexion, SpaceMouse, SpaceNavigator, 3DxWare and CadMouse are
+FreeCAD, Rhino, macOS and iPhone are trademarks of their respective
+owners. 3Dconnexion, SpaceMouse, SpaceNavigator, 3DxWare and CadMouse are
 trademarks of 3Dconnexion SE; this project does not use, emulate or
 integrate with 3Dconnexion hardware or software.

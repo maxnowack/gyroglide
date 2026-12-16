@@ -47,7 +47,7 @@ talks to the plugin directly. Depends on: a reachable Bridge.
 
 ### Gyroglide Bridge (`bridge/`)
 
-AppKit/SwiftUI macOS menu bar app (`de.unsou.GyroGlide-Bridge`, accessory
+AppKit/SwiftUI macOS menu bar app (`dev.nowack.gyroglide.bridge`, accessory
 activation policy, no Dock icon). Owns the iPhone listener
 (`UDPReceiver`, all interfaces, port 55731), the Bonjour advertisement
 (`_gyroglide._tcp.`), the choice of input source (iPhone or one of the
