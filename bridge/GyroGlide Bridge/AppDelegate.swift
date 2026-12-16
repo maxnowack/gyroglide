@@ -6,8 +6,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let diagnostics = BridgeDiagnostics()
     lazy var broadcaster = ReceiverBroadcaster(diagnostics: diagnostics)
     lazy var motionGen = SyntheticMotionGenerator(broadcaster: broadcaster, diagnostics: diagnostics)
-    lazy var iphoneReceiver = UDPReceiver(port: 55731, diagnostics: diagnostics) { [weak self] frame in
-        self?.broadcaster.send(frame: frame)
+    lazy var viewDirector: ViewDirector = ViewDirector(broadcaster: broadcaster) { [weak self] feedback in
+        self?.iphoneReceiver.sendFeedback(feedback)
+    }
+    lazy var iphoneReceiver: UDPReceiver = UDPReceiver(port: 55731, diagnostics: diagnostics) { [weak self] frame in
+        self?.viewDirector.forward(frame)
     }
 
     private lazy var debugPanelController: DebugPanelController = {
@@ -32,9 +35,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         statusItem.menu = menu
 
-        // Receivers' view feedback goes back to the phone.
-        broadcaster.onFeedback = { [weak self] feedback in
-            self?.iphoneReceiver.sendFeedback(feedback)
+        // Receivers report their pose; the director decides snapping and views.
+        broadcaster.onPose = { [weak self] pose, port in
+            self?.viewDirector.receive(pose, from: port)
         }
 
         // Auto-start the output and default to iPhone input

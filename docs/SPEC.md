@@ -39,9 +39,11 @@ plans exist yet; every feature below is unverified by a plan until its
 - **Standard view** — front, back, left, right, top, bottom or isometric:
   the CAD app's named views of a Z-up world. "Level the horizon" turns the
   view about its own axis until the world's up is up on screen.
-- **Snapping** — a view that enters the 6° cone of a standard view during
-  a grab gives a detent on the phone once, and leaving the cone gives a
-  softer one; released there, it lands on the view exactly, once.
+- **Snapping** — a view that stays within 6° of a standard view for
+  150 ms during a grab gives a detent on the phone once; turning it more
+  than 10° away again gives a softer one. Released while the detent holds,
+  or within 6° of a view, it lands on the view exactly, once. A view swept
+  past does not vibrate.
 - **Free rotation** — the Plugin's default orbit: the model turns about
   the screen's three axes exactly as the phone does, over the top
   included; combined motions can tilt its horizon.
@@ -115,10 +117,12 @@ in the CAD app's active 3D view, and swiping up or down zooms in or out at
 the same time. In the pan zone, a finger drag slides the model the way the
 finger moves, like a trackpad. A double tap fits all. A views button at
 the bottom right lists the standard views, "Level the horizon" and "Fit
-all". While turning, the phone gives a detent once when the view comes
-within 6° of a standard view and a softer one when it leaves; released
-there, the view settles onto it without a further vibration. While the
-model turns faster than 150 °/s, a view swept past does not vibrate. On release the view
+all". While turning, the phone gives a detent once when the view has
+stayed within 6° of a standard view for 150 ms, so a view swept past does
+not vibrate, and a softer one when it is turned more than 10° away again;
+released while the detent holds, the view settles onto it without a
+further vibration, even if the thumb drifted a few degrees on letting go.
+On release the view
 stops and the App sends three neutral frames. The camera orbits the focal point with free rotation.
 Directions are relative to the screen, whichever way the phone points when
 grabbed.

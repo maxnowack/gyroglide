@@ -10,9 +10,9 @@ import Foundation
 /// Sends every frame to each CAD app receiver on this Mac. Each receiver
 /// has its own fixed port (`docs/ARCHITECTURE.md` §"Bridge → CAD app
 /// receivers"); a receiver that is not running simply gets nothing.
-/// Receivers answer on the same socket with view feedback, which is
-/// validated and handed to `onFeedback`
-/// (docs/adr/0009-receivers-report-view-feedback-back-through-the-bridge.md).
+/// Receivers answer on the same socket with their camera's pose, which is
+/// validated and handed to `onPose`, and take `orient` from it
+/// (docs/adr/0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md).
 @MainActor
 final class ReceiverBroadcaster {
     /// FreeCAD plugin, Rhino plugin.
@@ -26,8 +26,8 @@ final class ReceiverBroadcaster {
     private var destAddrs: [sockaddr_in] = []
     private(set) var isReady = false
     private var readSource: DispatchSourceRead?
-    /// Called on the main queue with each valid feedback from a receiver.
-    var onFeedback: ((ViewFeedback) -> Void)?
+    /// Called on the main queue with each valid pose and the receiver port it came from.
+    var onPose: ((ViewPose, UInt16) -> Void)?
 
     init(
         host: String = "127.0.0.1", ports: [UInt16] = ReceiverBroadcaster.receiverPorts,
@@ -67,7 +67,7 @@ final class ReceiverBroadcaster {
 
         let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .main)
         source.setEventHandler { [weak self] in
-            MainActor.assumeIsolated { self?.readFeedback() }
+            MainActor.assumeIsolated { self?.readPose() }
         }
         source.resume()
         readSource = source
@@ -88,14 +88,24 @@ final class ReceiverBroadcaster {
     /// Sends the frame to every receiver; true when every send succeeded.
     @discardableResult
     func send(frame: MotionFrame) -> Bool {
-        guard isReady, socket >= 0, !destAddrs.isEmpty else { return false }
         guard let payload = MotionFrameCodec.encode(frame) else {
             diagnostics.setError("Failed to encode frame JSON")
             return false
         }
+        return send(payload, to: destAddrs)
+    }
 
+    /// Turns one receiver's view onto a pose.
+    func sendOrient(_ pose: ViewPose, to port: UInt16) {
+        let addrs = destAddrs.filter { CFSwapInt16BigToHost($0.sin_port) == port }
+        send(ReceiverMessage.orient(pose), to: addrs)
+    }
+
+    @discardableResult
+    private func send(_ payload: Data, to addrs: [sockaddr_in]) -> Bool {
+        guard isReady, socket >= 0, !addrs.isEmpty else { return false }
         var allSent = true
-        for var addr in destAddrs {
+        for var addr in addrs {
             let sent = payload.withUnsafeBytes { rawBuf in
                 guard let base = rawBuf.baseAddress else { return -1 }
                 let len = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -113,9 +123,9 @@ final class ReceiverBroadcaster {
         return allSent
     }
 
-    /// Reads one datagram; only a well-formed feedback object from a
-    /// receiver port on loopback is passed on, re-encoded, never as raw bytes.
-    private func readFeedback() {
+    /// Reads one datagram; only a well-formed pose from a receiver port on
+    /// loopback is passed on, as decoded numbers, never as raw bytes.
+    private func readPose() {
         var buf = [UInt8](repeating: 0, count: 2048)
         var from = sockaddr_in()
         var len = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -127,12 +137,12 @@ final class ReceiverBroadcaster {
         guard n > 0 else { return }
         let loopback = from.sin_addr.s_addr == CFSwapInt32HostToBig(INADDR_LOOPBACK)
         let port = CFSwapInt16BigToHost(from.sin_port)
-        let feedback = ViewFeedback.decode(Data(bytes: buf, count: n))
-        guard loopback, ports.contains(port), let feedback else {
+        let pose = ReceiverMessage.decodePose(Data(bytes: buf, count: n))
+        guard loopback, ports.contains(port), let pose else {
             debugLog("Ignored a datagram on the output socket from port \(port), \(n) bytes")
             return
         }
-        onFeedback?(feedback)
+        onPose?(pose, port)
     }
 
     deinit {

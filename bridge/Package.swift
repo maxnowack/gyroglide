@@ -16,6 +16,8 @@ let package = Package(
                 "ViewMath.swift",
                 "ViewSnapper.swift",
                 "ReceiverMessage.swift",
+                "MotionFrame.swift",
+                "ViewCoordinator.swift",
             ]
         ),
         .testTarget(

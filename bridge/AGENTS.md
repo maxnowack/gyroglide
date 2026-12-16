@@ -46,7 +46,9 @@ The Bridge's pure code is tested on the Mac by the Swift package in
 else, with `swift test` run from `bridge/`; it needs no lock. It covers
 the view logic (`ViewMath`: the standard views, level, the snap
 directions; `ViewSnapper`: the dwell, the release cone, the snap at the
-end of a stream) and the receiver codecs (`ViewFeedback`,
+end of a stream; `ViewCoordinator`: view bits to `orient` per receiver and
+cleared from the forwarded frame, streams that a command frame does not
+start, a snap per receiver) and the receiver codecs (`ViewFeedback`,
 `ReceiverMessage`, with their refusals). **(MUST)** A change to the view
 logic or a codec adds or adjusts a test in `bridge/Tests/BridgeCoreTests/`,
 and a new pure file is added to the package's `sources` list; nothing
@@ -78,9 +80,10 @@ the synthetic generator's output have no test yet.
   anything forwards or displays it; no code path forwards raw bytes. The
   plugin trusts what the Bridge forwards more than it should, so the Bridge
   is where validation has to hold.
-- **(MUST)** The output socket reads view feedback from the receivers
-  (`ReceiverBroadcaster.readFeedback`) and passes on only a re-encoded
-  `ViewFeedback` from `127.0.0.1` and a receiver port; `UDPReceiver`
+- **(MUST)** The output socket reads the receivers' `pose`
+  (`ReceiverBroadcaster.readPose`) only from `127.0.0.1` and a receiver
+  port, as validated numbers, and passes nothing it read on; the feedback
+  to the phone is the Bridge's own `ViewFeedback`, and `UDPReceiver`
   sends it only to the last valid iPhone sender while frames arrive. A
   path that relays raw bytes, or to an address a datagram names, turns
   the Bridge into a reflector on the local network.

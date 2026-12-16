@@ -54,7 +54,16 @@ activation policy, no Dock icon). Owns the iPhone listener
 synthetic modes in `SyntheticMotionGenerator`), the forwarding to every
 CAD app receiver (`ReceiverBroadcaster`), diagnostics (`BridgeDiagnostics`, debug panel) and
 launch at login (`SMAppService`). Starts listening and forwarding on launch.
-It owns no camera logic. Depends on nothing; the app and the plugin depend
+It owns the view logic, not the camera
+(`docs/adr/0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md`):
+`ViewDirector` runs `ViewCoordinator` on the main queue, which turns the
+iPhone's view bits into `orient` for each receiver and clears them from the
+forwarded frame, keeps each receiver's reported `pose`, and decides
+snapping per receiver (`ViewSnapper`, `ViewMath`): a detent once the view
+has stayed 150 ms within 6° of a standard view, an exit once it leaves the
+10° release cone, and at the end of the stream (no iPhone frame for
+150 ms) an `orient` onto the armed or nearest view within 6°. These pure
+parts are tested with `swift test` from `bridge/`. Depends on nothing; the app and the plugin depend
 on it.
 
 ### Gyroglide FreeCAD Plugin (`freecad/`)
@@ -66,10 +75,11 @@ camera: each GUI tick it integrates the latest frame's speeds against the
 free rotation by default, or as a turntable about the world's up axis
 (`TURNTABLE`), panning by
 the visible height, zooming perspective and orthographic cameras alike.
-A rising fit-all bit fits the active view on the next tick; a rising
-view bit turns the view to a standard view. While a stream runs it
-reports detents and exits back to the sender, and a stream that ends
-near a standard view snaps onto it (§"View feedback"). A
+A rising fit-all bit fits the active view on the next tick. It stays
+thin (ADR 0010): an `orient` from the Bridge turns the view onto the
+orientation it names, and it reports its camera's `pose` back
+(§"Receiver orientation"); standard views and snapping are the
+Bridge's. A
 stream silent for 150 ms counts as stopped. Writes a log next to itself
 (`gyroglide_freecad.log`, ignored by git). Depends on the Bridge and on
 FreeCAD's GUI/camera API.
@@ -98,8 +108,7 @@ viewport over the real elapsed time — free rotation about the target,
 pan by the visible height, zoom for perspective (distance) and parallel
 (frustum) cameras alike (`CameraMath`, on location, target, up and
 frustum). A rising fit-all bit runs `ZoomExtents` on the next tick;
-view bits, detents and snaps work as in the FreeCAD plugin (`Views`,
-`Snapper`). A
+`orient` and `pose` work as in the FreeCAD plugin (`Views`). A
 stream silent for 150 ms counts as stopped. While frames arrive, and for
 2 s after the last one, it holds a user-initiated, latency-critical
 `NSProcessInfo` activity (`NapGuard`), so App Nap does not throttle the
@@ -117,7 +126,8 @@ The Bridge sends every frame to each receiver's fixed port on
 `docs/adr/0008-rhino-is-driven-by-a-rhinocommon-plugin-on-its-own-port.md`).
 A receiver that is not running gets nothing and nothing reports it; with
 both running, both views move. Receivers answer on the same socket with
-view feedback, which the Bridge relays to the iPhone (§"View feedback").
+their `pose`, and the Bridge sends each its own `orient` from it
+(§"Receiver orientation").
 
 ### Bridge → FreeCAD plugin
 
@@ -168,7 +178,7 @@ in `rhino/src/Gyroglide.Core/Protocol.cs`.
 | `rx`, `ry`, `rz` | integer, −350…+350 | Model rotation speed about the screen's right, up and toward-viewer axes; 1 count = 2 °/s |
 | `x`, `y` | integer, −350…+350 | Model pan speed right and up; 1 count = 1 % of the visible height per second |
 | `z` | integer, −350…+350 | Zoom-in speed; 1 count = 0.01 e-folds per second |
-| `buttons` | integer | Bitmask of one-shot view commands, each run once when its bit rises from one frame to the next: bit 0 = fit all; bits 1–8 = the standard views front, back, left, right, top, bottom, isometric and "level the horizon"; other bits are reserved and ignored (`docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md`, `docs/adr/0009-receivers-report-view-feedback-back-through-the-bridge.md`) |
+| `buttons` | integer | Bitmask of one-shot view commands, each run once when its bit rises from one frame to the next: bit 0 = fit all; bits 1–8 = the standard views front, back, left, right, top, bottom, isometric and "level the horizon", which the Bridge turns into `orient` and clears before forwarding; other bits are reserved and ignored (`docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md`, `docs/adr/0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md`) |
 
 The receiver holds the latest frame's speeds and integrates them over its
 own elapsed time; a frame replaces the previous speeds. A sender that stops
@@ -182,16 +192,37 @@ FreeCAD plugin also accepts a JSON array or a comma-separated line of three
 or six numbers; the Rhino plugin accepts only the JSON object, and refuses
 a frame whose axis is not a number.
 
-A view command turns the camera about its focal point (FreeCAD) or target
-(Rhino) to the view over 0.25 s and keeps the distance and the zoom; the
-standard views are those of a Z-up world as FreeCAD and Rhino name them,
-isometric looking from front, right and top.
+The standard views are those of a Z-up world as FreeCAD and Rhino name
+them, isometric looking from front, right and top (`ViewMath`).
 
-#### View feedback (receiver → Bridge → App)
+#### Receiver orientation (Bridge ↔ receiver)
 
-The reverse direction
-(`docs/adr/0009-receivers-report-view-feedback-back-through-the-bridge.md`):
-one UTF-8 JSON object per datagram.
+Two messages in the same version-1 envelope, one UTF-8 JSON object per
+datagram (`docs/adr/0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md`):
+
+```json
+{"magic":"GYROGLIDE","version":1,"type":"orient","forward":[0,0,-1],"up":[0,1,0]}
+{"magic":"GYROGLIDE","version":1,"type":"pose","forward":[0,1,0],"up":[0,0,1]}
+```
+
+`forward` is the view direction (camera to model) and `up` the screen's up,
+both world vectors of unit length at right angles. The Bridge sends
+`orient` to one receiver's port; the receiver turns its camera about its
+focal point (FreeCAD) or target (Rhino) onto it over 0.25 s and keeps the
+distance and the zoom. A receiver sends `pose` to the address its frames
+come from whenever its camera's direction changed by more than 0.001°,
+at most every 33 ms, whatever moved it. Both sides refuse a message unless
+both vectors are three finite numbers, of unit length and at right angles
+within 1e-3; the Bridge also refuses one over 512 bytes. Implemented by
+`_parse_orient` and `_pose_datagram` in `freecad/gyroglide_freecad.py`,
+`Views` in `rhino/src/Gyroglide.Core/Views.cs`, and `ReceiverMessage` in
+`bridge/GyroGlide Bridge/ReceiverMessage.swift`.
+
+#### View feedback (Bridge → App)
+
+The reverse direction to the phone
+(`docs/adr/0009-receivers-report-view-feedback-back-through-the-bridge.md`,
+decided by the Bridge since ADR 0010): one UTF-8 JSON object per datagram.
 
 ```json
 {"magic":"GYROGLIDE","version":1,"type":"feedback","event":"detent","view":"top"}
@@ -201,16 +232,15 @@ one UTF-8 JSON object per datagram.
 | --- | --- | --- |
 | `magic`, `version` | | As in a frame |
 | `type` | string | Always `"feedback"` |
-| `event` | string | `"detent"`: the view entered the 6° cone of a standard view mid-stream; `"exit"`: it left that cone mid-stream; `"snapped"`: the stream ended (no frame for 150 ms; zero frames from a held, still phone do not end it) inside one and the view was turned onto it |
+| `event` | string | `"detent"`: the view stayed 150 ms within 6° of a standard view mid-stream; `"exit"`: it then left the 10° release cone; `"snapped"`: the stream ended (no frame for 150 ms; zero frames from a held, still phone do not end it) on such a view and the view was turned onto it |
 | `view` | string | `"front"`, `"back"`, `"left"`, `"right"`, `"top"`, `"bottom"` or `"isometric"` (any of the eight corners) |
 
-A receiver sends it to the address its frames come from. The Bridge
-accepts it only from `127.0.0.1` and a receiver port, re-encodes it and
-sends it from 55731 to the address of the last valid iPhone frame, only
-while frames arrive. The App ignores anything else on its flow and drops
-a report identical to the previous one within 100 ms. Implemented by
-`_feedback_datagram` in `freecad/gyroglide_freecad.py`, `Views` and
-`Snapper` in `rhino/src/Gyroglide.Core/Views.cs`, and `ViewFeedback` in
+The Bridge decides it per receiver and sends it from 55731 to the
+address of the last valid iPhone frame, only while frames arrive; with
+two receivers on the same view the phone gets each report twice. The App
+ignores anything else on its flow and drops a report identical to the
+previous one within 100 ms. Implemented by `ViewCoordinator` and
+`ViewFeedback` in
 `bridge/GyroGlide Bridge/ViewFeedback.swift` and
 `app/GyroGlide/ViewFeedback.swift`.
 Adding an optional field is additive; renaming, removing or reinterpreting
@@ -243,7 +273,7 @@ executes or stores input beyond the diagnostics panel. It reflects
 nothing but view feedback, re-encoded, to the address of the last valid
 frame while frames arrive. Worst case
 for a hostile sender on the same network: the CAD app's view moves, and
-the sender learns when the view passes a standard view. This is
+the sender learns when the view settles on a standard view. This is
 accepted for a proof of concept; a pairing step is the fix if the product
 ever leaves a trusted network.
 
@@ -254,16 +284,20 @@ input runs with full access to the open documents. It parses JSON or a
 comma-separated line and uses only the numeric values as camera motion; it must never evaluate, import or
 open anything named in a frame. Because it binds all interfaces by default,
 it is reachable from the local network, not only from the Bridge. It
-answers a frame's sender with view feedback, smaller than the frames that
-cause it, so it cannot amplify traffic.
+takes an `orient` only as two validated unit vectors. It answers a
+frame's sender with its camera's direction (`pose`), at most once per
+33 ms and only when the direction changed, smaller than the frames that
+cause it, so it cannot amplify traffic; a sender on the network learns
+which way the view looks, and can turn it, which it could already do
+with frames.
 
 ### Bridge output socket (loopback, ephemeral port)
 
-The socket the Bridge sends frames from also reads, for view feedback. It
-takes a datagram only from `127.0.0.1` and a receiver port, only as a
-well-formed feedback object of at most 512 bytes naming a known event and
-view, and passes on a re-encoded copy, never the bytes it read. Anything
-else is logged and dropped.
+The socket the Bridge sends frames from also reads, for the receivers'
+`pose`. It takes a datagram only from `127.0.0.1` and a receiver port,
+only as a well-formed `pose` of at most 512 bytes with validated vectors,
+and keeps only the numbers; nothing it reads is passed on. Anything else
+is logged and dropped.
 
 ### Rhino plugin listener (UDP 55733, loopback)
 
@@ -272,7 +306,7 @@ so only processes on the same Mac reach it. It parses one JSON object per
 datagram (at most four levels deep) and takes only numbers from it as
 camera motion and the buttons bitmask; it never evaluates, opens or runs
 anything named in a frame. Worst case for a hostile local process: the
-Rhino view moves.
+Rhino view moves. It answers only to loopback, with its `pose`.
 
 ## Auth
 
