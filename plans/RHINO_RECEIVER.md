@@ -3,7 +3,8 @@
 ## Status
 
 **2026-12-16: Phases 1 and 2 are built; Phase 3 is verified in Rhino 9.2
-for Mac, with Rhino 8, the full Bridge path and the iPhone still open.**
+for Mac, through the Bridge and with the iPhone; only Rhino 8 is still
+open.**
 The shape was decided with the user on 2026-12-16: a C# RhinoCommon plugin
 for Rhino 8 and Rhino 9, macOS only, Rhino on its own port with the Bridge
 sending every frame to both receivers.
@@ -42,8 +43,12 @@ As built:
   latency-critical activity (`NapGuard`); hidden it measured 62.5 ticks a
   second. FreeCAD was measured unaffected.
 
-Open for Phase 3: Rhino 8 (not installed here), the stream through the
-Bridge's synthetic modes and the iPhone.
+- **End to end (2026-12-16):** the Bridge built from `main` relayed
+  frames sent to its iPhone port to Rhino (51 frames, none refused, the
+  view moved), and the user steered Rhino 9.2 with the iPhone:
+  everything works (user's report).
+
+Open for Phase 3: Rhino 8 (not installed here).
 
 ## Problem
 
