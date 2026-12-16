@@ -14,6 +14,8 @@ final class UDPReceiver {
     var frameCount: UInt64 = 0
     var errorCount: UInt64 = 0
     private var lastFrameTime: Date?
+    /// Where the last valid iPhone frame came from; feedback goes back there.
+    private var lastSender: (addr: sockaddr_storage, len: socklen_t)?
 
     /// Whether frames have been received in the last 3 seconds.
     var isReceiving: Bool {
@@ -84,7 +86,28 @@ final class UDPReceiver {
         if socket >= 0 { Darwin.close(socket); socket = -1 }
         isRunning = false
         lastFrameTime = nil
+        lastSender = nil
         debugLog("iPhone receiver stopped")
+    }
+
+    /// Sends a receiver's feedback to the phone whose frames are arriving,
+    /// from the port it sends to, so its UDP flow accepts it
+    /// (docs/adr/0009-receivers-report-view-feedback-back-through-the-bridge.md).
+    /// Nothing is sent without a frame in the last 3 seconds.
+    @MainActor
+    func sendFeedback(_ feedback: ViewFeedback) {
+        guard socket >= 0, isReceiving, var target = lastSender else { return }
+        let payload = feedback.encoded()
+        let sent = payload.withUnsafeBytes { raw in
+            withUnsafePointer(to: &target.addr) { ptr in
+                ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    Darwin.sendto(socket, raw.baseAddress, payload.count, 0, $0, target.len)
+                }
+            }
+        }
+        if sent < 0 {
+            diagnostics.setError("Feedback to iPhone failed: \(String(cString: strerror(errno)))")
+        }
     }
 
     @MainActor
@@ -130,6 +153,7 @@ final class UDPReceiver {
 
         frameCount += 1
         lastFrameTime = Date()
+        lastSender = (addr, addrLen)
         diagnostics.inputSource = .iphone
         diagnostics.setAxes(x: frame.x, y: frame.y, z: frame.z,
                             rx: frame.rx, ry: frame.ry, rz: frame.rz)

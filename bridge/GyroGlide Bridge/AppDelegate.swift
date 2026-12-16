@@ -32,6 +32,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         statusItem.menu = menu
 
+        // Receivers' view feedback goes back to the phone.
+        broadcaster.onFeedback = { [weak self] feedback in
+            self?.iphoneReceiver.sendFeedback(feedback)
+        }
+
         // Auto-start the output and default to iPhone input
         if broadcaster.start() {
             diagnostics.outputActive = true
