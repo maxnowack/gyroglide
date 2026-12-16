@@ -3,7 +3,7 @@
 ## Status
 
 **2026-12-16: Phase 3a is built and awaits the user's test on the
-iPhone; Phase 3b is next.** Phase 2 is done (grab is the default mode, the
+iPhone; Phase 3b is designed (see its section) and awaits the go.** Phase 2 is done (grab is the default mode, the
 tilt values are still being tuned). Phase 1 is complete except for the
 Bridge-menu check below.
 
@@ -426,18 +426,66 @@ Definition of Done:
 
 ### Phase 3b — Snapping and standard views
 
-Work:
+Decided by the user on 2026-12-16: snapping is felt on the iPhone, through
+a feedback channel from the receiver back to the App; standard views are
+picked from a menu behind a button at the bottom of the control screen,
+not by an edge swipe (an edge swipe collides with the system gestures and
+the zoom swipe, and the page swipe was already rejected in Phase 2).
 
-- **Snapping.** When the view comes within a few degrees of a standard
-  view, a haptic detent marks it, and a short dwell snaps it exactly.
-- **Standard views.** An edge swipe jumps to a standard view, via further
-  `buttons` bits (ADR 0007).
-- **Tilt values.** The tilt values the user settles on are recorded in
-  this plan.
+Design:
+
+- **Only the receiver knows the view.** Frames flow one way and carry
+  speeds, and the CAD app's own mouse, fit all and view changes never
+  reach the App, so the App cannot track the camera. The receiver
+  detects a nearby standard view and reports it.
+- **Standard views.** The six face views (front, back, left, right, top,
+  bottom) and isometric, plus "level the horizon" (promised by ADR 0006).
+  Each is a further `buttons` bit (ADR 0007): bit 1 front, 2 back, 3 left,
+  4 right, 5 top, 6 bottom, 7 isometric, 8 level. A receiver turns the
+  camera about its focal point to the view and keeps the distance and
+  zoom, through one function per receiver that snapping uses too. Additive;
+  the protocol stays at version 1.
+- **Snapping.** While a stream runs, the receiver checks after each step
+  whether the view direction lies within 6° of a face view or the
+  isometric views. Entering that cone emits a `detent` event once; leaving
+  it re-arms it. When the stream stops while the view is inside a cone,
+  the receiver snaps the view exactly onto it, with its up vector on the
+  nearest world axis. This snaps on release rather than after a dwell
+  while held: a snap that fires under a still-held thumb takes the view
+  out of the hand. No setting to turn it off until it is wanted.
+- **Feedback channel.** A receiver sends a feedback datagram, one JSON
+  object (`{"magic":"GYROGLIDE","version":1,"type":"feedback",
+  "event":"detent"|"snapped","view":"top"}`), back to the address the
+  frame came from: the Bridge's sending socket. The Bridge reads that
+  socket and forwards each valid feedback datagram from its iPhone socket
+  (55731) to the address the last iPhone frame came from, so the App's
+  connected UDP flow receives it without a new port, entitlement or
+  local-network entry. The App plays a light detent for `detent` and a
+  firmer one for `snapped`. Additive; old Apps ignore it, old Bridges
+  drop it. With two receivers running both may report; the App drops a
+  second identical event within 100 ms. Recorded as ADR 0009.
+- **Trust.** The Bridge relays only well-formed feedback from loopback
+  receivers, and only to the address the current iPhone stream comes
+  from; the App only plays a haptic. Reviewed class by class in the
+  summary.
+
+Work, in its own commits per unit: the receivers (FreeCAD and Rhino:
+standard views, snapping, feedback, with tests), the Bridge relay, the App
+(menu button, haptics on feedback, tests for the event parser), then the
+documents (ARCHITECTURE contracts and trust boundaries, SPEC, DESIGN,
+ADR 0009, `app/e2e/control.md`).
 
 Definition of Done:
 
-- The user has tried snapping and standard views on the device.
+- Each standard view and "level" runs exactly once per menu pick in
+  FreeCAD and in Rhino, verified through the Bridge; receiver tests cover
+  every view's direction and up vector and the level command.
+- Snapping: tests cover the cone, the single event per entry and the exact
+  snap on stop; the Bridge relays feedback to the App's address, verified
+  with a test sender standing in for the phone.
+- The user has felt the detent and the snap and tried the menu on the
+  device, and has named the tilt values to record (or kept the current
+  ones).
 - The plan is moved to `plans/done/`, with every reference rewritten.
 
 ## Risks
