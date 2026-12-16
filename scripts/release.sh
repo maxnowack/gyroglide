@@ -1,9 +1,10 @@
 #!/bin/bash
-# Builds the Mac-side release assets into OUT (docs/RELEASE.md §"Release procedure"):
-#   Gyroglide-Bridge.zip   the Bridge, Developer ID signed; notarized and stapled
-#                          when ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID are set
-#   Gyroglide-FreeCAD.zip  the macro and the module
-#   Gyroglide-Rhino.zip    Gyroglide.rhp
+# Builds the Mac-side release asset into OUT (docs/RELEASE.md §"Release procedure"):
+#   Gyroglide.dmg   Gyroglide Bridge, which carries the FreeCAD addon and the
+#                   Rhino package in Contents/Resources/Plugins and installs
+#                   them (docs/adr/0012). Developer ID signed; notarized and
+#                   stapled when ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID are set.
+# Needs Xcode, the .NET SDK and Rhino 8 or 9 (for its `yak build`).
 # Usage: scripts/release.sh OUT   (OUT must be outside the repository)
 set -euo pipefail
 
@@ -14,10 +15,38 @@ OUT="$(cd "$OUT" && pwd)"
 case "$OUT/" in "$ROOT"/*) echo "OUT must be outside the repository" >&2; exit 1 ;; esac
 
 TEAM=95ZC649QPM
-GUIDE="https://github.com/maxnowack/gyroglide/blob/main/docs/INSTALL.md"
 WORK="$OUT/work"
-rm -rf "$WORK" "$OUT"/Gyroglide-*.zip
+rm -rf "$WORK" "$OUT/Gyroglide.dmg"
 mkdir -p "$WORK"
+
+echo "== Version"
+BRIDGE_VERSION=$(sed -n 's/.*MARKETING_VERSION = \([0-9.]*\);/\1/p' \
+    "$ROOT/bridge/GyroGlide Bridge.xcodeproj/project.pbxproj" | sort -u)
+RHINO_VERSION=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' \
+    "$ROOT/rhino/src/Gyroglide.RhinoPlugin/Gyroglide.RhinoPlugin.csproj")
+FREECAD_VERSION=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$ROOT/freecad/gyroglide_freecad.py")
+if [[ "$BRIDGE_VERSION" != "$RHINO_VERSION" || "$BRIDGE_VERSION" != "$FREECAD_VERSION" ]]; then
+    echo "versions differ: Bridge $BRIDGE_VERSION, Rhino $RHINO_VERSION, FreeCAD $FREECAD_VERSION" >&2
+    exit 1
+fi
+VERSION="$BRIDGE_VERSION"
+echo "$VERSION"
+
+echo "== Plugins"
+PLUGINS="$WORK/Plugins"
+mkdir -p "$PLUGINS/FreeCAD/Gyroglide" "$PLUGINS/Rhino" "$WORK/yak"
+cp "$ROOT/freecad/InitGui.py" "$ROOT/freecad/gyroglide_freecad.py" "$ROOT/freecad/Gyroglide.FCMacro" \
+    "$PLUGINS/FreeCAD/Gyroglide/"
+dotnet build "$ROOT/rhino/Gyroglide.Rhino.slnx" -c Release -nologo -v quiet
+cp "$ROOT/rhino/src/Gyroglide.RhinoPlugin/bin/Release/net7.0/Gyroglide.rhp" "$WORK/yak/"
+sed "s/^version: VERSION$/version: $VERSION/" "$ROOT/rhino/manifest.yml" > "$WORK/yak/manifest.yml"
+YAK="${YAK:-}"
+for app in "/Applications/Rhino 9.app" "/Applications/Rhino 8.app"; do
+    [[ -z "$YAK" && -x "$app/Contents/Resources/bin/yak" ]] && YAK="$app/Contents/Resources/bin/yak"
+done
+[[ -n "$YAK" ]] || { echo "Rhino's yak not found; set YAK" >&2; exit 1; }
+(cd "$WORK/yak" && "$YAK" build --platform mac >/dev/null)
+mv "$WORK"/yak/gyroglide-"$VERSION"-*.yak "$PLUGINS/Rhino/"
 
 echo "== Bridge"
 cat > "$WORK/ExportOptions.plist" <<EOF
@@ -33,52 +62,30 @@ cat > "$WORK/ExportOptions.plist" <<EOF
 EOF
 xcodebuild -quiet -project "$ROOT/bridge/GyroGlide Bridge.xcodeproj" -scheme "GyroGlide Bridge" \
     -configuration Release -archivePath "$WORK/Bridge.xcarchive" archive
+# The plugins go into the archived app before the export, which signs the
+# whole bundle again with the Developer ID, so they are sealed with it.
+cp -R "$PLUGINS" "$WORK/Bridge.xcarchive/Products/Applications/GyroGlide Bridge.app/Contents/Resources/"
 xcodebuild -quiet -exportArchive -archivePath "$WORK/Bridge.xcarchive" \
     -exportOptionsPlist "$WORK/ExportOptions.plist" -exportPath "$WORK/Bridge" -allowProvisioningUpdates
 APP="$WORK/Bridge/GyroGlide Bridge.app"
 codesign --verify --deep --strict "$APP"
+test -f "$APP/Contents/Resources/Plugins/FreeCAD/Gyroglide/InitGui.py"
+ls "$APP"/Contents/Resources/Plugins/Rhino/gyroglide-"$VERSION"-*.yak >/dev/null
+
+echo "== Disk image"
+mkdir -p "$WORK/dmg"
+cp -R "$APP" "$WORK/dmg/Gyroglide Bridge.app"
+ln -s /Applications "$WORK/dmg/Applications"
+hdiutil create -quiet -volname "Gyroglide" -srcfolder "$WORK/dmg" -fs HFS+ -format UDZO "$OUT/Gyroglide.dmg"
+codesign --sign "Developer ID Application" --timestamp "$OUT/Gyroglide.dmg"
 if [[ -n "${ASC_KEY_PATH:-}" && -n "${ASC_KEY_ID:-}" && -n "${ASC_ISSUER_ID:-}" ]]; then
-    ditto -c -k --keepParent "$APP" "$WORK/notarize.zip"
-    xcrun notarytool submit "$WORK/notarize.zip" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" \
+    xcrun notarytool submit "$OUT/Gyroglide.dmg" --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" \
         --issuer "$ASC_ISSUER_ID" --wait
-    xcrun stapler staple "$APP"
-    spctl --assess --type execute --verbose "$APP"
+    xcrun stapler staple "$OUT/Gyroglide.dmg"
+    spctl --assess --type open --context context:primary-signature --verbose "$OUT/Gyroglide.dmg"
 else
-    echo "warning: ASC_KEY_* not set; the Bridge is signed but not notarized" >&2
+    echo "warning: ASC_KEY_* not set; the disk image is signed but not notarized" >&2
 fi
-ditto -c -k --keepParent "$APP" "$OUT/Gyroglide-Bridge.zip"
-
-echo "== FreeCAD plugin"
-mkdir -p "$WORK/Gyroglide-FreeCAD"
-cp "$ROOT/freecad/Gyroglide.FCMacro" "$ROOT/freecad/gyroglide_freecad.py" "$WORK/Gyroglide-FreeCAD/"
-cat > "$WORK/Gyroglide-FreeCAD/README.txt" <<EOF
-Gyroglide plugin for FreeCAD
-
-1. In FreeCAD, open Macro > Macros... and note the folder shown under
-   "User macros location".
-2. Copy Gyroglide.FCMacro and gyroglide_freecad.py into that folder.
-3. Open a model, then run Gyroglide.FCMacro from Macro > Macros....
-   Run it again to stop.
-
-Full guide: $GUIDE#freecad
-EOF
-(cd "$WORK" && ditto -c -k --keepParent Gyroglide-FreeCAD "$OUT/Gyroglide-FreeCAD.zip")
-
-echo "== Rhino plugin"
-dotnet build "$ROOT/rhino/Gyroglide.Rhino.slnx" -c Release -nologo -v quiet
-mkdir -p "$WORK/Gyroglide-Rhino"
-cp "$ROOT/rhino/src/Gyroglide.RhinoPlugin/bin/Release/net7.0/Gyroglide.rhp" "$WORK/Gyroglide-Rhino/"
-cat > "$WORK/Gyroglide-Rhino/README.txt" <<EOF
-Gyroglide plugin for Rhino 8 (SR19 or later) and Rhino 9 for Mac
-
-1. Open Rhino.
-2. Drag Gyroglide.rhp onto Rhino's window. From then on it loads with
-   Rhino and listens at once.
-3. The Gyroglide command shows its status and starts or stops it.
-
-Full guide: $GUIDE#rhino
-EOF
-(cd "$WORK" && ditto -c -k --keepParent Gyroglide-Rhino "$OUT/Gyroglide-Rhino.zip")
 
 echo "== Done"
-ls -l "$OUT"/Gyroglide-*.zip
+ls -l "$OUT/Gyroglide.dmg"
