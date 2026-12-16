@@ -7,8 +7,8 @@ the user's yes.** Done: the plain menu, the setup window (looked at
 rendered on all four pages, `bridge/e2e/setup.md`), the accent taken from
 the icon, Sparkle with a daily check and **Check for Updates…**, the
 release script writing a signed `appcast.xml` (signature verified with
-`sign_update --verify`), ADR 0013. Open: the backup of the update key in
-1Password (the CLI could not reach the 1Password app); the menu and the
+`sign_update --verify`), ADR 0013. The update key is backed up in 1Password
+("Gyroglide Sparkle update key", vault Employee). Open: the menu and the
 "none found" branch are not yet seen; a real update can first be watched
 from 1.2.0 to the next release. The user asked for it on 2026-12-16 after
 seeing the 1.1.0 menu ("sieht zu technisch aus … Beim ersten Start muss
