@@ -8,3 +8,4 @@ out/ios-6.5/en-US/02-snap.png
 out/ios-6.5/en-US/03-pan-zoom.png
 out/ios-6.5/en-US/04-setup.png
 out/ios-6.5/en-US/05-private.png
+../readme/screenshots.png

@@ -1,6 +1,7 @@
 # Marketing
 
-The App Store listing of the Gyroglide App: its texts and its screenshots.
+The App Store listing of the Gyroglide App, its texts and screenshots,
+and the images of the repository's README.
 How a release is made, and when these are uploaded, is in
 `docs/RELEASE.md`.
 
@@ -17,6 +18,9 @@ store-screenshots/
   render_cad.py                 makes source/cad inside FreeCAD
   generate.py                   renders out/ with headless Chromium
   out/ios-6.9/, out/ios-6.5/    the deliverables, 1290 × 2796 and 1242 × 2688
+readme/
+  icon.png                      the App icon, exported from app/GyroGlide/AppIcon.icon
+  screenshots.png               the README's hero: the five screenshots in a row
 ```
 
 Rules for the copy: every claim is true of the App and visible in the
@@ -37,4 +41,8 @@ description where Gyroglide works with them, never in the keywords; no
    (the control page with the views menu open). Hide the status bar's
    clutter first with
    `xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3`.
-3. `python3 -I marketing/store-screenshots/generate.py`.
+3. `python3 -I marketing/store-screenshots/generate.py`. It also renders
+   `readme/screenshots.png`.
+
+The README icon comes from Icon Composer's `ictool`:
+`"/Applications/Xcode.app/Contents/Applications/Icon Composer.app/Contents/Executables/ictool" app/GyroGlide/AppIcon.icon --export-image --output-file marketing/readme/icon.png --platform macOS --rendition Default --width 256 --height 256 --scale 2`.

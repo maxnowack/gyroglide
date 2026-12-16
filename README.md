@@ -1,42 +1,99 @@
-# Gyroglide
+<p align="center">
+  <img src="marketing/readme/icon.png" width="128" height="128" alt="Gyroglide app icon">
+</p>
 
-**Your iPhone as a 3D mouse for CAD.** Hold the screen and turn the phone,
-and the model in FreeCAD or Rhino turns with it. Drag to pan, swipe to
-zoom, double-tap to fit, and snap to the standard views with a click you
-can feel. One hand, no extra hardware.
+<h1 align="center">Gyroglide</h1>
 
-- **Works with** FreeCAD and Rhino 8 and 9 on macOS.
-- **Six degrees of freedom:** rotate on all three axes, pan both ways,
-  zoom.
-- **Feels right:** the model follows the phone in screen space, with no
-  gimbal lock and nothing that springs back; it snaps onto front, top,
-  isometric and the other standard views, and the phone ticks when you
-  reach one.
-- **Private by design:** everything stays on your Wi-Fi; no account, no
-  cloud, no tracking (`docs/PRIVACY.md`).
+<p align="center">
+  <b>Your iPhone is now a 3D mouse for CAD.</b><br>
+  Turn your phone, and your model in FreeCAD or Rhino turns with it.
+</p>
+
+<p align="center">
+  <a href="https://testflight.apple.com/join/bvwsE1Rq"><img src="https://img.shields.io/badge/iPhone-Join_the_beta-5c9eff?style=for-the-badge&logo=apple&logoColor=white" alt="Join the iPhone beta on TestFlight"></a>
+  <a href="https://github.com/maxnowack/gyroglide/releases/latest"><img src="https://img.shields.io/badge/Mac-Download-1c2130?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Mac"></a>
+</p>
+
+<p align="center">
+  <img src="marketing/readme/screenshots.png" alt="Gyroglide on the iPhone next to a model in FreeCAD: turn, snap to standard views, pan and zoom, automatic setup, private by design">
+</p>
+
+---
+
+A 3D mouse makes CAD feel physical, but it is one more gadget on your desk.
+You already carry a better one. Gyroglide uses the motion sensors in your
+iPhone so you can **grab your model and turn it in your hand**, without a
+cable, a dongle or a driver.
+
+## Why you'll like it
+
+|  |  |
+| --- | --- |
+| 🔄 **Turn it like you're holding it** | Rest your thumb on the screen and turn the phone. The model follows on all three axes, upside down included, with nothing that springs back. |
+| 🎯 **Snap to the views you need** | Near front, top, side or isometric, your phone gives a little tick. Let go and the view lands exactly. Or jump straight there from the cube menu. |
+| 👍 **One hand, every move** | Drag to pan, swipe to zoom, double-tap to fit the whole model. Your other hand stays on the mouse. |
+| ⚡️ **Set up in minutes** | A tiny menu bar app on your Mac and a plugin for your CAD app. The iPhone app finds your Mac by itself. |
+| 🔒 **Private by design** | Everything stays on your Wi-Fi. No account, no cloud, no tracking. [Privacy policy](docs/PRIVACY.md) |
+| 💸 **Free and open source** | MIT-licensed. Nothing to buy, nothing to subscribe to. |
+
+## Get started
+
+1. **On your iPhone:** [join the beta on TestFlight](https://testflight.apple.com/join/bvwsE1Rq) and install Gyroglide.
+2. **On your Mac:** [download Gyroglide Bridge](https://github.com/maxnowack/gyroglide/releases/latest/download/Gyroglide-Bridge.zip), unzip it and drag it to Applications.
+3. **In your CAD app:** add the plugin for
+   [FreeCAD](https://github.com/maxnowack/gyroglide/releases/latest/download/Gyroglide-FreeCAD.zip) or
+   [Rhino](https://github.com/maxnowack/gyroglide/releases/latest/download/Gyroglide-Rhino.zip).
+
+Then open the app on your iPhone. Its setup guide walks you through the
+rest. Stuck? The [install guide](docs/INSTALL.md) has every step and a
+troubleshooting table.
+
+**Works with** FreeCAD and Rhino 8 & 9 on a Mac with macOS 26.5 or later,
+and any iPhone with iOS 18.6 or later on the same Wi-Fi.
+
+## Questions
+
+<details>
+<summary><b>Do I need a 3D mouse or any other hardware?</b></summary>
+
+No. Your iPhone and your Mac are all it takes.
+</details>
+
+<details>
+<summary><b>Does it work on Windows, or with other CAD apps?</b></summary>
+
+Not yet: Gyroglide runs on macOS with FreeCAD and Rhino today. Other CAD
+apps need their own small plugin. Tell us which one you'd like in an
+[issue](https://github.com/maxnowack/gyroglide/issues).
+</details>
+
+<details>
+<summary><b>Does my motion data leave my network?</b></summary>
+
+Never. The phone talks only to the Bridge on your Mac, over your Wi-Fi,
+and nothing is recorded. Use it on a network you trust: anyone on the same
+network could send motion to the Bridge.
+</details>
+
+<details>
+<summary><b>What does it cost?</b></summary>
+
+Nothing. Gyroglide is open source under the MIT License.
+</details>
+
+## For developers
+
+Gyroglide has four parts: the iPhone app (Swift/SwiftUI), the Bridge, a
+macOS menu bar app that relays the motion (Swift/AppKit), and one plugin
+per CAD app (Python for FreeCAD, C# for Rhino).
 
 ```text
 iPhone App ──Wi-Fi──▶ Gyroglide Bridge (Mac menu bar) ─┬─▶ FreeCAD plugin
                                                        └─▶ Rhino plugin
 ```
 
-## Install
-
-1. **iPhone:** join the beta at [testflight.apple.com/join/bvwsE1Rq](https://testflight.apple.com/join/bvwsE1Rq) and install
-   **Gyroglide** through TestFlight.
-2. **Mac:** download `Gyroglide-Bridge.zip` from the
-   [latest release](https://github.com/maxnowack/gyroglide/releases/latest),
-   unzip it, move the Bridge to Applications and open it.
-3. **CAD app:** from the same release, `Gyroglide-FreeCAD.zip` (copy two
-   files into FreeCAD's macro folder and run the macro) or
-   `Gyroglide-Rhino.zip` (drag `Gyroglide.rhp` onto Rhino).
-4. Open the App: its setup guide finds your Mac.
-
-Step by step, with troubleshooting: [`docs/INSTALL.md`](docs/INSTALL.md).
-Requirements: macOS 26.5 or later, iOS 18.6 or later, FreeCAD, or Rhino 8
-(SR19 or later) or Rhino 9 for Mac.
-
-## Build from source
+<details>
+<summary><b>Build from source</b></summary>
 
 You need Xcode, and the .NET SDK for the Rhino plugin.
 
@@ -51,8 +108,10 @@ You need Xcode, and the .NET SDK for the Rhino plugin.
 Diagnostics: the Bridge menu's *Debug Panel*, `status()`, `debug()` and
 `tail_log()` in FreeCAD's Python console, and the `Gyroglide` command in
 Rhino.
+</details>
 
-## Repository layout
+<details>
+<summary><b>Repository layout and documentation</b></summary>
 
 | Path | What it is |
 | --- | --- |
@@ -61,11 +120,9 @@ Rhino.
 | `freecad/` | FreeCAD plugin: `gyroglide_freecad.py` and the macro `Gyroglide.FCMacro` |
 | `rhino/` | Rhino plugin: C# RhinoCommon, `Gyroglide.rhp` for Rhino 8 and 9 for Mac |
 | `scripts/` | `release.sh`, which builds the release assets |
-| `marketing/` | The App Store listing: texts and screenshots (`marketing/README.md`) |
+| `marketing/` | The App Store listing and this page's images (`marketing/README.md`) |
 | `docs/` | The living documents (below) and the decision records in `docs/adr/` |
 | `plans/` | Open plans and, in `plans/done/`, implemented ones |
-
-## Where to find what
 
 | Question | Document |
 | --- | --- |
@@ -79,20 +136,17 @@ Rhino.
 | How do people and agents work on it? | `AGENTS.md`, and the `AGENTS.md` of each unit |
 | What is planned? | `plans/README.md` |
 
-## Known limitations
+Known limitations: macOS only, FreeCAD and Rhino only (with both running,
+both views move); no authentication on the local network
+(`docs/ARCHITECTURE.md` §"Trust boundaries"); networks that isolate
+devices from each other, such as guest Wi-Fi, block it.
+</details>
 
-- macOS only, and only FreeCAD and Rhino; another CAD app needs its own
-  plugin. With both running, both views move.
-- No authentication: anyone on the local network can send motion to the
-  Bridge (`docs/ARCHITECTURE.md` §"Trust boundaries"). Use it on a network
-  you trust.
-- Networks that isolate devices from each other (guest Wi-Fi) block it.
+## License
 
-## Legal
+Gyroglide is released under the [MIT License](LICENSE).
 
-Gyroglide is released under the MIT License (`LICENSE`).
-
-FreeCAD, Rhino, macOS and iPhone are trademarks of their respective
+<sub>FreeCAD, Rhino, macOS and iPhone are trademarks of their respective
 owners. 3Dconnexion, SpaceMouse, SpaceNavigator, 3DxWare and CadMouse are
-trademarks of 3Dconnexion SE; this project does not use, emulate or
-integrate with 3Dconnexion hardware or software.
+trademarks of 3Dconnexion SE; Gyroglide does not use, emulate or integrate
+with 3Dconnexion hardware or software.</sub>

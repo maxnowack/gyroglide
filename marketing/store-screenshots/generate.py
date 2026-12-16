@@ -76,9 +76,28 @@ def render(markup, out, w, h):
             f.write(markup)
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars",
                         "--force-device-scale-factor=1", f"--window-size={w},{h}",
+                        "--default-background-color=00000000",
                         f"--user-data-dir={os.path.join(tmp, 'profile')}",
                         f"--screenshot={out}", "file://" + src],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def readme_hero(locale, shots):
+    """The README's hero: the store screenshots in a row, on transparent."""
+    w, gap = 2600, 40
+    card = (w - gap * (len(shots) - 1)) / len(shots)
+    h = round(card * 2796 / 1290)
+    imgs = "".join(
+        f'<img src="{data_uri(os.path.join(HERE, "out", "ios-6.9", locale, s["file"] + ".png"))}">'
+        for s in shots)
+    markup = f"""<!doctype html><html><head><style>
+html,body{{margin:0;width:{w}px;height:{h}px;background:transparent}}
+.row{{display:flex;gap:{gap}px}}
+img{{width:{card}px;border-radius:{card * 0.07}px;display:block}}
+</style></head><body><div class="row">{imgs}</div></body></html>"""
+    out = os.path.join(HERE, "..", "readme", "screenshots.png")
+    render(markup, out, w, h)
+    return os.path.relpath(out, HERE)
 
 
 def main():
@@ -95,6 +114,7 @@ def main():
                 out = os.path.join(folder, shot["file"] + ".png")
                 render(page(shot, w, h), out, w, h)
                 made.append(os.path.relpath(out, HERE))
+        made.append(readme_hero(locale, shots))
     with open(os.path.join(HERE, "out", "MANIFEST.txt"), "w") as f:
         f.write("\n".join(made) + "\n")
     print("\n".join(made))
