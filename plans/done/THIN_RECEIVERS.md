@@ -2,10 +2,12 @@
 
 ## Status
 
-**2026-12-16: All three phases are built and verified through the Bridge
-by a probe standing in for the iPhone; what remains is the user's test on
-the iPhone, after the user confirms installing the App (the user asked to
-finish everything but the install).** Phase 3 wired the Bridge:
+**2026-12-16: Implemented and verified; done.** The user installed the
+App after confirming and tested on the iPhone against FreeCAD and Rhino:
+"Funktioniert". The dwell (150 ms), the cone (6°) and the release cone
+(10°) stay as planned; no item was descoped. All three phases are built
+and were first verified through the Bridge by a probe standing in for the
+iPhone. Phase 3 wired the Bridge:
 `ViewCoordinator` (pure, 7 tests; the package now 24) and `ViewDirector`
 turn the view bits into `orient` per receiver and clear them from the
 forwarded frame, keep each receiver's `pose` from the output socket, run a

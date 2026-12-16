@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| [THIN_RECEIVERS](THIN_RECEIVERS.md) | The CAD plugins only move and report the camera; the Bridge decides standard views and snapping (dwell, release cone) | Built and probe-verified; the user's iPhone test is open |
+| — | No open plan | |
 
 ## Implemented (`plans/done/`)
 
@@ -19,6 +19,7 @@ change; the authoritative status description always lives in the plan's own
 | [PROOF_OF_CONCEPT](done/PROOF_OF_CONCEPT.md) | iPhone → Bridge → FreeCAD proof of concept, software-only | 2026-06 |
 | [IPHONE_CONTROL_UX](done/IPHONE_CONTROL_UX.md) | iPhone steering as a 3D mouse: velocity protocol v1, grip zones, one-handed grab and turn, standard views and snapping with haptic feedback | 2026-12 |
 | [RHINO_RECEIVER](done/RHINO_RECEIVER.md) | Rhino 8 and 9 for Mac as a second receiver: a RhinoCommon plugin on UDP 55733, the Bridge sending to both | 2026-12 |
+| [THIN_RECEIVERS](done/THIN_RECEIVERS.md) | The CAD plugins only move and report the camera; the Bridge decides standard views and snapping (dwell, release cone) | 2026-12 |
 
 ## Known open work without a plan yet
 
