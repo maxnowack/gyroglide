@@ -26,11 +26,13 @@
 		003B2D76A6E9261089EF21F5 /* BridgePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2DE250983563AD60198E /* BridgePicker.swift */; };
 		003B2D33B3F7C22B96D25FD3 /* BridgeConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D858B9BE45F87DC210C /* BridgeConnection.swift */; };
 		003B2D366B13B25D8E0981A4 /* SetupGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D8CBCEEC2E8252BAF32 /* SetupGuideView.swift */; };
+		003B2DA1C0FFEE00A1C0B002 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 003B2DA1C0FFEE00A1C0B001 /* AppIcon.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		003B2C592FD822E8000F11D8 /* GyroGlide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GyroGlide.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		003B2D1079D7E821384FD5A8 /* MotionFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionFrame.swift; sourceTree = "<group>"; };
+		003B2DA1C0FFEE00A1C0B001 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		003B2D2A5DF73C51B94A5D91 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		003B2D35BACB05C337407EAE /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		003B2D5A8B06DA397A42DBAA /* ServiceBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceBrowser.swift; sourceTree = "<group>"; };
@@ -91,6 +93,7 @@
 				003B2DBF7DEC08E61E479FB2 /* UDPClient.swift */,
 				003B2D5A8B06DA397A42DBAA /* ServiceBrowser.swift */,
 				003B2D99F5426C075041DAA5 /* TouchControlView.swift */,
+				003B2DA1C0FFEE00A1C0B001 /* AppIcon.icon */,
 				003B2D2A5DF73C51B94A5D91 /* Info.plist */,
 			);
 			path = GyroGlide;
@@ -156,6 +159,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				003B2DA1C0FFEE00A1C0B002 /* AppIcon.icon in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -314,7 +318,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 95ZC649QPM;
@@ -348,7 +351,6 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = 95ZC649QPM;

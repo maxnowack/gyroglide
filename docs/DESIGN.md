@@ -85,6 +85,28 @@ All in `app/GyroGlide/Components.swift` unless named otherwise.
 | `Backdrop` | The dark gradient behind every full-screen page | — | Hidden |
 | `BridgeRows` (`BridgePicker.swift`) | The Macs found, the chosen one with a check, "Enter address manually" | searching, found, chosen and reachable, local-network permission missing | Rows are buttons; the check reads "Connected" |
 
+## App icon
+
+One icon for both units: a thick glass plate — the iPhone reduced to its
+shape — tilted in space, carrying a G whose open end runs into an
+arrowhead. The tilt says "move the device", the G-arrow says "rotate", and
+the G is the brand.
+
+- **Source:** `app/GyroGlide/AppIcon.icon` (Icon Composer). The Bridge
+  carries an identical copy in `bridge/GyroGlide Bridge/AppIcon.icon`;
+  change both together, the units do not share files.
+- **Background:** linear gradient from #5C9EFF (`accent`) to #1740AD.
+- **Layers, top first:** `G` (#123A8F; white in the dark appearance) in its
+  own group; `PlateFace` (white) over `PlateEdge` (#C9D8F5) in a second
+  group with specular highlight and 25 % translucency. Each layer is one
+  flat shape; glass, shadow and the dark, clear and tinted appearances are
+  rendered by the system.
+- **Older systems:** below iOS 26 the build derives flat PNG icons from the
+  same document; there is no separate asset set.
+- **Checking it:** `ictool AppIcon.icon --export-image` (inside Icon
+  Composer.app) renders each appearance — Default, Dark, ClearLight,
+  ClearDark, TintedLight, TintedDark — without a build.
+
 ## Screens
 
 - **App · Setup guide** (`app/GyroGlide/SetupGuideView.swift`) — full
