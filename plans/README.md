@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| — | No open plan | |
+| [RELEASE_1_0](RELEASE_1_0.md) | Release 1.0.0: the Bridge and both plugins as GitHub release assets, the App through TestFlight, install guides | In progress |
 
 ## Implemented (`plans/done/`)
 
