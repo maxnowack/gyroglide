@@ -11,13 +11,13 @@ change; the authoritative status description always lives in the plan's own
 | Plan | Topic | State |
 | --- | --- | --- |
 | [IPHONE_CONTROL_UX](IPHONE_CONTROL_UX.md) | iPhone steering as a 3D mouse: velocity protocol v1, grip zones, grab vs. tilt-rate modes, haptics | Phase 3a built, awaiting the device test; Phase 3b next |
-| [RHINO_RECEIVER](RHINO_RECEIVER.md) | Rhino 8 and 9 for Mac as a second receiver: a RhinoCommon plugin on UDP 55733, the Bridge sending to both | Verified end to end in Rhino 9 with the iPhone; Rhino 8 open |
 
 ## Implemented (`plans/done/`)
 
 | Plan | Topic | Done |
 | --- | --- | --- |
 | [PROOF_OF_CONCEPT](done/PROOF_OF_CONCEPT.md) | iPhone → Bridge → FreeCAD proof of concept, software-only | 2026-06 |
+| [RHINO_RECEIVER](done/RHINO_RECEIVER.md) | Rhino 8 and 9 for Mac as a second receiver: a RhinoCommon plugin on UDP 55733, the Bridge sending to both | 2026-12 |
 
 ## Known open work without a plan yet
 

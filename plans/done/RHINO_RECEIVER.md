@@ -2,9 +2,11 @@
 
 ## Status
 
-**2026-12-16: Phases 1 and 2 are built; Phase 3 is verified in Rhino 9.2
-for Mac, through the Bridge and with the iPhone; only Rhino 8 is still
-open.**
+**2026-12-16: Done.** All three phases are built and verified in Rhino
+9.2 for Mac, through the Bridge and with the iPhone. The separate check in
+Rhino 8 is descoped (user, 2026-12-16: "Rhino 8 checken wir nicht
+gesondert"); the plugin is built against the Rhino 8.19 SDK, so Rhino 8
+SR19 or later is supported but not tested.
 The shape was decided with the user on 2026-12-16: a C# RhinoCommon plugin
 for Rhino 8 and Rhino 9, macOS only, Rhino on its own port with the Bridge
 sending every frame to both receivers.
@@ -48,7 +50,6 @@ As built:
   view moved), and the user steered Rhino 9.2 with the iPhone:
   everything works (user's report).
 
-Open for Phase 3: Rhino 8 (not installed here).
 
 ## Problem
 
