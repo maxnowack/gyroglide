@@ -1,35 +1,32 @@
 import SwiftUI
 import UIKit
 
-/// Page 2: the control surface, built as grip zones that can be hit blind
-/// (plans/IPHONE_CONTROL_UX.md, Phase 2).
+/// The control page: the whole screen is a control surface of grip zones
+/// that can be hit blind (plans/IPHONE_CONTROL_UX.md, Phase 2). The zone
+/// is the one the thumb lands in and holds for the whole grab.
 ///
-/// - Rotate zone (lower part): while the thumb rests here, phone motion turns
-///   the model, in the selected mode (grab and turn, or tilt for speed).
-/// - Pan zone (upper part): the same motion slides the model.
-/// - Pinch anywhere zooms; double tap fits all.
-///
-/// The touch surface is a UIKit view whose recognizers all run alongside
-/// the TabView's page swipe; see `TouchView`.
+/// - Rotate zone (lower part): phone motion turns the model, in the selected
+///   mode (grab and turn, or tilt for speed); a vertical drag zooms.
+/// - Pan zone (upper part): a finger drag slides the model, like a trackpad.
+/// - A double tap fits all. The gear opens the settings sheet.
 struct TouchControlView: View {
     @ObservedObject var motionManager: MotionManager
     @ObservedObject var udp: UDPClient
     let steering: Steering
 
     @Binding var isStreaming: Bool
-    @Binding var selectedTab: Int
+    @Binding var showsSettings: Bool
 
-    @AppStorage("steering.mode") private var modeRaw = SteeringMode.grab.rawValue
-    @AppStorage("steering.grab.gain") private var grabGain = 2.0
-    @AppStorage("steering.grab.panGain") private var grabPanGain = 2.5
-    @AppStorage("steering.tilt.maxSpeed") private var tiltMaxSpeed = 120.0
-    @AppStorage("steering.tilt.deadzone") private var tiltDeadzone = 5.0
-    @AppStorage("steering.tilt.curve") private var tiltCurve = 2.0
-    @AppStorage("steering.pinchGain") private var pinchGain = 1.0
+    @AppStorage(TuningKey.mode) private var modeRaw = SteeringMode.grab.rawValue
+    @AppStorage(TuningKey.grabGain) private var grabGain = TuningDefault.grabGain
+    @AppStorage(TuningKey.tiltMaxSpeed) private var tiltMaxSpeed = TuningDefault.tiltMaxSpeed
+    @AppStorage(TuningKey.tiltDeadzone) private var tiltDeadzone = TuningDefault.tiltDeadzone
+    @AppStorage(TuningKey.tiltCurve) private var tiltCurve = TuningDefault.tiltCurve
+    @AppStorage(TuningKey.panSpeed) private var panSpeed = TuningDefault.panSpeed
+    @AppStorage(TuningKey.zoomSpeed) private var zoomSpeed = TuningDefault.zoomSpeed
 
     @State private var input = ControlInput()
     @State private var zone: ControlZone = .rotate
-    @State private var showsTuning = false
     @State private var axes = WireAxes.zero
     @State private var streamingTimer: DispatchSourceTimer?
 
@@ -43,6 +40,8 @@ struct TouchControlView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
+                Color.black.ignoresSafeArea()
+
                 TouchSurfaceView(
                     panZoneFraction: Self.panZoneFraction,
                     onTouchDown: { zone in
@@ -50,15 +49,8 @@ struct TouchControlView: View {
                         input.update { $0 = TouchSnapshot(zone: zone) }
                         startStreaming()
                     },
-                    onZoneChange: { zone in
-                        self.zone = zone
-                        input.update { $0.zone = zone }
-                    },
-                    onPinch: { pinching, logScale in
-                        input.update {
-                            $0.pinching = pinching
-                            $0.pinchLogScale = logScale
-                        }
+                    onDrag: { translation in
+                        input.update { $0.translation = translation }
                     },
                     onTouchUp: { stopStreaming() },
                     onDoubleTap: { fitAll() }
@@ -70,7 +62,6 @@ struct TouchControlView: View {
                 topBar
             }
         }
-        .sheet(isPresented: $showsTuning) { tuningSheet }
         .onDisappear { stopStreaming() }
     }
 
@@ -83,27 +74,32 @@ struct TouchControlView: View {
         VStack(spacing: 0) {
             zoneLabel(
                 .pan, title: "Pan", systemImage: "arrow.up.and.down.and.arrow.left.and.right",
-                hint: "Hold here and point the phone")
-                .frame(height: height * Self.panZoneFraction)
+                hint: "Drag to move the model"
+            )
+            .frame(height: height * Self.panZoneFraction)
             Rectangle().fill(Color.white.opacity(0.15)).frame(height: 1)
             zoneLabel(
                 .rotate, title: "Rotate", systemImage: "rotate.3d",
                 hint: mode.wrappedValue == .grab
-                    ? "Hold here and turn the phone" : "Hold here and tilt the phone")
-                .overlay(alignment: .bottom) {
-                    VStack(spacing: 8) {
-                        if isStreaming { axisBars }
-                        Text("Pinch to zoom · Double tap to fit all")
-                            .font(.caption)
-                            .foregroundColor(.white.opacity(0.45))
-                    }
-                    .padding(.horizontal)
-                    .padding(.bottom, 40)
+                    ? "Hold and turn the phone · swipe up or down to zoom"
+                    : "Hold and tilt the phone · swipe up or down to zoom"
+            )
+            .overlay(alignment: .bottom) {
+                VStack(spacing: 8) {
+                    if isStreaming { axisBars }
+                    Text("Double tap to fit all")
+                        .font(.caption)
+                        .foregroundColor(.white.opacity(0.45))
                 }
+                .padding(.horizontal)
+                .padding(.bottom, 40)
+            }
         }
     }
 
-    private func zoneLabel(_ which: ControlZone, title: String, systemImage: String, hint: String) -> some View {
+    private func zoneLabel(_ which: ControlZone, title: String, systemImage: String, hint: String)
+        -> some View
+    {
         let active = isStreaming && zone == which
         return ZStack {
             Rectangle().fill(active ? Color.green.opacity(0.18) : Color.clear)
@@ -124,23 +120,6 @@ struct TouchControlView: View {
     private var topBar: some View {
         VStack {
             HStack(spacing: 12) {
-                Button {
-                    stopStreaming()
-                    selectedTab = 0
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "chevron.left")
-                            .font(.system(size: 14, weight: .semibold))
-                        Text("Settings").font(.system(size: 13))
-                    }
-                    .foregroundColor(.white.opacity(0.7))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color.white.opacity(0.12))
-                    .clipShape(Capsule())
-                }
-                .buttonStyle(.plain)
-
                 Picker("Rotation", selection: mode) {
                     Text("Grab").tag(SteeringMode.grab)
                     Text("Tilt").tag(SteeringMode.tilt)
@@ -152,78 +131,23 @@ struct TouchControlView: View {
                 Spacer()
 
                 Button {
-                    showsTuning = true
+                    stopStreaming()
+                    showsSettings = true
                 } label: {
-                    Image(systemName: "slider.horizontal.3")
+                    Image(systemName: "gearshape")
                         .foregroundColor(.white.opacity(0.7))
                         .padding(8)
                         .background(Color.white.opacity(0.12))
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Tuning")
+                .accessibilityLabel("Settings")
                 .disabled(isStreaming)
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
             Spacer()
         }
-    }
-
-    // MARK: - Tuning
-
-    private var tuningSheet: some View {
-        NavigationStack {
-            Form {
-                Section("Grab and turn") {
-                    slider("Turn gain", value: $grabGain, in: 0.5...4, format: "%.1f×")
-                    slider("Pan per degree", value: $grabPanGain, in: 0.5...6, format: "%.1f %%")
-                }
-                Section("Tilt for speed") {
-                    slider("Top speed", value: $tiltMaxSpeed, in: 30...360, format: "%.0f °/s")
-                    slider("Deadzone", value: $tiltDeadzone, in: 0...15, format: "%.0f°")
-                    slider("Curve", value: $tiltCurve, in: 1...3, format: "%.1f")
-                }
-                Section("Zoom") {
-                    slider("Pinch gain", value: $pinchGain, in: 0.5...3, format: "%.1f×")
-                }
-                Section {
-                    Button("Reset to defaults", role: .destructive) { resetTuning() }
-                }
-            }
-            .navigationTitle("Tuning")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { showsTuning = false }
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-
-    private func slider(_ title: String, value: Binding<Double>, in range: ClosedRange<Double>,
-                        format: String) -> some View {
-        VStack(alignment: .leading) {
-            HStack {
-                Text(title)
-                Spacer()
-                Text(String(format: format, value.wrappedValue))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
-            Slider(value: value, in: range)
-                .accessibilityLabel(title)
-        }
-    }
-
-    private func resetTuning() {
-        grabGain = 2.0
-        grabPanGain = 2.5
-        tiltMaxSpeed = 120
-        tiltDeadzone = 5
-        tiltCurve = 2.0
-        pinchGain = 1.0
     }
 
     // MARK: - Streaming
@@ -233,11 +157,11 @@ struct TouchControlView: View {
     private func applySettings() {
         steering.mode = mode.wrappedValue
         steering.grab.gain = grabGain
-        steering.grab.panGain = grabPanGain
         steering.tilt.maxDegreesPerSecond = tiltMaxSpeed
         steering.tilt.deadzoneDegrees = tiltDeadzone
         steering.tilt.curve = tiltCurve
-        steering.pinchGain = pinchGain
+        steering.panPercentPerPoint = panSpeed
+        steering.zoomEFoldsPerPoint = zoomSpeed
     }
 
     private func startStreaming() {
@@ -262,8 +186,10 @@ struct TouchControlView: View {
             let c = result.counts
 
             counter += 1
-            udp.send(frame: MotionFrame(sequence: counter, source: "iphone",
-                                        rx: c.rx, ry: c.ry, rz: c.rz, x: c.x, y: c.y, z: c.z))
+            udp.send(
+                frame: MotionFrame(
+                    sequence: counter, source: "iphone",
+                    rx: c.rx, ry: c.ry, rz: c.rz, x: c.x, y: c.y, z: c.z))
 
             Task { @MainActor in axes = result }
         }
@@ -290,7 +216,9 @@ struct TouchControlView: View {
     private func fitAll() {
         guard udp.isConnected else { return }
         for _ in 0..<3 {
-            udp.send(frame: MotionFrame(sequence: 0, source: "iphone", buttons: MotionFrame.fitAllButton))
+            udp.send(
+                frame: MotionFrame(sequence: 0, source: "iphone", buttons: MotionFrame.fitAllButton)
+            )
         }
         udp.send(frame: MotionFrame(sequence: 0, source: "iphone"))
     }
@@ -348,8 +276,7 @@ struct TouchControlView: View {
 private struct TouchSurfaceView: UIViewRepresentable {
     let panZoneFraction: Double
     let onTouchDown: (ControlZone) -> Void
-    let onZoneChange: (ControlZone) -> Void
-    let onPinch: (_ pinching: Bool, _ logScale: Double) -> Void
+    let onDrag: (SIMD2<Double>) -> Void
     let onTouchUp: () -> Void
     let onDoubleTap: () -> Void
 
@@ -362,95 +289,57 @@ private struct TouchSurfaceView: UIViewRepresentable {
     func updateUIView(_ view: TouchView, context: Context) {
         view.panZoneFraction = panZoneFraction
         view.onTouchDown = onTouchDown
-        view.onZoneChange = onZoneChange
-        view.onPinch = onPinch
+        view.onDrag = onDrag
         view.onTouchUp = onTouchUp
         view.onDoubleTap = onDoubleTap
     }
 }
 
-/// Tracks the grip with a zero-delay long press, plus a pinch and a double
-/// tap. Every recognizer runs alongside the others and the TabView's page
-/// swipe, so a grab survives a swipe and only ends when the finger lifts.
-/// Plays the haptics: a firm tap on grab, a light one on release, a tick on
-/// a zone change, a rigid one on fit all.
+/// Tracks the grip with a zero-delay long press, which also reports the
+/// finger's travel, plus a double tap that runs alongside it. Plays the
+/// haptics: a firm tap on grab, a light one on release, a rigid one on fit all.
 private final class TouchView: UIView, UIGestureRecognizerDelegate {
     var panZoneFraction = 0.4
     var onTouchDown: ((ControlZone) -> Void)?
-    var onZoneChange: ((ControlZone) -> Void)?
-    var onPinch: ((Bool, Double) -> Void)?
+    var onDrag: ((SIMD2<Double>) -> Void)?
     var onTouchUp: (() -> Void)?
     var onDoubleTap: (() -> Void)?
 
-    private var zone: ControlZone = .rotate
-    private var pinching = false
-    /// ln(scale) summed over the pinches finished during this grab.
-    private var pinchBase = 0.0
+    private var start = CGPoint.zero
 
     private let grabHaptic = UIImpactFeedbackGenerator(style: .medium)
     private let releaseHaptic = UIImpactFeedbackGenerator(style: .light)
     private let fitHaptic = UIImpactFeedbackGenerator(style: .rigid)
-    private let zoneHaptic = UISelectionFeedbackGenerator()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         let press = UILongPressGestureRecognizer(target: self, action: #selector(handlePress(_:)))
         press.minimumPressDuration = 0
-        let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
+        press.allowableMovement = .greatestFiniteMagnitude
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(handleDoubleTap))
         doubleTap.numberOfTapsRequired = 2
-        for g in [press, pinch, doubleTap] as [UIGestureRecognizer] {
+        for g in [press, doubleTap] as [UIGestureRecognizer] {
             g.cancelsTouchesInView = false
             g.delaysTouchesBegan = false
             g.delegate = self
             addGestureRecognizer(g)
         }
-        isMultipleTouchEnabled = true
     }
 
     required init?(coder: NSCoder) { nil }
 
-    private func zone(at point: CGPoint) -> ControlZone {
-        point.y < bounds.height * panZoneFraction ? .pan : .rotate
-    }
-
     @objc private func handlePress(_ g: UILongPressGestureRecognizer) {
+        let point = g.location(in: self)
         switch g.state {
         case .began:
-            zone = zone(at: g.location(in: self))
-            pinchBase = 0
+            start = point
             grabHaptic.impactOccurred()
-            onTouchDown?(zone)
-            zoneHaptic.prepare()
+            onTouchDown?(point.y < bounds.height * panZoneFraction ? .pan : .rotate)
         case .changed:
-            guard !pinching else { return }
-            let now = zone(at: g.location(in: self))
-            if now != zone {
-                zone = now
-                zoneHaptic.selectionChanged()
-                onZoneChange?(now)
-            }
-        case .ended, .failed:
+            onDrag?(SIMD2(Double(point.x - start.x), Double(point.y - start.y)))
+        case .ended, .cancelled, .failed:
             releaseHaptic.impactOccurred()
             onTouchUp?()
-        case .cancelled:
-            // The TabView's swipe took over; the finger is still down.
-            break
-        default:
-            break
-        }
-    }
-
-    @objc private func handlePinch(_ g: UIPinchGestureRecognizer) {
-        let logScale = pinchBase + log(max(g.scale, 0.01))
-        switch g.state {
-        case .began, .changed:
-            pinching = true
-            onPinch?(true, logScale)
-        case .ended, .cancelled, .failed:
-            pinching = false
-            pinchBase = logScale
-            onPinch?(false, logScale)
         default:
             break
         }
@@ -461,8 +350,9 @@ private final class TouchView: UIView, UIGestureRecognizerDelegate {
         onDoubleTap?()
     }
 
-    func gestureRecognizer(_: UIGestureRecognizer,
-                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+    func gestureRecognizer(
+        _: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool {
         true
     }
 }

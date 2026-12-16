@@ -9,9 +9,8 @@ complete except for the Bridge-menu check below.
 Phase 2, as built:
 
 - **Grip zones.** The control page is pan (upper 40 %) over rotate (lower
-  60 %). Sliding the thumb between zones switches live with a haptic
-  tick. Pinch anywhere zooms and pauses the motion, and a double tap fits
-  all.
+  60 %). The first build switched zones live and zoomed by pinch; both
+  were revised after the first trial (below).
 - **Modes.** Grab (`MotionMapper`) and tilt (`TiltMapper`) sit behind
   `Steering`, and a Grab/Tilt switch on the page selects one. The tilt is
   the gyro-integrated rotation since touch-down, so no attitude reference
@@ -41,6 +40,25 @@ Deviations from the plan, decided by the agent and open to the user:
 - **The zone layout and mode B's neutral were chosen without answers to
   open questions 1 and 2.** One-handed thumb reach puts rotate at the
   bottom, and the neutral is the touch-down pose (phone in the air).
+
+**2026-12-16, after the user's first trial.** The user asked for
+one-handed operation, and the controls changed accordingly:
+
+- **Pan** is a finger drag in the pan zone, like a trackpad, and no
+  longer phone motion. The model follows the finger at 0.3 % of the
+  visible height per point.
+- **Zoom** is a vertical swipe in the rotate zone, up for in, at 0.005
+  e-folds per point beyond a 12-point deadband. It works while the phone
+  turns the model, and it replaces the two-finger pinch, which was too
+  hard with one hand.
+- **The zone** is fixed at touch-down for the whole grab, so a zoom swipe
+  cannot slide into the pan zone. The zone-change haptic is gone with it.
+- **The page swipe is gone.** It interfered with the control surface. The
+  connection page and the tuning live in a settings sheet behind a gear
+  button, which opens on its own while no Bridge is chosen.
+- **Double tap to fit all** stays.
+
+Steering tests: 15 pass.
 
 Not yet done in Phase 2: the user tries both modes and decides (DoD 1 and
 3).

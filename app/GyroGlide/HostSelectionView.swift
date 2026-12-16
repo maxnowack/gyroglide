@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Page 1: Auto-discover Bridge via Bonjour, select host, show explanation.
+/// Settings: auto-discover Bridges via Bonjour, select one, explain the controls.
 struct HostSelectionView: View {
     @StateObject private var browser = ServiceBrowser()
     @Binding var selectedHost: BridgeHost?
@@ -30,10 +30,10 @@ struct HostSelectionView: View {
 
                 // MARK: - How it works
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("Hold your phone and tilt to rotate the 3D view", systemImage: "1.circle")
-                    Label("Swipe left to the control page", systemImage: "2.circle")
-                    Label("Touch the screen → starts streaming", systemImage: "3.circle")
-                    Label("Release → stops streaming", systemImage: "4.circle")
+                    Label("Hold the lower area and turn the phone to rotate", systemImage: "1.circle")
+                    Label("Swipe up or down there to zoom", systemImage: "2.circle")
+                    Label("Drag in the upper area to pan", systemImage: "3.circle")
+                    Label("Double tap to fit all · settings behind the gear", systemImage: "4.circle")
                 }
                 .font(.subheadline)
                 .padding()

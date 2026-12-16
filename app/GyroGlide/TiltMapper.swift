@@ -18,8 +18,6 @@ final class TiltMapper {
     var curve: Double = 2.0
     /// Tilt beyond the deadzone that reaches full speed, degrees.
     var fullTiltDegrees: Double = 30
-    /// Pan speed at full tilt, percent of the visible height per second.
-    var maxPanPercentPerSecond: Double = 100
 
     private var frame = ScreenFrame()
     /// Rotation from the neutral pose to the current one, in device coordinates.
@@ -32,26 +30,20 @@ final class TiltMapper {
         recenter()
     }
 
-    /// Takes the current pose as neutral, for a zone change.
+    /// Takes the current pose as neutral.
     func recenter() {
         tilt = simd_quatd(ix: 0, iy: 0, iz: 0, r: 1)
         lastTimestamp = nil
     }
 
-    /// Speeds in wire counts for the zone the thumb rests in.
-    func map(_ sample: MotionSample, zone: ControlZone) -> WireAxes {
+    /// Rotation speeds in wire counts.
+    func map(_ sample: MotionSample) -> WireAxes {
         integrate(sample)
         guard let axes = frame.update(sample) else { return .zero }
         let degrees = axes.components(rotationVector) * (180.0 / .pi)
         let level = SIMD3(speedLevel(degrees.x), speedLevel(degrees.y), speedLevel(degrees.z))
-        switch zone {
-        case .rotate:
-            let counts = level * maxDegreesPerSecond / WireAxes.degreesPerSecondPerCount
-            return WireAxes(rx: counts.x, ry: counts.y, rz: counts.z)
-        case .pan:
-            // Same senses as MotionMapper's pan: tilt right slides right, tilt up slides up.
-            return WireAxes(x: -level.y * maxPanPercentPerSecond, y: level.x * maxPanPercentPerSecond)
-        }
+        let counts = level * maxDegreesPerSecond / WireAxes.degreesPerSecondPerCount
+        return WireAxes(rx: counts.x, ry: counts.y, rz: counts.z)
     }
 
     /// The tilt since neutral as axis × angle, radians, device coordinates.

@@ -36,16 +36,17 @@ axis value bar, the Bridge list row, the status dot.)*
 
 ## Screens
 
-- **App · Connect** (`app/GyroGlide/HostSelectionView.swift`) — title, the
-  Bonjour Bridge list with refresh, the manual IP field.
-- **App · Control** (`app/GyroGlide/TouchControlView.swift`) — the grip
-  zones (pan in the upper 40 %, rotate below; the zone under the thumb is
-  tinted while streaming), the live axis values and the pinch/double-tap
-  hint at the bottom, a top bar with the back-to-settings control, the
-  Grab/Tilt mode switch and the tuning button. The tuning sheet is a
-  standard form of labeled sliders with their values. Haptics: a medium
-  impact on grab, a light one on release, a selection tick on a zone
-  change, a rigid impact on fit all.
+- **App · Settings** (`app/GyroGlide/SettingsView.swift`,
+  `HostSelectionView.swift`) — a sheet over the control page: title, the
+  controls explained, the Bonjour Bridge list with refresh, the manual IP
+  field; a Tuning link (a standard form of labeled sliders with their
+  values) and Done.
+- **App · Control** (`app/GyroGlide/TouchControlView.swift`) — full
+  screen on black: the grip zones (pan in the upper 40 %, rotate below;
+  the grabbed zone is tinted while streaming), the live axis values and
+  the double-tap hint at the bottom, a top bar with the Grab/Tilt mode
+  switch and the gear button. Haptics: a medium impact on grab, a light
+  one on release, a rigid impact on fit all.
 - **Bridge · Menu** (`bridge/GyroGlide Bridge/AppDelegate.swift`) — the
   status-item menu.
 - **Bridge · Debug panel** (`bridge/GyroGlide Bridge/DebugPanelView.swift`)

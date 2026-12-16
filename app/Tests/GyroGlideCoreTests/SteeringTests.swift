@@ -7,14 +7,18 @@ import XCTest
 private let flatGravity = SIMD3<Double>(0, 0, -1)
 private let degree = Double.pi / 180
 
-private func sample(_ rate: SIMD3<Double>, gravity: SIMD3<Double> = flatGravity, at t: Double) -> MotionSample {
+private func sample(_ rate: SIMD3<Double>, gravity: SIMD3<Double> = flatGravity, at t: Double)
+    -> MotionSample
+{
     MotionSample(rotationRate: rate, gravity: gravity, timestamp: t)
 }
 
 /// Feeds a constant rotation rate (device frame) for `seconds` at 100 Hz,
 /// with gravity turning along, and returns the last frame's speeds.
-private func drive(_ steering: Steering, rate: SIMD3<Double>, seconds: Double,
-                 touch: TouchSnapshot = TouchSnapshot()) -> WireAxes {
+private func drive(
+    _ steering: Steering, rate: SIMD3<Double>, seconds: Double,
+    touch: TouchSnapshot = TouchSnapshot()
+) -> WireAxes {
     var gravity = flatGravity
     var result = WireAxes.zero
     let dt = 0.01
@@ -48,22 +52,11 @@ final class GrabModeTests: XCTestCase {
         XCTAssertEqual(r, WireAxes.zero)
     }
 
-    func testPanZonePointingRightSlidesRightAndUpSlidesUp() {
+    func testPhoneMotionDoesNothingInThePanZone() {
         var touch = TouchSnapshot()
         touch.zone = .pan
-        let right = drive(Steering(), rate: SIMD3(0, 0, -10 * degree), seconds: 0.5, touch: touch)
-        XCTAssertEqual(right.x, 25, accuracy: 0.5)  // 10 °/s × 2.5 %/°
-        XCTAssertEqual(right.ry, 0)
-        let up = drive(Steering(), rate: SIMD3(10 * degree, 0, 0), seconds: 0.5, touch: touch)
-        XCTAssertEqual(up.y, 25, accuracy: 0.5)
-        XCTAssertEqual(up.rx, 0)
-    }
-
-    func testPinchingPausesMotion() {
-        var touch = TouchSnapshot()
-        touch.pinching = true
         let r = drive(Steering(), rate: SIMD3(0, 0, 30 * degree), seconds: 0.5, touch: touch)
-        XCTAssertEqual(r.ry, 0)
+        XCTAssertEqual(r, WireAxes.zero)
     }
 }
 
@@ -79,7 +72,8 @@ final class TiltModeTests: XCTestCase {
         // Tip the top up by about 39° (49 steps of 0.01 s at 80 °/s), then hold still.
         _ = drive(s, rate: SIMD3(80 * degree, 0, 0), seconds: 0.5)
         let gravity = SIMD3<Double>(0, -sin(39.2 * degree), -cos(39.2 * degree))
-        let held = s.axes(sample: sample(.zero, gravity: gravity, at: 0.6), touch: TouchSnapshot(), now: 0.6)
+        let held = s.axes(
+            sample: sample(.zero, gravity: gravity, at: 0.6), touch: TouchSnapshot(), now: 0.6)
         // Beyond 5° + 30° the tilt is full → 120 °/s = 60 counts.
         XCTAssertEqual(held.rx, 60, accuracy: 1)
         XCTAssertEqual(held.ry, 0, accuracy: 0.5)
@@ -102,37 +96,59 @@ final class TiltModeTests: XCTestCase {
         XCTAssertEqual(t.speedLevel(-35), -1)
         XCTAssertEqual(t.speedLevel(90), 1)
     }
-
-    func testAZoneChangeTakesANewNeutral() {
-        let s = tiltSteering()
-        _ = drive(s, rate: SIMD3(70 * degree, 0, 0), seconds: 0.5)
-        var touch = TouchSnapshot()
-        touch.zone = .pan
-        let gravity = SIMD3<Double>(0, -sin(35 * degree), -cos(35 * degree))
-        let r = s.axes(sample: sample(.zero, gravity: gravity, at: 0.6), touch: touch, now: 0.6)
-        XCTAssertEqual(r, WireAxes.zero)
-    }
 }
 
-final class ZoomTests: XCTestCase {
-    func testPinchingApartZoomsIn() {
-        let s = Steering()
-        var touch = TouchSnapshot()
-        touch.pinching = true
-        var last = WireAxes.zero
-        // Pinch scale doubles over one second.
-        for i in 0...100 {
-            let t = Double(i) * 0.01
-            touch.pinchLogScale = log(2) * t
-            last = s.axes(sample: nil, touch: touch, now: t)
-        }
-        XCTAssertEqual(last.z, log(2) / 0.01, accuracy: 1)
+/// Drags the finger at a constant speed (points per second, UIKit's y
+/// down) for one second at 100 Hz and returns the last frame's speeds.
+private func drag(_ steering: Steering, zone: ControlZone, velocity: SIMD2<Double>) -> WireAxes {
+    var touch = TouchSnapshot()
+    touch.zone = zone
+    var last = WireAxes.zero
+    for i in 0...100 {
+        let t = Double(i) * 0.01
+        touch.translation = velocity * t
+        last = steering.axes(sample: nil, touch: touch, now: t)
+    }
+    return last
+}
+
+final class FingerTests: XCTestCase {
+    func testPanZoneDragRightSlidesTheModelRight() {
+        let r = drag(Steering(), zone: .pan, velocity: SIMD2(100, 0))
+        XCTAssertEqual(r.x, 30, accuracy: 0.5)  // 100 pt/s × 0.3 %/pt
+        XCTAssertEqual(r.y, 0)
+        XCTAssertEqual(r.z, 0)
     }
 
-    func testNoPinchNoZoom() {
+    func testPanZoneDragUpSlidesTheModelUp() {
+        let r = drag(Steering(), zone: .pan, velocity: SIMD2(0, -100))
+        XCTAssertEqual(r.y, 30, accuracy: 0.5)
+    }
+
+    func testRotateZoneDragUpZoomsIn() {
+        let r = drag(Steering(), zone: .rotate, velocity: SIMD2(0, -100))
+        XCTAssertEqual(r.z, 50, accuracy: 0.5)  // 100 pt/s × 0.005 e-folds/pt / 0.01
+        XCTAssertEqual(r.x, 0)
+    }
+
+    func testRotateZoneDragDownZoomsOut() {
+        XCTAssertLessThan(drag(Steering(), zone: .rotate, velocity: SIMD2(0, 100)).z, 0)
+    }
+
+    func testRotateZoneIgnoresSidewaysDriftAndSmallVerticalDrift() {
+        XCTAssertEqual(drag(Steering(), zone: .rotate, velocity: SIMD2(200, 0)), WireAxes.zero)
+        // 10 points in one second stays inside the 12-point deadband.
+        XCTAssertEqual(drag(Steering(), zone: .rotate, velocity: SIMD2(0, -10)), WireAxes.zero)
+    }
+
+    func testAStillFingerSendsNothing() {
         let s = Steering()
-        XCTAssertEqual(s.axes(sample: nil, touch: TouchSnapshot(), now: 0).z, 0)
-        XCTAssertEqual(s.axes(sample: nil, touch: TouchSnapshot(), now: 0.016).z, 0)
+        var touch = TouchSnapshot()
+        touch.zone = .pan
+        touch.translation = SIMD2(40, 40)
+        _ = s.axes(sample: nil, touch: touch, now: 0)
+        for i in 1...30 { _ = s.axes(sample: nil, touch: touch, now: Double(i) * 0.016) }
+        XCTAssertEqual(s.axes(sample: nil, touch: touch, now: 0.5).x, 0, accuracy: 1e-6)
     }
 }
 

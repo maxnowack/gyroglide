@@ -25,10 +25,10 @@ Gyroglide FreeCAD Plugin (Python macro inside FreeCAD)
 Native SwiftUI iOS app (`de.unsou.GyroGlide`, iOS 18.6+). Owns reading
 CoreMotion (`MotionManager`: rotation rate and gravity, handed on as a
 plain `MotionSample`) and the feel of the interaction. `Steering` turns
-samples and the touch state (`ControlInput`: the grip zone, the pinch) into
-one frame's screen-space speeds: in the rotate zone the selected mode sets
-rotation, in the pan zone the same motion sets pan, and the pinch sets
-zoom. The modes are `MotionMapper` (grab and turn: rotation rate, with a
+samples and the touch state (`ControlInput`: the grip zone and the
+finger's travel) into one frame's screen-space speeds: in the rotate zone
+the selected mode sets rotation and a vertical drag sets zoom; in the pan
+zone the finger drag sets pan. The modes are `MotionMapper` (grab and turn: rotation rate, with a
 gain, a deadzone and smoothing) and `TiltMapper` (tilt for speed: the
 gyro-integrated tilt since touch-down through a deadzone and a curve);
 both read motion in the screen's frame (`ScreenFrame`). The pure steering

@@ -1,10 +1,10 @@
 import Foundation
 
-/// Where the thumb rests on the control surface.
+/// Where the thumb lands on the control surface; fixed for the whole grab.
 enum ControlZone: Equatable {
-    /// Phone motion turns the model.
+    /// Phone motion turns the model; a vertical finger drag zooms.
     case rotate
-    /// Phone motion slides the model in the screen plane.
+    /// A finger drag slides the model, like a trackpad.
     case pan
 }
 
@@ -34,7 +34,10 @@ struct WireAxes: Equatable {
     typealias Counts = (rx: Int16, ry: Int16, rz: Int16, x: Int16, y: Int16, z: Int16)
 
     var counts: Counts {
-        (Self.count(rx), Self.count(ry), Self.count(rz), Self.count(x), Self.count(y), Self.count(z))
+        (
+            Self.count(rx), Self.count(ry), Self.count(rz), Self.count(x), Self.count(y),
+            Self.count(z)
+        )
     }
 
     private static func count(_ v: Double) -> Int16 {
@@ -46,10 +49,8 @@ struct WireAxes: Equatable {
 /// What the touch surface reports, read by the send timer.
 struct TouchSnapshot: Equatable {
     var zone: ControlZone = .rotate
-    /// True while two fingers pinch; phone motion is then ignored.
-    var pinching = false
-    /// Natural log of the pinch scale, summed over every pinch of the grab.
-    var pinchLogScale = 0.0
+    /// The finger's travel since touch-down, points; y grows downward.
+    var translation = SIMD2<Double>(0, 0)
 }
 
 /// The touch surface's state, written on the main thread and read by the
@@ -71,8 +72,9 @@ final class ControlInput: @unchecked Sendable {
     }
 }
 
-/// Turns motion samples and touch state into one frame's speeds: the
-/// selected rotation mode in the rotate and pan zones, pinch as zoom.
+/// Turns motion samples and touch state into one frame's speeds. In the
+/// rotate zone the selected mode turns the model and a vertical finger drag
+/// zooms; in the pan zone the finger drag slides the model.
 ///
 /// Settings are changed only while no grab is running; the send timer
 /// reads them from its own queue.
@@ -80,60 +82,77 @@ final class Steering {
     var mode: SteeringMode = .grab
     let grab = MotionMapper()
     let tilt = TiltMapper()
-    /// Zoom e-folds per e-fold of pinch scale.
-    var pinchGain = 1.0
-    /// Weight of the newest zoom speed in the exponential smoothing, 0…1.
-    var zoomSmoothing = 0.5
+    /// Percent of the visible height the model slides per point of finger travel.
+    var panPercentPerPoint = 0.3
+    /// Zoom e-folds per point of upward finger travel in the rotate zone.
+    var zoomEFoldsPerPoint = 0.005
+    /// Vertical finger travel in the rotate zone that does not zoom, points.
+    var zoomDeadbandPoints = 12.0
+    /// Weight of the newest finger speed in the exponential smoothing, 0…1.
+    var fingerSmoothing = 0.5
 
-    private var lastZone: ControlZone?
-    private var lastPinchLogScale: Double?
+    private var lastTranslation: SIMD2<Double>?
     private var lastTime: TimeInterval?
-    private var zoomSpeed = 0.0
+    private var fingerSpeed = SIMD2<Double>(0, 0)
 
     /// Starts a new grab.
     func reset() {
         grab.reset()
         tilt.reset()
-        lastZone = nil
-        lastPinchLogScale = nil
+        lastTranslation = nil
         lastTime = nil
-        zoomSpeed = 0
+        fingerSpeed = .zero
     }
 
     /// The speeds for this frame. `now` is the send time in seconds.
     func axes(sample: MotionSample?, touch: TouchSnapshot, now: TimeInterval) -> WireAxes {
-        if let lastZone, lastZone != touch.zone {
-            grab.resetSmoothing()
-            tilt.recenter()
-        }
-        lastZone = touch.zone
-
         // Both mappers see every sample, so the screen frame stays current
-        // whichever mode is selected and while a pinch pauses the motion.
-        var result = WireAxes.zero
+        // whichever mode is selected.
+        var rotation = WireAxes.zero
         if let sample {
-            let fromGrab = grab.map(sample, zone: touch.zone)
-            let fromTilt = tilt.map(sample, zone: touch.zone)
-            if !touch.pinching {
-                result = mode == .grab ? fromGrab : fromTilt
-            } else {
-                tilt.recenter()
-            }
+            let fromGrab = grab.map(sample)
+            let fromTilt = tilt.map(sample)
+            rotation = mode == .grab ? fromGrab : fromTilt
         }
-        result.z = zoom(touch, now: now)
+
+        let finger = fingerVelocity(touch, now: now)  // points per second, y up
+        var result = WireAxes.zero
+        switch touch.zone {
+        case .rotate:
+            result = rotation
+            result.z = finger.y * zoomEFoldsPerPoint / WireAxes.eFoldsPerSecondPerCount
+        case .pan:
+            // Wire pan counts are percent of the visible height per second.
+            result.x = finger.x * panPercentPerPoint
+            result.y = finger.y * panPercentPerPoint
+        }
         return result
     }
 
-    private func zoom(_ touch: TouchSnapshot, now: TimeInterval) -> Double {
+    /// The finger's smoothed speed, points per second, with y pointing up.
+    /// In the rotate zone only vertical travel beyond the deadband counts.
+    private func fingerVelocity(_ touch: TouchSnapshot, now: TimeInterval) -> SIMD2<Double> {
+        let travel = effectiveTravel(touch)
         defer {
-            lastPinchLogScale = touch.pinchLogScale
+            lastTranslation = travel
             lastTime = now
         }
-        var speed = 0.0
-        if let lastLog = lastPinchLogScale, let lastTime, now > lastTime {
-            speed = (touch.pinchLogScale - lastLog) / (now - lastTime) * pinchGain
+        var speed = SIMD2<Double>(0, 0)
+        if let last = lastTranslation, let lastTime, now > lastTime {
+            speed = (travel - last) / (now - lastTime)
         }
-        zoomSpeed = zoomSpeed * (1 - zoomSmoothing) + speed * zoomSmoothing
-        return zoomSpeed / WireAxes.eFoldsPerSecondPerCount
+        fingerSpeed = fingerSpeed * (1 - fingerSmoothing) + speed * fingerSmoothing
+        return fingerSpeed
+    }
+
+    private func effectiveTravel(_ touch: TouchSnapshot) -> SIMD2<Double> {
+        let up = SIMD2(touch.translation.x, -touch.translation.y)
+        switch touch.zone {
+        case .pan:
+            return up
+        case .rotate:
+            let beyond = max(0, abs(up.y) - zoomDeadbandPoints)
+            return SIMD2(0, up.y < 0 ? -beyond : beyond)
+        }
     }
 }

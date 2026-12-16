@@ -25,8 +25,9 @@ plans exist yet; every feature below is unverified by a plan until its
 - **Stream** — the frames sent while the user holds the App's control
   surface; it starts on touch-down and ends on touch-up.
 - **Rotate zone / Pan zone** — the lower and upper part of the App's
-  control surface. Where the thumb rests decides whether phone motion
-  turns the model or slides it.
+  control surface. The zone the thumb lands in holds for the whole grab:
+  in the rotate zone phone motion turns the model and a vertical swipe
+  zooms; in the pan zone a finger drag slides the model.
 - **Grab mode** — phone motion turns the model the way the phone turns
   ("grab and turn"); the turn stops when the phone stops.
 - **Tilt mode** — the tilt away from the touch-down pose sets a speed, the
@@ -64,13 +65,15 @@ Verified by: *(no plan yet)*
 
 ### Steer the view with the phone (App → Bridge → Plugin)
 
-The control surface is split into grip zones that can be hit blind. While
-the thumb rests in the rotate zone, phone motion turns the model in the
-active FreeCAD 3D view; in the pan zone, the same motion slides it in the
-screen plane. Sliding the thumb between zones switches live, with a haptic
-tick. Pinching with two fingers anywhere zooms and pauses the motion; a
-double tap fits all. On release the view stops and the App sends three
-neutral frames. The camera orbits the focal point with free rotation.
+The control page fills the screen and works with one hand; there is no
+page swipe, and the settings (choosing a Bridge, tuning) sit behind a gear
+button and open on their own while no Bridge is chosen. The surface is
+split into grip zones that can be hit blind; the zone the thumb lands in
+holds for the whole grab. In the rotate zone, phone motion turns the model
+in the active FreeCAD 3D view, and swiping up or down zooms in or out at
+the same time. In the pan zone, a finger drag slides the model the way the
+finger moves, like a trackpad. A double tap fits all. On release the view
+stops and the App sends three neutral frames. The camera orbits the focal point with free rotation.
 Directions are relative to the screen, whichever way the phone points when
 grabbed.
 
@@ -83,8 +86,9 @@ How motion turns the model is the mode, chosen on the control page:
   deadzone sets the speed along a progressive curve, up to a top speed at
   35° by default; holding still at a tilt keeps turning.
 
-A tuning sheet on the control page sets the gains, the deadzone, the curve
-and the pinch gain; the values persist on the phone.
+The settings' tuning page sets the turn gain, the tilt top speed,
+deadzone and curve, and the pan and zoom speeds; the values persist on the
+phone.
 
 Acceptance criteria:
 
@@ -96,11 +100,13 @@ Acceptance criteria:
   screen's up axis; tilting the phone's top toward the user tips the
   model's top toward the viewer; rolling the phone sideways rolls the view
   in the screen plane, the same way the phone rolls.
-- In the pan zone, pointing the phone right slides the model right, and
-  pointing it up slides the model up.
-- Pinching apart zooms in, pinching together zooms out.
+- In the pan zone, dragging right slides the model right and dragging up
+  slides it up; phone motion does nothing there.
+- In the rotate zone, swiping up zooms in and swiping down zooms out;
+  sideways drift and the first 12 points of vertical travel do nothing.
+- A sideways swipe never leaves the control page.
 - A double tap fits all once, even when one of its frames is lost.
-- Grab, release, a zone change and fit all each play a distinct haptic.
+- Grab, release and fit all each play a distinct haptic.
 - Tipping continues over the top and under the bottom without a stop.
 - The directions hold for any heading the phone starts at, held flat or
   upright.
