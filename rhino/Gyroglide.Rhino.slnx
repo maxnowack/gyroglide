@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Gyroglide.Core/Gyroglide.Core.csproj" />
+    <Project Path="src/Gyroglide.RhinoPlugin/Gyroglide.RhinoPlugin.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Gyroglide.Core.Tests/Gyroglide.Core.Tests.csproj" />
+  </Folder>
+</Solution>

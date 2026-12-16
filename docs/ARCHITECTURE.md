@@ -12,10 +12,12 @@ Gyroglide App (iPhone)
        v
 Gyroglide Bridge (macOS menu bar app)
   validates and relays iPhone frames, or generates synthetic motion
-       |  same schema, UDP → 127.0.0.1:55732, ~60 Hz
+       |  same schema, UDP → 127.0.0.1:55732 and :55733, ~60 Hz
        v
-Gyroglide FreeCAD Plugin (Python macro inside FreeCAD)
+Gyroglide FreeCAD Plugin (Python macro inside FreeCAD, :55732)
   integrates the speeds from a Qt timer into the active 3D view's camera
+Gyroglide Rhino Plugin (RhinoCommon plugin inside Rhino 8/9, :55733)
+  integrates the speeds from a UI timer into the active viewport's camera
 ```
 
 ## Components
@@ -81,6 +83,23 @@ service `_gyroglide._tcp.` published by the Bridge with
 `includesPeerToPeer`, which the app's `Info.plist` declares under
 `NSBonjourServices`.
 
+### Gyroglide Rhino Plugin (`rhino/`)
+
+A C# RhinoCommon plugin, `Gyroglide.rhp`, for Rhino 8 (SR19 or later) and
+Rhino 9 for Mac
+(`docs/adr/0008-rhino-is-driven-by-a-rhinocommon-plugin-on-its-own-port.md`).
+It loads with Rhino and starts listening at once; the `Gyroglide` command
+shows its status and starts or stops it. Owns the camera the same way as
+the FreeCAD plugin: each UI tick (`Controller`, an Eto `UITimer`, 16 ms)
+it integrates the latest frame's speeds against the *current* active
+viewport over the real elapsed time — free rotation about the target,
+pan by the visible height, zoom for perspective (distance) and parallel
+(frustum) cameras alike (`CameraMath`, on location, target, up and
+frustum). A rising fit-all bit runs `ZoomExtents` on the next tick. A
+stream silent for 150 ms counts as stopped. It has no turntable option.
+The pure parts live in `Gyroglide.Core`, compiled into the `.rhp`.
+Depends on the Bridge and on RhinoCommon.
+
 ### Bridge → CAD app receivers
 
 The Bridge sends every frame to each receiver's fixed port on
@@ -113,7 +132,8 @@ Each frame states how fast the model on screen should move *now*
 (`docs/adr/0004-motion-frames-carry-screen-space-velocities.md`).
 Implemented by `app/GyroGlide/MotionFrame.swift`,
 `bridge/GyroGlide Bridge/MotionFrame.swift` and `_parse_packet` /
-`_velocity_from_wire` in `freecad/gyroglide_freecad.py`.
+`_velocity_from_wire` in `freecad/gyroglide_freecad.py`, and `Protocol`
+in `rhino/src/Gyroglide.Core/Protocol.cs`.
 
 ```json
 {
@@ -145,22 +165,25 @@ own elapsed time; a frame replaces the previous speeds. A sender that stops
 sends three neutral frames, and a stream silent for 150 ms counts as
 stopped. The Bridge rejects a frame whose `magic` or `version` differs,
 clamps every axis to −350…+350, and drops invalid frames silently while
-counting them. The plugin does not check `magic`, but refuses a JSON object
+counting them. Neither plugin checks `magic`, but both refuse a JSON object
 that names a `version` other than 1 — a v0 frame carries absolute angles,
-which read as speeds would spin the view. For its console helpers it also
-accepts a JSON array or a comma-separated line of three or six numbers.
+which read as speeds would spin the view. For its console helpers the
+FreeCAD plugin also accepts a JSON array or a comma-separated line of three
+or six numbers; the Rhino plugin accepts only the JSON object, and refuses
+a frame whose axis is not a number.
 Adding an optional field is additive; renaming, removing or reinterpreting
 a field, changing a range, a unit or the encoding is a `version` bump that
-changes all three implementations in one change set.
+changes all four implementations in one change set.
 
 ### Axis model
 
 The frame is right-handed and screen-relative: x right, y up, z out of the
 screen toward the viewer. Rotations follow the right-hand rule: positive
 `rx` tips the model's top toward the viewer, positive `ry` turns its front
-to the right. By default the plugin rotates freely about all three screen
+to the right. By default both plugins rotate freely about all three screen
 axes at once, with no lock at the poles
-(`docs/adr/0006-rotation-is-free-by-default.md`). With `TURNTABLE` on, it
+(`docs/adr/0006-rotation-is-free-by-default.md`). With `TURNTABLE` on, the
+FreeCAD plugin
 applies `ry` about the world's up axis, `rz` as a roll about the view axis
 and stops tipping short of the poles
 (`docs/adr/0005-the-turntable-rolls-the-view-about-its-axis.md`). The App maps the phone so that
@@ -175,7 +198,7 @@ it moves the view the wrong way and still looks plausible.
 Anyone on the local network can send datagrams to it. It accepts only
 well-formed v1 frames, clamps the axes, and forwards them; it never
 executes, stores or reflects input beyond the diagnostics panel. Worst case
-for a hostile sender on the same network: the FreeCAD view moves. This is
+for a hostile sender on the same network: the CAD app's view moves. This is
 accepted for a proof of concept; a pairing step is the fix if the product
 ever leaves a trusted network.
 
@@ -187,6 +210,15 @@ comma-separated line and uses only the numeric values as camera motion; it must 
 open anything named in a frame. Because it binds all interfaces by default,
 it is reachable from the local network, not only from the Bridge.
 
+### Rhino plugin listener (UDP 55733, loopback)
+
+Runs inside Rhino with the user's privileges. It binds `127.0.0.1` only,
+so only processes on the same Mac reach it. It parses one JSON object per
+datagram (at most four levels deep) and takes only numbers from it as
+camera motion and the buttons bitmask; it never evaluates, opens or runs
+anything named in a frame. Worst case for a hostile local process: the
+Rhino view moves.
+
 ## Auth
 
 There is none on either hop. Reachability on the local network is the only
@@ -197,12 +229,14 @@ gate; the consequence is described per boundary above.
 Nothing personal leaves the devices. The app keeps in `UserDefaults` the
 chosen Bridge (its name, host, port and whether it was typed in), whether
 the setup guide was completed, the rotation mode and the tuning values. The Bridge keeps counters
-and the last frame for diagnostics. The plugin writes a local log file
-beside itself.
+and the last frame for diagnostics. The FreeCAD plugin writes a local log
+file beside itself; the Rhino plugin keeps counters and its last error in
+memory for the `Gyroglide` command and writes nothing.
 
 ## Deployment shape
 
 One Bridge per Mac: the listener and the forwarding targets are fixed
 ports, so a second Bridge instance fails to bind 55731. One plugin instance per
 FreeCAD process; re-running the macro stops the running controller and
-reloads the module.
+reloads the module. One Rhino plugin instance per Mac: it binds the fixed
+port 55733, so a second running Rhino reports that it cannot listen.

@@ -2,12 +2,46 @@
 
 ## Status
 
-**2026-12-16: Planned, not started.** The shape was decided with the user
-on 2026-12-16: a C# RhinoCommon plugin for Rhino 8 and Rhino 9, macOS
-only, Rhino on its own port
-with the Bridge sending every frame to both receivers. The check against a
-running Rhino is deferred until Rhino is installed on the development Mac
-(user's decision); until then Phase 3 stays open.
+**2026-12-16: Phases 1 and 2 are built; Phase 3 is verified in Rhino 9.2
+for Mac, with Rhino 8, the full Bridge path and the iPhone still open.**
+The shape was decided with the user on 2026-12-16: a C# RhinoCommon plugin
+for Rhino 8 and Rhino 9, macOS only, Rhino on its own port with the Bridge
+sending every frame to both receivers.
+
+As built:
+
+- **Bridge** sends each frame to 55732 and 55733
+  (`ReceiverBroadcaster.receiverPorts`); checked with two listeners on
+  rolled ports, both receiving every frame, and a missing receiver
+  raising no error. The user's FreeCAD and another session's running
+  Bridge were left alone, so the installed Bridge → Rhino hop itself has
+  not run yet.
+- **Rhino plugin** `rhino/`: targets `net7.0` against RhinoCommon
+  8.19.25132.1001, the oldest Rhino 8 SDK with a .NET build — so the
+  minimum is Rhino 8 SR19, not every Rhino 8 (deviation from the plan,
+  which assumed 8.0; the 8.0–8.18 packages ship only .NET Framework).
+  It writes no log file (deviation): the `Gyroglide` command reports
+  frames, refusals, ticks, moves and the last error instead. No turntable
+  option: free rotation is the default and the only mode.
+- **Verified in Rhino 9.2** (user approved, 2026-12-16), driven by
+  `rhinocode` with frames sent straight to 55733 and the camera read as
+  numbers: every axis moves with the FreeCAD sign in both directions;
+  a one-step call of the camera code turns, pans and zooms exactly as
+  computed; fit-all zooms to extents; the view stops 0.14 s after the
+  stream breaks off and stays put; the parallel Top view zooms by its
+  frustum and pans; the plugin loads at Rhino's start; `Stop` frees the
+  port and `Start` takes it again; Rhino quits cleanly.
+- **Fixed during verification:** `Stop` and quitting Rhino hung Rhino's
+  UI thread, because disposing a socket that a blocking receive waits on
+  hangs on macOS. The receive loop now awaits a cancellable
+  `ReceiveAsync` (`rhino/AGENTS.md` §"Rhino's UI thread").
+- **Found, not fixed:** with Rhino in the background, macOS throttles its
+  timer to about 16 ticks a second (62 in front), and the view turns
+  about half as far, in steps. In use Rhino is normally in front. Whether
+  FreeCAD behaves the same is not measured.
+
+Open for Phase 3: Rhino 8 (not installed here), the stream through the
+Bridge's synthetic modes and the iPhone.
 
 ## Problem
 

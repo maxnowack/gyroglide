@@ -6,7 +6,8 @@ behaviour is built lives in `docs/ARCHITECTURE.md`, and why it was decided
 lives in `docs/adr/`.
 
 Gyroglide is a proof of concept: it turns an iPhone into a motion
-controller that moves the 3D view in FreeCAD on a Mac. No end-to-end test
+controller that moves the 3D view of a CAD app on a Mac — FreeCAD, and
+Rhino 8 and 9. No end-to-end test
 plans exist yet; every feature below is unverified by a plan until its
 `Verified by:` line names one.
 
@@ -15,9 +16,10 @@ plans exist yet; every feature below is unverified by a plan until its
 - **App** — the Gyroglide iOS app on the iPhone. Not a controller for any
   application other than through the Bridge.
 - **Bridge** — the Gyroglide macOS menu bar app that receives the App's
-  motion and forwards it to the Plugin. Not a driver; it creates no input
+  motion and forwards it to every Plugin. Not a driver; it creates no input
   device.
-- **Plugin** — the Gyroglide FreeCAD macro module that moves FreeCAD's view.
+- **Plugin** — the Gyroglide receiver inside a CAD app that moves its
+  view: the FreeCAD macro module, or the Rhino plugin (`Gyroglide.rhp`).
 - **Frame** — one motion command on the wire: six axis speeds plus
   metadata (`docs/ARCHITECTURE.md` §"Contracts").
 - **Axis** — one of `x`, `y`, `z` (pan and zoom) or `rx`, `ry`, `rz`
@@ -32,12 +34,12 @@ plans exist yet; every feature below is unverified by a plan until its
   ("grab and turn"); the turn stops when the phone stops.
 - **Tilt mode** — the tilt away from the touch-down pose sets a speed, the
   way a 3D mouse works; holding a tilt keeps the model moving.
-- **Fit all** — FreeCAD's "fit all" of the active view, asked for by a
-  double tap.
+- **Fit all** — the CAD app's "fit all" of the active view (FreeCAD's fit
+  all, Rhino's zoom extents), asked for by a double tap.
 - **Free rotation** — the Plugin's default orbit: the model turns about
   the screen's three axes exactly as the phone does, over the top
   included; combined motions can tilt its horizon.
-- **Turntable** — the Plugin's optional orbit (`TURNTABLE`): turning left
+- **Turntable** — the FreeCAD Plugin's optional orbit (`TURNTABLE`): turning left
   and right happens about the world's up axis and tipping stops short of
   the poles.
 - **Input source** — what the Bridge forwards: the iPhone, or a synthetic
@@ -103,7 +105,7 @@ setup guide, tuning under Advanced) sit behind a gear
 button and open on their own while no Bridge is chosen. The surface is
 split into grip zones that can be hit blind; the zone the thumb lands in
 holds for the whole grab. In the rotate zone, phone motion turns the model
-in the active FreeCAD 3D view, and swiping up or down zooms in or out at
+in the CAD app's active 3D view, and swiping up or down zooms in or out at
 the same time. In the pan zone, a finger drag slides the model the way the
 finger moves, like a trackpad. A double tap fits all. On release the view
 stops and the App sends three neutral frames. The camera orbits the focal point with free rotation.
@@ -125,7 +127,7 @@ phone.
 
 Acceptance criteria:
 
-- Touch-down and turning moves the FreeCAD view within a frame or two;
+- Touch-down and turning moves the CAD app's view within a frame or two;
   lifting the finger stops it where it is.
 - In grab mode, holding still stops the view; in tilt mode, returning to
   the touch-down pose stops it.
@@ -155,12 +157,13 @@ Verified by: `app/e2e/control.md`
 The Bridge's menu bar menu shows the status and the iPhone frame count,
 switches the input source between iPhone and the synthetic modes, starts
 and stops the output to the CAD app, toggles launch at login and opens the debug
-panel. On launch it listens for the iPhone and forwards to FreeCAD without
-any click; the default source is iPhone.
+panel. On launch it listens for the iPhone and forwards to every CAD app's
+Plugin without any click; the default source is iPhone. With FreeCAD and
+Rhino both running, both views move.
 
 Acceptance criteria:
 
-- Selecting a synthetic mode moves the FreeCAD view without an iPhone:
+- Selecting a synthetic mode moves the CAD app's view without an iPhone:
   Zero holds it, Sine Rx rocks it about one axis, Orbit+Pan orbits and pans.
 - Stopping the output sends neutral frames; the view stops.
 - Launch at login reports an error in the menu instead of failing silently
@@ -171,9 +174,10 @@ Verified by: *(no plan yet)*
 ### Diagnose the pipeline (Bridge, Plugin)
 
 The Bridge's debug panel shows the state, frame rate, the six axes, frame
-counts and the last frame as JSON (copyable). The Plugin reports to
-FreeCAD's Report View and to its log file, and offers console helpers
-(`status()`, `debug()`, `tail_log()`, `send_test_packet()`, …).
+counts and the last frame as JSON (copyable). The FreeCAD Plugin reports
+to FreeCAD's Report View and to its log file, and offers console helpers
+(`status()`, `debug()`, `tail_log()`, `send_test_packet()`, …); the Rhino
+Plugin reports through its `Gyroglide` command.
 
 Acceptance criteria:
 
@@ -181,6 +185,9 @@ Acceptance criteria:
   match what the App shows.
 - `status()` in FreeCAD's Python console states whether the Plugin is
   running and what it last received.
+- The `Gyroglide` command in Rhino states whether the Plugin is listening,
+  how many frames it received and refused, how long ago the last one came,
+  and its last error.
 
 Verified by: *(no plan yet)*
 
@@ -194,5 +201,26 @@ Acceptance criteria:
 
 - The Report View confirms start and stop.
 - Re-running the macro never leaves two receivers bound to the port.
+
+Verified by: *(no plan yet)*
+
+### Start and stop the Plugin (Rhino)
+
+Installing `Gyroglide.rhp` once (dragging it onto Rhino's window) makes
+the Plugin load with every Rhino 8 (SR19 or later) or Rhino 9 for Mac and
+listen at once, with no command to run. The `Gyroglide` command shows the
+status; its options `Start` and `Stop` start and stop the Plugin.
+
+Acceptance criteria:
+
+- With the Bridge running and a model open, the Bridge's synthetic modes
+  and the iPhone turn, tip, roll, pan and zoom Rhino's active viewport the
+  same way as FreeCAD's view, in perspective and parallel viewports.
+- A double tap zooms the active viewport to extents once.
+- If the stream breaks off without neutral frames, the view stops within
+  150 ms.
+- `Stop` releases the port: `Start` afterwards listens again.
+- A second Rhino running beside the first reports that it cannot listen
+  instead of failing silently.
 
 Verified by: *(no plan yet)*

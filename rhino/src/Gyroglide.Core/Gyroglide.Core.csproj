@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure parts of the Rhino receiver: no RhinoCommon, so the tests run
+       without Rhino. The plugin compiles these sources into its own .rhp. -->
+  <PropertyGroup>
+    <TargetFramework>net7.0</TargetFramework>
+  </PropertyGroup>
+</Project>

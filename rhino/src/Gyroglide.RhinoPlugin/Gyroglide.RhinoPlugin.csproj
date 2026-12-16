@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net7.0</TargetFramework>
+    <AssemblyName>Gyroglide</AssemblyName>
+    <TargetExt>.rhp</TargetExt>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- One file to install: the core sources are compiled into the .rhp. -->
+    <Compile Include="../Gyroglide.Core/**/*.cs" Exclude="../Gyroglide.Core/obj/**;../Gyroglide.Core/bin/**" LinkBase="Core" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The oldest Rhino 8 SDK with a .NET build (8.19): the plugin loads
+         in Rhino 8 SR19 and later and in Rhino 9. Rhino supplies the
+         assembly at runtime. -->
+    <PackageReference Include="RhinoCommon" Version="8.19.25132.1001" ExcludeAssets="runtime" />
+  </ItemGroup>
+</Project>

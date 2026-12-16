@@ -42,8 +42,9 @@ judgement about them (`docs/ARCHITECTURE_PRINCIPLES.md` §"Ownership").
 
 ## Working rules by area
 
-This file holds what applies everywhere. Gyroglide is a monorepo of three
-units — the iOS app, the macOS Bridge and the FreeCAD plugin — and the
+This file holds what applies everywhere. Gyroglide is a monorepo of four
+units — the iOS app, the macOS Bridge, the FreeCAD plugin and the Rhino
+plugin — and the
 area-specific rules live next to the code they govern and load when that
 code is touched — read the matching file before writing code there, and add
 a new rule to the file that owns it.
@@ -55,6 +56,7 @@ a new rule to the file that owns it.
 | `app/AGENTS.md` | The iOS app: Swift/SwiftUI toolchain, the physical-device duty for anything CoreMotion, the simulator lock, the sender side of the protocol |
 | `bridge/AGENTS.md` | The macOS Bridge: Swift/AppKit toolchain, the fixed ports and the single instance, the relay side of the protocol, verifying without an iPhone |
 | `freecad/AGENTS.md` | The FreeCAD plugin: Python inside FreeCAD, the UI-thread and reload hazards, the camera-API variance, the receiver side of the protocol |
+| `rhino/AGENTS.md` | The Rhino plugin: C#/RhinoCommon toolchain and the Rhino 8/9 targets, Rhino's UI thread, the camera API, the receiver side of the protocol, verifying with `rhinocode` |
 
 **(MUST)** Read the area file before writing *or advising on* code in that
 area. Loading is lazy, so reasoning about an area without opening a file
@@ -89,10 +91,11 @@ stack in this repository:
 - **(MUST)** Develop backwards-compatibly; a breaking change is a joint
   release coordinated with the user, never shipped alone
   (`docs/ARCHITECTURE_PRINCIPLES.md` §"Contracts between components").
-- **(MUST)** A change to the Gyroglide Motion Protocol changes all three
+- **(MUST)** A change to the Gyroglide Motion Protocol changes all four
   implementations in one change set — `app/GyroGlide/MotionFrame.swift`,
-  `bridge/GyroGlide Bridge/MotionFrame.swift` and the parser in
-  `freecad/gyroglide_freecad.py` — together with
+  `bridge/GyroGlide Bridge/MotionFrame.swift`, the parser in
+  `freecad/gyroglide_freecad.py` and `rhino/src/Gyroglide.Core/Protocol.cs`
+  — together with
   `docs/ARCHITECTURE.md` §"Contracts". The frame type is copied, not
   shared, so nothing fails when one copy moves alone: the other side drops
   the frame or misreads an axis, and the view simply moves wrong.

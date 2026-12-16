@@ -11,7 +11,7 @@ change; the authoritative status description always lives in the plan's own
 | Plan | Topic | State |
 | --- | --- | --- |
 | [IPHONE_CONTROL_UX](IPHONE_CONTROL_UX.md) | iPhone steering as a 3D mouse: velocity protocol v1, grip zones, grab vs. tilt-rate modes, haptics | Phase 3a built, awaiting the device test; Phase 3b next |
-| [RHINO_RECEIVER](RHINO_RECEIVER.md) | Rhino 8 and 9 for Mac as a second receiver: a RhinoCommon plugin on UDP 55733, the Bridge sending to both | Planned, not started |
+| [RHINO_RECEIVER](RHINO_RECEIVER.md) | Rhino 8 and 9 for Mac as a second receiver: a RhinoCommon plugin on UDP 55733, the Bridge sending to both | Built and verified in Rhino 9; Rhino 8, the Bridge path and the iPhone open |
 
 ## Implemented (`plans/done/`)
 
@@ -25,14 +25,15 @@ Named by the rules and documents that depend on it; each gets a plan file
 here before it is started.
 
 - **Checks per unit.** A `precommit`-style command for every unit, and a
-  test target for `bridge/`; `app/` (`swift test`, steering only) and
-  `freecad/` (`freecad/tests/`) have tests (`AGENTS.md`
+  test target for `bridge/`; `app/` (`swift test`, steering only),
+  `freecad/` (`freecad/tests/`) and `rhino/` (`dotnet test`) have tests (`AGENTS.md`
   §"Conventions shared by every unit of one stack", the area files'
   §"Tests").
 - **One protocol definition.** The frame type is copied in `app/` and
-  `bridge/` and re-implemented in `freecad/`; a shared Swift package for the
+  `bridge/` and re-implemented in `freecad/` and `rhino/`; a shared Swift package for the
   two Swift copies, and a contract test the Python side runs against the
-  same sample frames, would make drift fail a check instead of the view.
+  same sample frames (and the C# side too), would make drift fail a check
+  instead of the view.
 - **End-to-end test plans.** `app/e2e/` covers the App's screens; the
   Bridge has no `e2e/` yet, and the SPEC features of the Bridge and the
   plugin have no plan.
