@@ -22,7 +22,8 @@ iPhone App ──Wi-Fi──▶ Gyroglide Bridge (Mac menu bar) ─┬─▶ Fre
 
 ## Install
 
-1. **iPhone:** install **Gyroglide** through TestFlight.
+1. **iPhone:** join the beta at [testflight.apple.com/join/bvwsE1Rq](https://testflight.apple.com/join/bvwsE1Rq) and install
+   **Gyroglide** through TestFlight.
 2. **Mac:** download `Gyroglide-Bridge.zip` from the
    [latest release](https://github.com/maxnowack/gyroglide/releases/latest),
    unzip it, move the Bridge to Applications and open it.

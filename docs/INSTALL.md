@@ -8,7 +8,7 @@ Gyroglide has three parts, and you need all three:
 
 | Part | Where it runs | Where you get it |
 | --- | --- | --- |
-| **Gyroglide** (the App) | your iPhone | TestFlight |
+| **Gyroglide** (the App) | your iPhone | TestFlight: [join the beta](https://testflight.apple.com/join/bvwsE1Rq) |
 | **Gyroglide Bridge** | your Mac's menu bar | `Gyroglide-Bridge.zip` from the [latest release](https://github.com/maxnowack/gyroglide/releases/latest) |
 | **The plugin for your CAD app** | FreeCAD or Rhino on your Mac | `Gyroglide-FreeCAD.zip` or `Gyroglide-Rhino.zip` from the same release |
 
@@ -57,7 +57,8 @@ that place. A folder in your Documents is a good spot.
 
 ## iPhone
 
-1. Open the TestFlight invitation on your iPhone and install **Gyroglide**.
+1. Open <https://testflight.apple.com/join/bvwsE1Rq> on your iPhone, install TestFlight if asked, and install
+   **Gyroglide**.
 2. Open it. The setup guide walks you through the Mac side and finds your
    Bridge. Allow **Local Network** access when iOS asks; without it the
    App cannot see the Bridge.
