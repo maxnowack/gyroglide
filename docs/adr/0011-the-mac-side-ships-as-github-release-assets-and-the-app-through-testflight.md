@@ -15,9 +15,9 @@ Alternatives considered:
 
 - **Mac App Store for the Bridge.** Possible: sandboxed, the Bridge needs
   only the standard network server and client entitlements, and its log
-  moves into its container. Deferred, not rejected: it adds a sandbox
-  migration and an App Review to the first release, and the plugins
-  still come from GitHub, which the store cannot deliver.
+  moves into its container. Rejected by the user on 2026-12-16 ("kein
+  mac appstore"): it adds a sandbox migration and an App Review, and the
+  plugins would still come from GitHub, which the store cannot deliver.
 - **Homebrew cask, FreeCAD Addon Manager, Rhino package manager (Yak).**
   Each is a further listing to maintain and review; worth it once there
   are users asking for it, not for the first release.
