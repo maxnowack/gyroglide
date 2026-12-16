@@ -15,7 +15,13 @@ the Rhino zip holds the same `.rhp` that was verified in Rhino (identical
 hash). The listing (texts, categories, privacy URL, five 6.9" screenshots)
 is uploaded to App Store Connect as a draft, not submitted. The internal TestFlight
 group "Internal" (all builds) exists with the account holder invited by
-email, as the user asked; build 1 carries the "What to Test" notes. README,
+email, as the user asked; build 1 carries the "What to Test" notes. Addendum 2026-12-16: the
+user had the repository made public (history scanned for keys first,
+none found) and asked for external testing: the external group "Public"
+has the public link https://testflight.apple.com/join/bvwsE1Rq, linked
+from the README and `docs/INSTALL.md`; build 1 is in it and submitted to
+beta app review, with the review contact and feedback address copied
+from CatchFlights at the user's word. README,
 `docs/INSTALL.md`, `docs/PRIVACY.md`, `docs/RELEASE.md` and ADR 0011 are
 written.
 
