@@ -25,6 +25,25 @@ namespace Gyroglide.RhinoPlugin
             view.Redraw();
         }
 
+        /// <summary>The active viewport's camera, or null without one.</summary>
+        public static CameraPose? Current()
+        {
+            var viewport = RhinoDoc.ActiveDoc?.Views.ActiveView?.ActiveViewport;
+            return viewport is null ? null : Read(viewport);
+        }
+
+        /// <summary>Turns the active viewport's camera to a pose that keeps its zoom.</summary>
+        public static void Set(CameraPose pose)
+        {
+            var view = RhinoDoc.ActiveDoc?.Views.ActiveView;
+            if (view is null)
+                return;
+
+            var viewport = view.ActiveViewport;
+            Write(viewport, Read(viewport), pose);
+            view.Redraw();
+        }
+
         public static void ZoomExtents()
         {
             var view = RhinoDoc.ActiveDoc?.Views.ActiveView;

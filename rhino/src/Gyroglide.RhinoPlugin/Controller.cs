@@ -25,6 +25,8 @@ namespace Gyroglide.RhinoPlugin
         private double? _lastFrameAt;
         private int _buttons;
         private bool _fitAllRequested;
+        private string? _viewRequested;
+        private IPEndPoint? _sender;
         private long _framesReceived;
         private long _framesRefused;
 
@@ -33,6 +35,8 @@ namespace Gyroglide.RhinoPlugin
         private CancellationTokenSource? _cancel;
         private Eto.Forms.UITimer? _timer;
         private readonly NapGuard _napGuard = new();
+        private readonly Snapper _snapper = new();
+        private (CameraPose Start, CameraPose Target, double StartedAt)? _animation;
         private double? _lastTickAt;
         private string? _lastApplyError;
         private long _ticks;
@@ -62,7 +66,10 @@ namespace Gyroglide.RhinoPlugin
                 _lastFrameAt = null;
                 _buttons = 0;
                 _fitAllRequested = false;
+                _viewRequested = null;
+                _sender = null;
             }
+            _animation = null;
             _lastTickAt = null;
             _lastApplyError = null;
             _udp = udp;
@@ -126,10 +133,13 @@ namespace Gyroglide.RhinoPlugin
             while (true)
             {
                 byte[] datagram;
+                IPEndPoint sender;
                 try
                 {
                     // ConfigureAwait(false): parse on the thread pool, never on Rhino's UI thread.
-                    datagram = (await udp.ReceiveAsync(cancel).ConfigureAwait(false)).Buffer;
+                    var result = await udp.ReceiveAsync(cancel).ConfigureAwait(false);
+                    datagram = result.Buffer;
+                    sender = result.RemoteEndPoint;
                 }
                 catch (Exception e) when (e is OperationCanceledException or ObjectDisposedException)
                 {
@@ -157,7 +167,13 @@ namespace Gyroglide.RhinoPlugin
                     _lastFrameAt = now;
                     if (Protocol.Rose(_buttons, f.Buttons, Protocol.ButtonFitAll))
                         _fitAllRequested = true;
+                    foreach (var (bit, name) in Views.Buttons)
+                    {
+                        if (Protocol.Rose(_buttons, f.Buttons, bit))
+                            _viewRequested = name;
+                    }
                     _buttons = f.Buttons;
+                    _sender = sender;
                 }
             }
         }
@@ -172,12 +188,15 @@ namespace Gyroglide.RhinoPlugin
             Velocity velocity;
             double? lastFrameAt;
             bool fitAll;
+            string? viewRequested;
             lock (_lock)
             {
                 velocity = _velocity;
                 lastFrameAt = _lastFrameAt;
                 fitAll = _fitAllRequested;
                 _fitAllRequested = false;
+                viewRequested = _viewRequested;
+                _viewRequested = null;
             }
 
             try
@@ -188,19 +207,71 @@ namespace Gyroglide.RhinoPlugin
                     _napGuard.Release();
 
                 if (fitAll)
+                {
+                    _animation = null;
                     RhinoCamera.ZoomExtents();
+                }
+
+                if (viewRequested is not null && RhinoCamera.Current() is { } current)
+                    StartAnimation(current, Views.CommandPose(current, viewRequested), now);
 
                 if (Timing.IsStale(lastFrameAt, now) || velocity.IsZero || dt <= 0.0)
+                {
+                    if (_snapper.IsMoving && RhinoCamera.Current() is { } pose && _snapper.OnStop(pose) is { } snap)
+                    {
+                        StartAnimation(pose, snap.Target, now);
+                        SendFeedback("snapped", snap.Name);
+                    }
+                    StepAnimation(now);
                     return;
+                }
 
+                _animation = null;
                 RhinoCamera.Apply(velocity, dt);
                 _applies++;
                 _lastApplyError = null;
+                if (RhinoCamera.Current() is { } moved && _snapper.OnMove(moved) is { } detent)
+                    SendFeedback("detent", detent);
             }
             catch (Exception ex)
             {
                 // A throw from a UI timer goes nowhere visible; keep it for Status.
                 _lastApplyError = ex.Message;
+            }
+        }
+
+        private void StartAnimation(CameraPose start, CameraPose target, double now)
+        {
+            _animation = (start, target, now);
+            StepAnimation(now);
+        }
+
+        private void StepAnimation(double now)
+        {
+            if (_animation is not { } a)
+                return;
+            var t = (now - a.StartedAt) / Views.AnimationSeconds;
+            if (t >= 1.0)
+                _animation = null;
+            RhinoCamera.Set(Views.Interpolate(a.Start, a.Target, Views.Ease(t)));
+        }
+
+        /// <summary>One feedback datagram back to the frames' sender, the Bridge; a loopback send does not block.</summary>
+        private void SendFeedback(string feedbackEvent, string view)
+        {
+            IPEndPoint? sender;
+            lock (_lock)
+                sender = _sender;
+            if (_udp is null || sender is null)
+                return;
+            try
+            {
+                var datagram = Views.FeedbackDatagram(feedbackEvent, view);
+                _udp.Send(datagram, datagram.Length, sender);
+            }
+            catch (SocketException)
+            {
+                // The Bridge may be gone; feedback is best effort.
             }
         }
 
