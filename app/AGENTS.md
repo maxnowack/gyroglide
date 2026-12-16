@@ -50,7 +50,10 @@ The pure steering code — `MotionSample`, `ScreenFrame`, `MotionMapper`,
 `app/Tests/GyroGlideCoreTests/`: a sign or a range error would otherwise
 surface only as a view that moves wrong. A new pure steering file is
 added to the package's `sources` list as well as to the Xcode target, and
-nothing that imports CoreMotion, UIKit or SwiftUI is. `MotionFrameCodec`
+nothing that imports CoreMotion, UIKit or SwiftUI is. The package also
+compiles `MotionFrame` and `ViewFeedback`, whose tests cover the view
+command bits and the feedback parser's refusals (the App's only input
+from the network). `MotionFrameCodec`
 (round-trip, rejection of wrong `magic`/`version`) has no test yet.
 
 ## End-to-end test plans

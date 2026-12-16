@@ -1,6 +1,7 @@
 # The user steers the model in their CAD app with one thumb
 
-- Covers: Control, Settings (opening, rotation mode)
+- Covers: Control (grip zones, views menu, snapping haptics), Settings
+  (opening, rotation mode)
 - Build: Debug on a physical iPhone; the simulator has no motion sensors
   (`app/AGENTS.md` §"Verifying a change"). The phone is held by the user,
   who reports each observation.
@@ -17,8 +18,8 @@
 
 1. Look at the control page. It shows a green dot alone in the top-left
    corner (VoiceOver: "Connected to <Bridge name>"), the gear in the
-   top-right corner, the Move zone above the Turn zone and "Double-tap to
-   fit all"; no numbers.
+   top-right corner, the Move zone above the Turn zone, "Double-tap to
+   fit all" and the cube in the bottom-right corner; no numbers.
 2. Hold the Turn zone and turn the phone left and right. The zone
    highlights while held; the model turns the same way; lifting the thumb
    stops it where it is.
@@ -27,17 +28,27 @@
 4. Hold the Move zone and drag right, then up. The model slides right,
    then up; turning the phone meanwhile does nothing.
 5. Double-tap anywhere on the surface. FreeCAD fits all, once.
-6. Tap the gear, choose Tilt, read the sentence under the switch, tap
+6. Tap the cube and choose Front. The view turns to the front over a
+   quarter second and keeps its zoom. Repeat with Top and Isometric.
+7. Hold the Turn zone and turn slowly to the left until the model's side
+   faces you. The phone clicks once as the view passes the side view.
+   Lift the thumb a few degrees past it: the view settles onto the side
+   view with a firmer knock. Turn away by about 30° and lift: no knock,
+   the view stays where it is.
+8. Roll the phone so the horizon tilts, lift, then tap the cube and
+   choose "Level the horizon". The horizon is level again and the view
+   still looks the same way.
+9. Tap the gear, choose Tilt, read the sentence under the switch, tap
    Done. Hold the Turn zone, tilt the phone a few degrees and hold the
    tilt. The model keeps turning; returning to the starting pose stops
    it.
-7. Quit the Bridge on the Mac. Within a few seconds the dot turns amber
+10. Quit the Bridge on the Mac. Within a few seconds the dot turns amber
    with "Searching…" beside it; restart the Bridge and the green dot
    returns alone, without a tap.
 
 ## Assertions
 
-- Every movement in steps 2–6 starts within a frame or two of the gesture
+- Every movement in steps 2–9 starts within a frame or two of the gesture
   and stops when the thumb lifts.
 - The App shows no sensor values or axis numbers at any step.
 
@@ -46,5 +57,6 @@
 With VoiceOver on: the status sentence with "Opens the settings";
 "Settings, button"; the surface as "Control surface" with the hint about
 the upper and lower areas and the action "Fit all" (swipe up or down to
-reach it, double-tap to perform; FreeCAD fits all). In the settings the
+reach it, double-tap to perform; FreeCAD fits all); the cube as
+"Views, button", whose menu reads each view by name. In the settings the
 Rotation switch reads its selected segment and the sentence below it.

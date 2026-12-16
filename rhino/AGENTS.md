@@ -70,7 +70,10 @@ frame, the v0 and non-numeric refusals, garbage, clamping, buttons), the
 wire units, the rising fit-all bit, the stale, awake and tick timing, and
 `CameraMath.Integrate` (the sign of every axis in Rhino's Front view,
 going over the top, the orbit keeping target and distance, pan in visible
-heights, zoom for perspective and parallel cameras). **(MUST)** A change
+heights, zoom for perspective and parallel cameras), and `Views` and
+`Snapper` (every standard view, the level horizon, the animation, the
+snap cone, the exact snap, the feedback datagram, one detent per pass).
+**(MUST)** A change
 to the parser or the camera math adds or adjusts a test there: they are
 where a sign error turns into a view that spins. The tests mirror the
 FreeCAD plugin's; a sign test that passes on one side and not on the

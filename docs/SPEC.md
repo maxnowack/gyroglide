@@ -36,6 +36,11 @@ plans exist yet; every feature below is unverified by a plan until its
   way a 3D mouse works; holding a tilt keeps the model moving.
 - **Fit all** — the CAD app's "fit all" of the active view (FreeCAD's fit
   all, Rhino's zoom extents), asked for by a double tap.
+- **Standard view** — front, back, left, right, top, bottom or isometric:
+  the CAD app's named views of a Z-up world. "Level the horizon" turns the
+  view about its own axis until the world's up is up on screen.
+- **Snapping** — a view that passes within 6° of a standard view during a
+  grab clicks on the phone; released there, it lands on the view exactly.
 - **Free rotation** — the Plugin's default orbit: the model turns about
   the screen's three axes exactly as the phone does, over the top
   included; combined motions can tilt its horizon.
@@ -107,7 +112,11 @@ split into grip zones that can be hit blind; the zone the thumb lands in
 holds for the whole grab. In the rotate zone, phone motion turns the model
 in the CAD app's active 3D view, and swiping up or down zooms in or out at
 the same time. In the pan zone, a finger drag slides the model the way the
-finger moves, like a trackpad. A double tap fits all. On release the view
+finger moves, like a trackpad. A double tap fits all. A views button at
+the bottom right lists the standard views, "Level the horizon" and "Fit
+all". While turning, the phone clicks each time the view passes a
+standard view; released there, the view settles onto it with a firmer
+knock. On release the view
 stops and the App sends three neutral frames. The camera orbits the focal point with free rotation.
 Directions are relative to the screen, whichever way the phone points when
 grabbed.
@@ -142,6 +151,13 @@ Acceptance criteria:
 - A sideways swipe never leaves the control page.
 - A double tap fits all once, even when one of its frames is lost.
 - Grab, release and fit all each play a distinct haptic.
+- Each entry of the views menu turns the view once, about its focal point,
+  keeping distance and zoom; "Level the horizon" keeps the direction.
+- Passing within 6° of a standard view while turning clicks once per pass;
+  a view that starts inside such a cone clicks only after leaving it.
+- Releasing within 6° of a standard view lands on it exactly, with a
+  knock; releasing anywhere else leaves the view where it is.
+- With FreeCAD and Rhino both running, a pass clicks once, not twice.
 - Tipping continues over the top and under the bottom without a stop.
 - The directions hold for any heading the phone starts at, held flat or
   upright.
@@ -217,6 +233,7 @@ Acceptance criteria:
   and the iPhone turn, tip, roll, pan and zoom Rhino's active viewport the
   same way as FreeCAD's view, in perspective and parallel viewports.
 - A double tap zooms the active viewport to extents once.
+- The views menu and snapping behave as in FreeCAD.
 - If the stream breaks off without neutral frames, the view stops within
   150 ms.
 - `Stop` releases the port: `Start` afterwards listens again.

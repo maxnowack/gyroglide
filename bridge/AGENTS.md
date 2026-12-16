@@ -69,6 +69,12 @@ is the Bridge's whole trust boundary.
   anything forwards or displays it; no code path forwards raw bytes. The
   plugin trusts what the Bridge forwards more than it should, so the Bridge
   is where validation has to hold.
+- **(MUST)** The output socket reads view feedback from the receivers
+  (`ReceiverBroadcaster.readFeedback`) and passes on only a re-encoded
+  `ViewFeedback` from `127.0.0.1` and a receiver port; `UDPReceiver`
+  sends it only to the last valid iPhone sender while frames arrive. A
+  path that relays raw bytes, or to an address a datagram names, turns
+  the Bridge into a reflector on the local network.
 
 ## Hazards
 

@@ -46,7 +46,9 @@ describe this unit — read them before making changes here.
 `_parse_packet` (every accepted shape, the v0 refusal, garbage), the wire
 units, the stale and tick timing, and `_integrate_camera_pose` (signs of
 every axis, the turntable horizon, the pole limit, pan and zoom for both
-camera types). Run it from `freecad/` with
+camera types), the standard views, the level horizon and their
+animation, the snap cone and the exact snap, the feedback datagram, and
+the controller's detent and snap decisions with the camera faked. Run it from `freecad/` with
 `python3 -I -m unittest discover -s tests` — FreeCAD's own interpreter
 (`/Applications/FreeCAD.app/Contents/Resources/bin/python`) works too.
 **(MUST)** A change to the camera math or the parser adds or adjusts a

@@ -78,6 +78,7 @@ All in `app/GyroGlide/Components.swift` unless named otherwise.
 | `PrimaryButton` | Full-width capsule, the one primary action of a page | enabled, disabled | Button; disabled is read out |
 | `StatusDot` | The connection in the top-left corner: a green dot alone when connected, a dot or spinner with "Searching…" / "Not connected" otherwise; opens the settings | connected (name), searching, disconnected | One button: "Connected to <name>" etc., hint "Opens the settings" |
 | `CornerIconButton` | A bare symbol in a page corner (the gear), no surface | normal, pressed, disabled | Its `label` is the name; at least 44 pt |
+| `CornerMenu` | A bare symbol like `CornerIconButton` that opens a system menu in fixed order (the views) | normal, pressed, open, disabled | Its `label` is the name; the menu's entries are text; at least 44 pt |
 | `GripZone` | One area of the control surface: symbol, title, hint | idle, active (tint and scale while held) | One combined element; active adds the Selected trait |
 | `GuidePage` | A setup-guide page: symbol, title, text, content, primary action | action enabled or not | Title is a header |
 | `DownloadRow` | A download link, or "The download link arrives with the first release." | link, pending | Link or static text |
@@ -126,10 +127,15 @@ the G is the brand.
   on the `Backdrop`: the `StatusDot` in the top-left corner and the gear
   (`CornerIconButton`) in the top-right corner, without surfaces, two
   `GripZone`s (Move in the upper 40 %, Turn below; the held zone is
-  active), "Double-tap to fit all" at the bottom. No sensor values.
+  active), "Double-tap to fit all" at the bottom with the views button
+  (`CornerMenu`, a cube) in the bottom-right corner, where the thumb
+  reaches it: Front, Back, Left, Right, Top, Bottom, Isometric, then
+  "Level the horizon" and "Fit all"; it is disabled without a Bridge and
+  while a grip is held. No sensor values.
   Haptics: a medium impact on grab, a light one on release, a rigid
-  impact on fit all. VoiceOver offers "Fit all" as an action on the
-  surface.
+  impact on fit all; the CAD app's view feedback plays a selection click
+  on a detent and a rigid impact on a snap. VoiceOver offers "Fit all" as
+  an action on the surface, and the views button as "Views".
 - **Bridge · Menu** (`bridge/GyroGlide Bridge/AppDelegate.swift`) — the
   status-item menu.
 - **Bridge · Debug panel** (`bridge/GyroGlide Bridge/DebugPanelView.swift`)

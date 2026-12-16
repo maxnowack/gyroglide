@@ -55,3 +55,4 @@ able to tell what was decided without opening the file.
 - [0006 – Rotation is free by default; the turntable stays as an option](0006-rotation-is-free-by-default.md)
 - [0007 – The `buttons` field carries one-shot view commands](0007-the-buttons-field-carries-one-shot-view-commands.md)
 - [0008 – Rhino is driven by a RhinoCommon plugin on its own port](0008-rhino-is-driven-by-a-rhinocommon-plugin-on-its-own-port.md)
+- [0009 – Receivers report view feedback back through the Bridge](0009-receivers-report-view-feedback-back-through-the-bridge.md)
