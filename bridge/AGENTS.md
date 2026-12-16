@@ -18,8 +18,8 @@ before making changes here.
 - **(MUST)** Until `bridge/` has its `precommit`-style command, the
   stand-in is: the build above with no new warnings, and
   `xcrun swift-format lint --recursive "GyroGlide Bridge"` with no new
-  findings in the files the change touched. The unit has no test target
-  yet; wiring one, and the command, is open work in `plans/README.md`.
+  findings in the files the change touched, and `swift test` (§"Tests").
+  Wiring the command is open work in `plans/README.md`.
 - **(MUST NOT)** Start, quit or replace the user's running Bridge without
   asking. It is a menu bar app the user keeps running, and only one
   instance can bind its port (§"Ports and the single instance").
@@ -41,10 +41,19 @@ before making changes here.
 
 ## Tests
 
-There is no test target yet. The first one gets `MotionFrameCodec`
-(round-trip, rejection of wrong `magic`/`version`, clamping) and the
-synthetic generator's output for a fixed time: both are pure, and the codec
-is the Bridge's whole trust boundary.
+The Bridge's pure code is tested on the Mac by the Swift package in
+`bridge/Package.swift`, which compiles those Bridge files and nothing
+else, with `swift test` run from `bridge/`; it needs no lock. It covers
+the view logic (`ViewMath`: the standard views, level, the snap
+directions; `ViewSnapper`: the dwell, the release cone, the snap at the
+end of a stream) and the receiver codecs (`ViewFeedback`,
+`ReceiverMessage`, with their refusals). **(MUST)** A change to the view
+logic or a codec adds or adjusts a test in `bridge/Tests/BridgeCoreTests/`,
+and a new pure file is added to the package's `sources` list; nothing
+that imports AppKit or SwiftUI is. The tests live outside
+`GyroGlide Bridge/`, whose folder the Xcode target includes whole.
+`MotionFrameCodec` (round-trip, `magic`/`version` refusals, clamping) and
+the synthetic generator's output have no test yet.
 
 ## Ports and the single instance
 

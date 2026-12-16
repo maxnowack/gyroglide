@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| [THIN_RECEIVERS](THIN_RECEIVERS.md) | The CAD plugins only move and report the camera; the Bridge decides standard views and snapping (dwell, release cone) | Planned, awaiting go-ahead |
+| [THIN_RECEIVERS](THIN_RECEIVERS.md) | The CAD plugins only move and report the camera; the Bridge decides standard views and snapping (dwell, release cone) | Phase 1 built; Phases 2–3 next |
 
 ## Implemented (`plans/done/`)
 
@@ -26,7 +26,8 @@ Named by the rules and documents that depend on it; each gets a plan file
 here before it is started.
 
 - **Checks per unit.** A `precommit`-style command for every unit, and a
-  test target for `bridge/`; `app/` (`swift test`, steering only),
+  test coverage of the Bridge's frame codec; `app/` (`swift test`, steering only),
+  `bridge/` (`swift test`, view logic and receiver codecs),
   `freecad/` (`freecad/tests/`) and `rhino/` (`dotnet test`) have tests (`AGENTS.md`
   §"Conventions shared by every unit of one stack", the area files'
   §"Tests").

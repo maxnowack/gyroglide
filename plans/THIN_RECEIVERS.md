@@ -2,7 +2,12 @@
 
 ## Status
 
-**2026-12-16: Planned, not started; awaits the user's go-ahead.** The
+**2026-12-16: Phase 1 is built (the Bridge's view logic, tested, not yet
+wired into the Bridge); Phases 2 and 3 are next.** Phase 1 added
+`ViewMath`, `ViewSnapper` and `ReceiverMessage` to the Bridge and the
+`bridge/Package.swift` test package: 17 tests, the Bridge builds without
+new warnings. The isometric detent counts all eight corners as
+"isometric", as before. The
 decision is recorded in
 `docs/adr/0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md` and
 the rule in `AGENTS.md` §"Conventions shared by every unit of one stack".
