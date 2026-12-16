@@ -100,6 +100,15 @@ stack in this repository:
   shared, so nothing fails when one copy moves alone: the other side drops
   the frame or misreads an axis, and the view simply moves wrong.
 
+- **(MUST)** The CAD plugins stay thin: they apply speeds, run fit all,
+  turn the view onto an orientation they are given and report their
+  camera's pose. Every decision about the interaction — standard views,
+  snapping, timing, thresholds — lives in the Bridge or the App
+  (`docs/adr/0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md`).
+  A plugin is installed into each CAD app by hand and exists twice, in
+  Python and C#; logic placed there turns every change in feel into two
+  implementations and a reinstall in every CAD app.
+
 - **(MUST)** User-facing text in the App and the Bridge speaks of "your CAD
   app" and names FreeCAD only where the step or setting is FreeCAD's own
   (the macro, its folder, the plugin's output). FreeCAD is the first CAD

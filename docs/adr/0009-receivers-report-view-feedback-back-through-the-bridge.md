@@ -1,6 +1,6 @@
 # 0009 – Receivers report view feedback back through the Bridge
 
-- Status: accepted
+- Status: accepted; snapping in the receivers superseded by [0010](0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md)
 - Date: 2026-12-16
 
 ## Context

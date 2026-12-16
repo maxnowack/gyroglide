@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| — | No open plan | |
+| [THIN_RECEIVERS](THIN_RECEIVERS.md) | The CAD plugins only move and report the camera; the Bridge decides standard views and snapping (dwell, release cone) | Planned, awaiting go-ahead |
 
 ## Implemented (`plans/done/`)
 
