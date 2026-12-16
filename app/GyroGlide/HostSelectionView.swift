@@ -141,7 +141,10 @@ struct HostSelectionView: View {
             browser.stopSearching()
         }
         .onChange(of: browser.selectedHost) { _, host in
-            if let h = host { selectedHost = h; onConnect(h) }
+            // The browser picks the first Bridge it finds. That connects only
+            // while none is chosen; reopening the settings must not reconnect
+            // (which closes them).
+            if let h = host, selectedHost == nil { selectedHost = h; onConnect(h) }
         }
     }
 
