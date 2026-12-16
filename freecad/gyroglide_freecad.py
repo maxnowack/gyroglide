@@ -95,7 +95,7 @@ DEFAULT_PORT = 55732
 
 PROTOCOL_VERSION = 1
 # The plugin's release (docs/RELEASE.md §"Versioning").
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 # `buttons` bits (docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md):
 # a command runs once when its bit rises from one frame to the next.
