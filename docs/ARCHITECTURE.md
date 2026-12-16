@@ -23,12 +23,18 @@ Gyroglide FreeCAD Plugin (Python macro inside FreeCAD)
 ### Gyroglide App (`app/`)
 
 Native SwiftUI iOS app (`de.unsou.GyroGlide`, iOS 18.6+). Owns reading
-CoreMotion (`MotionManager`: rotation rate and gravity) and the feel of the
-interaction: `MotionMapper` turns the phone's rotation rate into
-screen-space rotation speeds ("grab and turn": the model turns the way the
-phone turns, with a gain, a deadzone and smoothing). It sends a frame every
-16 ms while the user holds the control surface. Pan and zoom are currently
-always zero. It discovers Bridges over Bonjour (`ServiceBrowser`) and falls
+CoreMotion (`MotionManager`: rotation rate and gravity, handed on as a
+plain `MotionSample`) and the feel of the interaction. `Steering` turns
+samples and the touch state (`ControlInput`: the grip zone, the pinch) into
+one frame's screen-space speeds: in the rotate zone the selected mode sets
+rotation, in the pan zone the same motion sets pan, and the pinch sets
+zoom. The modes are `MotionMapper` (grab and turn: rotation rate, with a
+gain, a deadzone and smoothing) and `TiltMapper` (tilt for speed: the
+gyro-integrated tilt since touch-down through a deadzone and a curve);
+both read motion in the screen's frame (`ScreenFrame`). The pure steering
+code is tested on the Mac with `swift test` from `app/`. It sends a frame
+every 16 ms while the user holds the control surface, and a double tap
+sends the fit-all bit. It discovers Bridges over Bonjour (`ServiceBrowser`) and falls
 back to a manually entered host. It owns no knowledge of FreeCAD and never
 talks to the plugin directly. Depends on: a reachable Bridge.
 
@@ -52,7 +58,8 @@ camera: each GUI tick it integrates the latest frame's speeds against the
 *current* view over the real elapsed time — orbiting the focal point with
 free rotation by default, or as a turntable about the world's up axis
 (`TURNTABLE`), panning by
-the visible height, zooming perspective and orthographic cameras alike. A
+the visible height, zooming perspective and orthographic cameras alike.
+A rising fit-all bit fits the active view on the next tick. A
 stream silent for 150 ms counts as stopped. Writes a log next to itself
 (`gyroglide_freecad.log`, ignored by git). Depends on the Bridge and on
 FreeCAD's GUI/camera API.
@@ -116,7 +123,7 @@ Implemented by `app/GyroGlide/MotionFrame.swift`,
 | `rx`, `ry`, `rz` | integer, −350…+350 | Model rotation speed about the screen's right, up and toward-viewer axes; 1 count = 2 °/s |
 | `x`, `y` | integer, −350…+350 | Model pan speed right and up; 1 count = 1 % of the visible height per second |
 | `z` | integer, −350…+350 | Zoom-in speed; 1 count = 0.01 e-folds per second |
-| `buttons` | integer | Button bitmask, unused in v1 |
+| `buttons` | integer | Bitmask of one-shot view commands, each run once when its bit rises from one frame to the next: bit 0 = fit all; other bits are reserved and ignored (`docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md`) |
 
 The receiver holds the latest frame's speeds and integrates them over its
 own elapsed time; a frame replaces the previous speeds. A sender that stops

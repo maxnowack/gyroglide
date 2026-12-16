@@ -215,5 +215,20 @@ class TimingTests(unittest.TestCase):
         self.assertEqual(g._tick_seconds(10.0, 9.0), 0.0)
 
 
+class ButtonTests(unittest.TestCase):
+    def test_buttons_are_read_from_a_v1_frame(self):
+        self.assertEqual(g._parse_buttons('{"version":1,"rx":0,"buttons":1}'), 1)
+
+    def test_missing_or_invalid_buttons_read_as_none(self):
+        for text in ('{"version":1}', '{"buttons":-1}', '{"buttons":"1"}', '{"buttons":true}', "1,2,3", "garbage"):
+            self.assertEqual(g._parse_buttons(text), 0, text)
+
+    def test_fit_all_runs_once_per_rising_edge(self):
+        self.assertTrue(g._rose(0, 1, g.BUTTON_FIT_ALL))
+        self.assertFalse(g._rose(1, 1, g.BUTTON_FIT_ALL))
+        self.assertFalse(g._rose(1, 0, g.BUTTON_FIT_ALL))
+        self.assertFalse(g._rose(0, 2, g.BUTTON_FIT_ALL))
+
+
 if __name__ == "__main__":
     unittest.main()

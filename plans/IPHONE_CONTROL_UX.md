@@ -2,8 +2,54 @@
 
 ## Status
 
+**2026-12-16: Phase 2 is implemented and installed on the user's iPhone;
+the user's trial of both modes and the decision are open.** Phase 1 is
+complete except for the Bridge-menu check below.
+
+Phase 2, as built:
+
+- **Grip zones.** The control page is pan (upper 40 %) over rotate (lower
+  60 %). Sliding the thumb between zones switches live with a haptic
+  tick. Pinch anywhere zooms and pauses the motion, and a double tap fits
+  all.
+- **Modes.** Grab (`MotionMapper`) and tilt (`TiltMapper`) sit behind
+  `Steering`, and a Grab/Tilt switch on the page selects one. The tilt is
+  the gyro-integrated rotation since touch-down, so no attitude reference
+  frame is involved. Tilt mode takes a new neutral on a zone change and
+  after a pinch.
+- **Tuning.** A sheet sets the grab gain (2.0×), pan per degree (2.5 %),
+  tilt top speed (120 °/s), deadzone (5°), curve (2.0) and pinch gain
+  (1.0×). The values persist on the phone.
+- **Haptics.** Grab, release, zone change and fit all each have their own.
+- **Checks.**
+  - 13 steering tests pass with `swift test` in `app/`.
+  - The plugin's 31 tests pass.
+  - App and Bridge build with no new warnings.
+  - The touched Swift files lint clean in the repository's 4-space style.
+  - A fit-all request sent through the running Bridge fitted the FreeCAD
+    view exactly once for its three frames.
+
+Deviations from the plan, decided by the agent and open to the user:
+
+- **Fit all was pulled forward from Phase 3.** It is the first bit of
+  `buttons`, edge-triggered and additive within v1
+  (`docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md`).
+- **The App tests are a Swift package**, `app/Package.swift`, run on the
+  Mac, not an Xcode test target. A test target would need more than a
+  file reference added to `project.pbxproj` by hand (`AGENTS.md`). It
+  would also need the shared simulator for every run.
+- **The zone layout and mode B's neutral were chosen without answers to
+  open questions 1 and 2.** One-handed thumb reach puts rotate at the
+  bottom, and the neutral is the touch-down pose (phone in the air).
+
+Not yet done in Phase 2: the user tries both modes and decides (DoD 1 and
+3).
+
+---
+
 Phase 1 is implemented, checked by tests and builds, and verified end to
-end through the Bridge in FreeCAD; the iPhone check is open (2026-12-10). ADR 0004 is accepted. Protocol v1
+end through the Bridge in FreeCAD; the iPhone check passed (2026-12-10 and
+2026-12-16, free rotation over the top included). ADR 0004 is accepted. Protocol v1
 is implemented in all three units, and `docs/ARCHITECTURE.md` and
 `docs/SPEC.md` describe it. The plugin integrates the speeds as a
 turntable. Its 20 pure tests pass under both plain `python3` and
@@ -62,12 +108,12 @@ gyro. In the same simulation `rx` stays constant through a full 360° tip.
 
 Not yet done:
 
-- **Free rotation on the device.** The user still has to confirm it.
+- ~~Free rotation on the device.~~ Confirmed by the user on 2026-12-16.
 - **The Bridge's synthetic modes, driven from its menu.** The agent's
   desktop control cannot reach a menu bar app that is not indexed; the
   modes' code changed only in the speeds it emits.
 
-Both are DoD items of Phase 1 and are still open.
+The Bridge-menu check is the one DoD item of Phase 1 still open.
 
 Deviations from the plan:
 

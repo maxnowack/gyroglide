@@ -20,8 +20,8 @@ unit — read them before making changes here.
 - **(MUST)** Until `app/` has its `precommit`-style command, the stand-in
   is: the build above with no new warnings, and
   `xcrun swift-format lint --recursive GyroGlide` with no new findings in
-  the files the change touched. The unit has no test target yet; wiring
-  one, and the command, is open work in `plans/README.md`.
+  the files the change touched, and `swift test` (§"Tests"). Wiring the
+  command is open work in `plans/README.md`.
 - **(MUST NOT)** Add a third-party dependency without an ADR. The app
   needs CoreMotion, Network and SwiftUI and nothing else; every package is
   a signing, privacy-manifest and review question later.
@@ -36,17 +36,22 @@ unit — read them before making changes here.
   phone; tilting it and judging the view is a step the user performs and
   reports, and the summary says so.
 - **(SHOULD)** Verify the sender side without the phone where it can be:
-  the frames the App would send for a given motion sample are a pure function of
-  `MotionMapper`, and the Bridge's debug panel shows exactly what arrives
+  the frames the App would send for a given motion sample and touch state
+  are a pure function of `Steering` (§"Tests"), and the Bridge's debug panel shows exactly what arrives
   (`bridge/AGENTS.md` §"Verifying a change").
 
 ## Tests
 
-There is no test target yet. The first test target gets `MotionMapper`
-(the screen-frame mapping and its signs, deadzone, clamping) and `MotionFrameCodec`
-(round-trip, rejection of wrong `magic`/`version`) first: both are pure,
-and both are where a sign or a range error would otherwise surface only as
-a view that moves wrong.
+The pure steering code — `MotionSample`, `ScreenFrame`, `MotionMapper`,
+`TiltMapper`, `Steering` — is tested on the Mac by the Swift package in
+`app/Package.swift`, which compiles those App files and nothing else, with
+`swift test` run from `app/`. It needs no simulator and no lock.
+**(MUST)** A change to the steering math adds or adjusts a test in
+`app/Tests/GyroGlideCoreTests/`: a sign or a range error would otherwise
+surface only as a view that moves wrong. A new pure steering file is
+added to the package's `sources` list as well as to the Xcode target, and
+nothing that imports CoreMotion, UIKit or SwiftUI is. `MotionFrameCodec`
+(round-trip, rejection of wrong `magic`/`version`) has no test yet.
 
 ## Local network and discovery
 

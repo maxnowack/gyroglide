@@ -86,6 +86,10 @@ DEFAULT_PORT = 55732
 
 PROTOCOL_VERSION = 1
 
+# `buttons` bits (docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md):
+# a command runs once when its bit rises from one frame to the next.
+BUTTON_FIT_ALL = 1 << 0
+
 # Wire units (ADR 0004). One count on the wire is:
 WIRE_DEGREES_PER_SECOND = 2.0  # rx, ry, rz
 WIRE_HEIGHTS_PER_SECOND = 0.01  # x, y: visible heights per second
@@ -149,6 +153,8 @@ class GyroglideController:
         self._last_packet = None
         self._last_packet_at = None
         self._last_tick_at = None
+        self._last_buttons = 0
+        self._fit_all_requested = False
 
         self._last_error = None
         self._last_apply_error = None
@@ -222,6 +228,8 @@ class GyroglideController:
         self._last_packet = None
         self._last_packet_at = None
         self._last_tick_at = None
+        self._last_buttons = 0
+        self._fit_all_requested = False
         self._last_error = None
         self._last_apply_error = None
         self._last_udp_error = None
@@ -368,6 +376,11 @@ class GyroglideController:
         with self._lock:
             velocity = self._velocity
             last_packet_at = self._last_packet_at
+            fit_all = self._fit_all_requested
+            self._fit_all_requested = False
+
+        if fit_all:
+            _fit_all()
 
         if _is_stale(last_packet_at, now) or _is_zero_velocity(velocity) or dt <= 0.0:
             return
@@ -442,8 +455,13 @@ class GyroglideController:
 
                 self._packets_parsed += 1
                 velocity = _velocity_from_wire(wire)
+                buttons = _parse_buttons(packet_text)
 
                 with self._lock:
+                    if _rose(self._last_buttons, buttons, BUTTON_FIT_ALL):
+                        self._fit_all_requested = True
+                        _log("Fit all requested")
+                    self._last_buttons = buttons
                     self._velocity = velocity
                     self._last_packet = packet_text
                     self._last_packet_at = time.time()
@@ -633,6 +651,22 @@ def _wire_from_dict(obj):
     if not all(math.isfinite(v) for v in values):
         return None
     return _clamp_wire(values)
+
+
+def _parse_buttons(text):
+    """The `buttons` bitmask of a JSON frame; 0 for any other shape or value."""
+    try:
+        obj = json.loads(text)
+        value = obj.get("buttons", 0) if isinstance(obj, dict) else 0
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            return 0
+        return value
+    except Exception:
+        return 0
+
+
+def _rose(previous, current, bit):
+    return bool(current & bit) and not (previous & bit)
 
 
 def _clamp_wire(values):
@@ -889,6 +923,16 @@ def _get_camera():
         pass
 
     return None
+
+
+def _fit_all():
+    try:
+        view = _get_active_view()
+        if view is not None:
+            view.fitAll()
+            _log("Fit all")
+    except Exception as exc:
+        _log("Could not fit all: %s" % exc)
 
 
 def _redraw():

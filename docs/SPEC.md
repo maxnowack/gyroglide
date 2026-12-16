@@ -24,6 +24,15 @@ plans exist yet; every feature below is unverified by a plan until its
   (rotation), an integer speed in −350…+350, relative to the screen.
 - **Stream** — the frames sent while the user holds the App's control
   surface; it starts on touch-down and ends on touch-up.
+- **Rotate zone / Pan zone** — the lower and upper part of the App's
+  control surface. Where the thumb rests decides whether phone motion
+  turns the model or slides it.
+- **Grab mode** — phone motion turns the model the way the phone turns
+  ("grab and turn"); the turn stops when the phone stops.
+- **Tilt mode** — the tilt away from the touch-down pose sets a speed, the
+  way a 3D mouse works; holding a tilt keeps the model moving.
+- **Fit all** — FreeCAD's "fit all" of the active view, asked for by a
+  double tap.
 - **Free rotation** — the Plugin's default orbit: the model turns about
   the screen's three axes exactly as the phone does, over the top
   included; combined motions can tilt its horizon.
@@ -53,29 +62,51 @@ Acceptance criteria:
 
 Verified by: *(no plan yet)*
 
-### Steer the view by turning the phone (App → Bridge → Plugin)
+### Steer the view with the phone (App → Bridge → Plugin)
 
-While the user holds the control surface, the model in the active FreeCAD
-3D view turns the way the phone turns ("grab and turn"), at twice the
-phone's angle; on release it stops and the App sends three neutral frames.
-The camera orbits the focal point with free rotation. Each grab continues from
-the current view, so the user re-grabs to turn further. Directions are
-relative to the screen, whichever way the phone points when grabbed.
+The control surface is split into grip zones that can be hit blind. While
+the thumb rests in the rotate zone, phone motion turns the model in the
+active FreeCAD 3D view; in the pan zone, the same motion slides it in the
+screen plane. Sliding the thumb between zones switches live, with a haptic
+tick. Pinching with two fingers anywhere zooms and pauses the motion; a
+double tap fits all. On release the view stops and the App sends three
+neutral frames. The camera orbits the focal point with free rotation.
+Directions are relative to the screen, whichever way the phone points when
+grabbed.
+
+How motion turns the model is the mode, chosen on the control page:
+
+- **Grab:** the model turns the way the phone turns, at twice the phone's
+  angle by default; each grab continues from the current view, so the user
+  re-grabs to turn further.
+- **Tilt:** touch-down takes the pose as neutral; the tilt beyond a
+  deadzone sets the speed along a progressive curve, up to a top speed at
+  35° by default; holding still at a tilt keeps turning.
+
+A tuning sheet on the control page sets the gains, the deadzone, the curve
+and the pinch gain; the values persist on the phone.
 
 Acceptance criteria:
 
 - Touch-down and turning moves the FreeCAD view within a frame or two;
-  holding still or lifting the finger stops it where it is.
+  lifting the finger stops it where it is.
+- In grab mode, holding still stops the view; in tilt mode, returning to
+  the touch-down pose stops it.
 - Turning the phone left/right turns the model the same way about the
   screen's up axis; tilting the phone's top toward the user tips the
   model's top toward the viewer; rolling the phone sideways rolls the view
   in the screen plane, the same way the phone rolls.
+- In the pan zone, pointing the phone right slides the model right, and
+  pointing it up slides the model up.
+- Pinching apart zooms in, pinching together zooms out.
+- A double tap fits all once, even when one of its frames is lost.
+- Grab, release, a zone change and fit all each play a distinct haptic.
 - Tipping continues over the top and under the bottom without a stop.
 - The directions hold for any heading the phone starts at, held flat or
   upright.
 - If the stream breaks off without neutral frames, the view stops within
   150 ms.
-- The App shows the live axis values and the frame count while streaming.
+- The App shows the live axis values while streaming.
 
 Verified by: *(no plan yet)*
 

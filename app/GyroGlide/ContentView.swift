@@ -6,7 +6,7 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var motionManager = MotionManager()
     @StateObject private var udp = UDPClient()
-    private let mapper = MotionMapper()
+    private let steering = Steering()
 
     @State private var selectedHost: BridgeHost?
     @State private var isStreaming = false
@@ -31,7 +31,7 @@ struct ContentView: View {
             TouchControlView(
                 motionManager: motionManager,
                 udp: udp,
-                mapper: mapper,
+                steering: steering,
                 isStreaming: $isStreaming,
                 selectedTab: $selectedTab
             )

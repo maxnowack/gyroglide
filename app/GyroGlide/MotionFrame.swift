@@ -22,6 +22,8 @@ struct MotionFrame: Codable, Sendable {
     static let versionValue = 1
     static let axisMin: Int16 = -350
     static let axisMax: Int16 = 350
+    /// `buttons` bit 0: fit all, acted on when it rises (docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md).
+    static let fitAllButton: UInt32 = 1 << 0
 
     init(sequence: UInt64, source: String, rx: Int16 = 0, ry: Int16 = 0, rz: Int16 = 0,
          x: Int16 = 0, y: Int16 = 0, z: Int16 = 0, buttons: UInt32 = 0) {
