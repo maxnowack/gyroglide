@@ -4,7 +4,7 @@ import ServiceManagement
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
     let diagnostics = BridgeDiagnostics()
-    lazy var broadcaster = ReceiverBroadcaster(host: "127.0.0.1", port: 55732, diagnostics: diagnostics)
+    lazy var broadcaster = ReceiverBroadcaster(diagnostics: diagnostics)
     lazy var motionGen = SyntheticMotionGenerator(broadcaster: broadcaster, diagnostics: diagnostics)
     lazy var iphoneReceiver = UDPReceiver(port: 55731, diagnostics: diagnostics) { [weak self] frame in
         self?.broadcaster.send(frame: frame)

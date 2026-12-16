@@ -29,7 +29,7 @@ before making changes here.
 - **(MUST)** Verify relay and forwarding behaviour end to end with a
   synthetic mode before reaching for the phone: select Sine Rx or
   Orbit+Pan, and check the debug panel's counters and last-frame JSON and
-  the FreeCAD view. Synthetic input is deterministic and needs no device;
+  the view of each CAD app whose receiver runs. Synthetic input is deterministic and needs no device;
   it isolates a Bridge or plugin fault from a phone fault.
 - **(MUST)** A change to the iPhone path is additionally verified with the
   App on a physical iPhone (`app/AGENTS.md` §"Verifying a change"). The
@@ -49,10 +49,12 @@ is the Bridge's whole trust boundary.
 ## Ports and the single instance
 
 - **(MUST)** The ports are fixed: the Bridge listens on 55731 on all
-  interfaces and sends to `127.0.0.1:55732`, and advertises
-  `_gyroglide._tcp.` on 55731. Changing a port or the service type changes
-  the App (`app/AGENTS.md` §"Local network and discovery"), the plugin's
-  `DEFAULT_PORT` and `docs/ARCHITECTURE.md` in the same change set. A
+  interfaces, sends every frame to each CAD app receiver on `127.0.0.1` —
+  55732 (FreeCAD), 55733 (Rhino), listed in
+  `ReceiverBroadcaster.receiverPorts` — and advertises `_gyroglide._tcp.`
+  on 55731. Changing a port or the service type changes the App
+  (`app/AGENTS.md` §"Local network and discovery"), the receiving plugin's
+  port and `docs/ARCHITECTURE.md` in the same change set. A
   mismatch fails silently: frames go nowhere and nothing reports an error.
 - **(MUST)** A second Bridge instance — the agent's debug build beside the
   user's installed one — fails to bind 55731 and shows a failed state. Quit

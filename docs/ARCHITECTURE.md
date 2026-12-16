@@ -50,8 +50,8 @@ AppKit/SwiftUI macOS menu bar app (`de.unsou.GyroGlide-Bridge`, accessory
 activation policy, no Dock icon). Owns the iPhone listener
 (`UDPReceiver`, all interfaces, port 55731), the Bonjour advertisement
 (`_gyroglide._tcp.`), the choice of input source (iPhone or one of the
-synthetic modes in `SyntheticMotionGenerator`), the forwarding to FreeCAD
-(`ReceiverBroadcaster`), diagnostics (`BridgeDiagnostics`, debug panel) and
+synthetic modes in `SyntheticMotionGenerator`), the forwarding to every
+CAD app receiver (`ReceiverBroadcaster`), diagnostics (`BridgeDiagnostics`, debug panel) and
 launch at login (`SMAppService`). Starts listening and forwarding on launch.
 It owns no camera logic. Depends on nothing; the app and the plugin depend
 on it.
@@ -80,6 +80,15 @@ network. Connectionless: the app "connects" only by choosing a target
 service `_gyroglide._tcp.` published by the Bridge with
 `includesPeerToPeer`, which the app's `Info.plist` declares under
 `NSBonjourServices`.
+
+### Bridge → CAD app receivers
+
+The Bridge sends every frame to each receiver's fixed port on
+`127.0.0.1`: 55732 for the FreeCAD plugin, 55733 for the Rhino plugin
+(`ReceiverBroadcaster.receiverPorts`,
+`docs/adr/0008-rhino-is-driven-by-a-rhinocommon-plugin-on-its-own-port.md`).
+A receiver that is not running gets nothing and nothing reports it; with
+both running, both views move.
 
 ### Bridge → FreeCAD plugin
 
@@ -193,7 +202,7 @@ beside itself.
 
 ## Deployment shape
 
-One Bridge per Mac: the listener and the forwarding target are fixed ports,
-so a second Bridge instance fails to bind 55731. One plugin instance per
+One Bridge per Mac: the listener and the forwarding targets are fixed
+ports, so a second Bridge instance fails to bind 55731. One plugin instance per
 FreeCAD process; re-running the macro stops the running controller and
 reloads the module.
