@@ -2,11 +2,24 @@
 
 ## Status
 
-**2026-12-16: Phases 1 and 2 are built; Phase 3 (wiring the Bridge) is
-next. Until it lands, the committed plugins and the Bridge do not
-match: the plugins no longer snap or handle view bits, and the Bridge
-does not yet send `orient` or read `pose`, so the views menu and snapping
-do nothing.** Phase 2 thinned both plugins: they take `orient` (refused
+**2026-12-16: All three phases are built and verified through the Bridge
+by a probe standing in for the iPhone; what remains is the user's test on
+the iPhone, after the user confirms installing the App (the user asked to
+finish everything but the install).** Phase 3 wired the Bridge:
+`ViewCoordinator` (pure, 7 tests; the package now 24) and `ViewDirector`
+turn the view bits into `orient` per receiver and clear them from the
+forwarded frame, keep each receiver's `pose` from the output socket, run a
+`ViewSnapper` per receiver, and end a stream after 150 ms without an
+iPhone frame; a frame that does not move starts no stream, so a view
+chosen from the menu does not vibrate. The App dropped `TurnSpeed`
+(16 tests). The probe, with FreeCAD and Rhino 9 restarted on the new
+plugins: Front from the menu landed exactly in both; a fast sweep through
+Front gave nothing; a slow approach held 0.5 s gave one detent per
+receiver and, after a drift inside the release cone, a snap onto Front;
+turning on to about 24° gave an exit and no snap; "level" kept the
+direction and put the up on Z in both (FreeCAD forward (0.42, 0.91, 0),
+Rhino (0.41, 0.91, 0)); a forged `pose` from another port was logged and
+dropped. Phase 2 thinned both plugins: they take `orient` (refused
 unless both vectors are three finite numbers of unit length and at right
 angles within 1e-3) and animate onto it over 0.25 s, and report `pose`
 to the frames' sender whenever the camera's direction changed by more
@@ -24,8 +37,7 @@ the rule in `AGENTS.md` §"Conventions shared by every unit of one stack".
 Before Phase 2, snapping ran in the plugins as built in Phase 3b of
 `plans/done/IPHONE_CONTROL_UX.md`; a dwell-and-release-cone version of it
 in the plugins was built and discarded on the user's decision, in favor of
-this plan. The running test setup (FreeCAD, Rhino) still has the Phase 3b
-plugins loaded until it is restarted for Phase 3.
+this plan.
 
 ## Problem
 

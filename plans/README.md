@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| [THIN_RECEIVERS](THIN_RECEIVERS.md) | The CAD plugins only move and report the camera; the Bridge decides standard views and snapping (dwell, release cone) | Phases 1–2 built; Phase 3 next |
+| [THIN_RECEIVERS](THIN_RECEIVERS.md) | The CAD plugins only move and report the camera; the Bridge decides standard views and snapping (dwell, release cone) | Built and probe-verified; the user's iPhone test is open |
 
 ## Implemented (`plans/done/`)
 
