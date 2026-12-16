@@ -2,8 +2,10 @@
 
 ## Status
 
-**In progress (2026-12-16): phases 1–3 built; release 1.2.0 waits for
-the user's yes.** Done: the plain menu, the setup window (looked at
+**In progress (2026-12-16): released as 1.2.0** (tag `v1.2.0`, GitHub
+release with `Gyroglide.dmg` and `appcast.xml`, published at the user's
+word "Ja, veröffentlichen"); the feed answers at
+`releases/latest/download/appcast.xml`. Done: the plain menu, the setup window (looked at
 rendered on all four pages, `bridge/e2e/setup.md`), the accent taken from
 the icon, Sparkle with a daily check and **Check for Updates…**, the
 release script writing a signed `appcast.xml` (signature verified with
