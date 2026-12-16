@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Where the guide's download links point: the latest GitHub release and
-/// the install guide's sections (plans/RELEASE_1_0.md). The downloads are
+/// the install guide's sections (plans/done/RELEASE_1_0.md). The downloads are
 /// for the Mac, so they lead to pages, not to the zips; a nil link shows a
 /// note instead of a dead link.
 enum DownloadLinks {

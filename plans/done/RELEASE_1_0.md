@@ -2,8 +2,11 @@
 
 ## Status
 
-**2026-12-16: Built, notarized and uploaded; publishing to GitHub waits
-for the user.** Done: every unit is 1.0.0; the App is TestFlight-ready and
+**2026-12-16: Implemented; done.** The tag `v1.0.0` and `main` are pushed
+and the GitHub release "Gyroglide 1.0.0" lists the three zips (the user
+said "Ja"). The repository stays private until the user switches it; that
+step is the user's, and until then the `latest/download` links resolve
+for nobody else. Done: every unit is 1.0.0; the App is TestFlight-ready and
 build 1.0.0 (1) is uploaded to App Store Connect; the Bridge zip is
 notarized and stapled (`spctl`: accepted, Notarized Developer ID); the
 three zips were unpacked as a download would be and the released Bridge
@@ -15,11 +18,6 @@ group "Internal" (all builds) exists with the account holder invited by
 email, as the user asked; build 1 carries the "What to Test" notes. README,
 `docs/INSTALL.md`, `docs/PRIVACY.md`, `docs/RELEASE.md` and ADR 0011 are
 written.
-
-Open: push `main` and the tag `v1.0.0`, and create the GitHub release with
-the three zips — asked of the user first. The user switches the
-repository to public; until then the setup guide's links, the privacy URL
-and the release page are not reachable for anyone else.
 
 Decisions on the way: the user confirmed the plan ("Ja, starten"), chose
 1.0.0 for every unit, the existing Icon Composer icon, a public

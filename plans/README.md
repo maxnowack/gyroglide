@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| [RELEASE_1_0](RELEASE_1_0.md) | Release 1.0.0: the Bridge and both plugins as GitHub release assets, the App through TestFlight, install guides | In progress |
+| — | No open plan | |
 
 ## Implemented (`plans/done/`)
 
@@ -20,6 +20,7 @@ change; the authoritative status description always lives in the plan's own
 | [IPHONE_CONTROL_UX](done/IPHONE_CONTROL_UX.md) | iPhone steering as a 3D mouse: velocity protocol v1, grip zones, one-handed grab and turn, standard views and snapping with haptic feedback | 2026-12 |
 | [RHINO_RECEIVER](done/RHINO_RECEIVER.md) | Rhino 8 and 9 for Mac as a second receiver: a RhinoCommon plugin on UDP 55733, the Bridge sending to both | 2026-12 |
 | [THIN_RECEIVERS](done/THIN_RECEIVERS.md) | The CAD plugins only move and report the camera; the Bridge decides standard views and snapping (dwell, release cone) | 2026-12 |
+| [RELEASE_1_0](done/RELEASE_1_0.md) | Release 1.0.0: GitHub release with the notarized Bridge and both plugins, TestFlight build 1, App Store listing draft | Done 2026-12-16 |
 
 ## Known open work without a plan yet
 
