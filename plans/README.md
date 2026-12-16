@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| — | No open plan | |
+| [BRIDGE_INSTALLS_PLUGINS](BRIDGE_INSTALLS_PLUGINS.md) | One DMG: the Bridge carries the FreeCAD and Rhino plugins and installs or updates them | Not started |
 
 ## Implemented (`plans/done/`)
 
