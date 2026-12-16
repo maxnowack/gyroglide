@@ -8,7 +8,7 @@
 Protocol v0 (ADR 0003, `docs/ARCHITECTURE.md` §"Contracts") carries the
 phone's absolute attitude in degrees. The plugin takes the first frame of
 a stream as a baseline and orbits the camera by the difference. The user
-judged the result usable but not intuitive (`plans/IPHONE_CONTROL_UX.md`
+judged the result usable but not intuitive (`plans/done/IPHONE_CONTROL_UX.md`
 §"Problem"). The causes that sit in the contract are these:
 
 - **Limited range.** An absolute angle caps every turn at what the wrist

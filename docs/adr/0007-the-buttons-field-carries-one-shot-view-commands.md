@@ -5,7 +5,7 @@
 
 ## Context
 
-Phase 2 of `plans/IPHONE_CONTROL_UX.md` adds a double tap that fits all.
+Phase 2 of `plans/done/IPHONE_CONTROL_UX.md` adds a double tap that fits all.
 "Fit all" is a command, not a speed, so it does not fit the six axes of
 protocol v1 (ADR 0004). Since v0 the frame has carried a `buttons` integer
 that nothing reads.

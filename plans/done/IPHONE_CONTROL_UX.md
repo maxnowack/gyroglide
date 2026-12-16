@@ -2,8 +2,30 @@
 
 ## Status
 
-**2026-12-16: Phase 3a is built and awaits the user's test on the
-iPhone; Phase 3b is built and awaits the user's test on the iPhone.**
+**2026-12-16: Implemented. All phases are done and were tested by the
+user on the iPhone against FreeCAD and Rhino.**
+
+Final changes after the device test of Phase 3b (2026-12-16):
+
+- **Tilt mode descoped and removed.** The user decided, after trying it:
+  "Tilt können wir komplett rausschmeißen, das kann man nicht gut
+  benutzen." `TiltMapper`, the Grab/Tilt switch and the tilt tuning are
+  gone; grab and turn is the App's one way of turning. The open item "the
+  final tilt values" is void.
+- **Haptics.** The device test found the detent and snap impacts too
+  weak to tell from the tap haptics; they are now Core Haptics patterns of
+  their own (`docs/DESIGN.md`), which the user confirmed.
+- **Snap once.** Holding a still phone at a standard view snapped under
+  the thumb and knocked again after each wobble, because the receivers
+  took a held phone's zero frames for the end of the stream. Only the end
+  of the stream (no frame for 150 ms) snaps now, and leaving a cone sends
+  a new `exit` event the App plays as a softer rumble, as the user asked
+  (ADR 0009, addendum). On the user's wish the landing itself no longer
+  vibrates. Checked: 45 FreeCAD, 56 Rhino and 16 App tests;
+  a probe holding still at front through the Bridge got one detent and
+  one snap from each receiver, against two snaps before.
+- Phase 3a's header and setup guide were accepted by the user on the
+  device ("Guide klappt").
 
 Phase 3b, as built (2026-12-16, ADR 0009): FreeCAD and Rhino run the
 standard views, "level the horizon" and snapping and report detents and

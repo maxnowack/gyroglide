@@ -40,7 +40,7 @@ contract is unchanged.
 - **The horizon.** Combined motions can tilt the horizon over time, and
   the user levels it by rolling back. A one-touch "level the horizon"
   action belongs with the standard views in Phase 3 of
-  `plans/IPHONE_CONTROL_UX.md`.
+  `plans/done/IPHONE_CONTROL_UX.md`.
 - **Left and right.** These always mean the screen's up axis, upside down
   included, so they never flip.
 - **Choosing the mode.** Phase 2 can offer free and turntable as a user
