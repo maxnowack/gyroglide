@@ -21,9 +21,12 @@ All four units carry one version, `MAJOR.MINOR.PATCH`, and the release
 tag is `v<version>`. A unit that did not change still carries the new
 number, so a user never has to match versions across parts.
 
-- **App** and **Bridge**: `MARKETING_VERSION` in each Xcode project;
-  `CURRENT_PROJECT_VERSION` is the build number, raised for every upload
-  to App Store Connect.
+- **App** and **Bridge**: `MARKETING_VERSION` in each Xcode project. The
+  App's `CURRENT_PROJECT_VERSION` is the build number, raised for every
+  upload to App Store Connect. The Bridge's is
+  `MAJOR*10000 + MINOR*100 + PATCH` (1.2.0 → 10200), because Sparkle
+  compares it to decide what is newer; `scripts/release.sh` refuses any
+  other (`docs/adr/0013-the-bridge-updates-itself-with-sparkle.md`).
 - **FreeCAD plugin**: `__version__` in `freecad/gyroglide_freecad.py`,
   shown in its load message and in `status()`.
 - **Rhino plugin**: `<Version>` in
@@ -43,14 +46,17 @@ protocol.
 ## Release procedure
 
 What it needs: the Developer ID and Apple Distribution certificates in
-the keychain, the .NET SDK, `gh` signed in, `fastlane`, and the team's App
+the keychain, the Sparkle update key in the login keychain (account
+`gyroglide`; restore it from the 1Password item "Gyroglide Sparkle update
+key" with Sparkle's `generate_keys --account gyroglide -f <file>`), the .NET SDK, `gh` signed in, `fastlane`, and the team's App
 Store Connect API key (key id, issuer id and the `.p8` file). The key has
 no permission for Xcode's cloud signing, so the App is signed with the
 local Apple Distribution certificate and an App Store profile that
 `fastlane sigh` creates with the key.
 
 1. Bump the version in every unit (§"Versioning") and commit.
-2. Build `Gyroglide.dmg` (the Bridge with both plugins inside), with the
+2. Build `Gyroglide.dmg` (the Bridge with both plugins inside) and the
+   signed Sparkle feed `appcast.xml`, with the
    API key in the environment so it is notarized. It needs Rhino 8 or 9
    installed, for its `yak`:
    `ASC_KEY_PATH=… ASC_KEY_ID=… ASC_ISSUER_ID=… scripts/release.sh <out>`,
@@ -70,7 +76,9 @@ local Apple Distribution certificate and an App Store profile that
    (`-authenticationKeyPath`, `-authenticationKeyID`,
    `-authenticationKeyIssuerID`).
 5. Push `main` and the tag `v<version>`, then
-   `gh release create v<version> <out>/Gyroglide.dmg` with notes written
+   `gh release create v<version> <out>/Gyroglide.dmg <out>/appcast.xml`; a
+   release without its `appcast.xml` stops every Bridge from seeing
+   later ones with notes written
    from the commits since the last tag.
 6. Upload the listing from `marketing/` (`marketing/README.md`) with
    `fastlane deliver --metadata_path … --screenshots_path …

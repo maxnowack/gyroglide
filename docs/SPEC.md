@@ -191,11 +191,10 @@ Verified by: *(no plan yet)*
 
 ### Install the CAD plugins (Bridge)
 
-The Bridge carries the plugin for each supported CAD app and installs it.
-On its first start of a version it offers, once, to install the plugin
-into every CAD app it found that lacks the current one; its menu lists
-each CAD app under **CAD Plugins** with its state and installs or updates
-it on a click.
+The Bridge carries the plugin for each supported CAD app and installs it,
+from its setup window or from a menu line that appears while a plugin is
+missing or older. After an update of the Bridge it offers, once, to
+update older plugins.
 
 Acceptance criteria:
 
@@ -207,6 +206,41 @@ Acceptance criteria:
   install.
 - A failed install names the CAD app and the reason; nothing half
   installed is left behind.
+
+Verified by: *(no plan yet)*
+
+### Set up the Mac side (Bridge)
+
+On its first start the Bridge opens a setup window that explains the
+three parts (iPhone app, Bridge, CAD plugin), shows a QR code for the
+iPhone app, installs the plugins and waits for the iPhone, and offers to
+start the Bridge at login.
+
+Acceptance criteria:
+
+- The window opens on the first start and not again once closed; **Set
+  Up Gyroglide…** reopens it.
+- With FreeCAD and Rhino installed, the CAD page lists both with their
+  state; with neither, it says so, links to both and welcomes pull
+  requests for other CAD apps.
+- The Connect page shows the check within a second of the iPhone's first
+  frame.
+- **Start automatically** registers the Bridge as a login item only when
+  turned on.
+
+Verified by: `bridge/e2e/setup.md`
+
+### Update the Bridge (Bridge)
+
+The Bridge checks GitHub once a day for a newer release and offers it in
+Sparkle's window; **Check for Updates…** checks at once. An update is
+installed only if its signature matches the key built into the Bridge.
+
+Acceptance criteria:
+
+- A newer release in the feed is offered with its version and notes; an
+  equal or older one is not.
+- A disk image whose signature does not match is refused.
 
 Verified by: *(no plan yet)*
 

@@ -58,7 +58,10 @@ launch at login (`SMAppService`), and the CAD plugins: it carries them in
 FreeCAD's addon into `Mod/Gyroglide` of each
 `~/Library/Application Support/FreeCAD/v<major>-<minor>/`, Rhino's
 package through that Rhino's own Yak
-(`docs/adr/0012-the-bridge-carries-and-installs-the-cad-plugins.md`).
+(`docs/adr/0012-the-bridge-carries-and-installs-the-cad-plugins.md`),
+the first-start setup window (`SetupWindow`), and its own updates through
+Sparkle, which reads the signed `appcast.xml` of the latest GitHub release
+once a day (`docs/adr/0013-the-bridge-updates-itself-with-sparkle.md`).
 Starts listening and forwarding on launch.
 It owns the view logic, not the camera
 (`docs/adr/0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md`):

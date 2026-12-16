@@ -152,15 +152,29 @@ the G is the brand.
   once the view has stayed on it. VoiceOver offers "Fit all" as
   an action on the surface, and the views button as "Views".
 - **Bridge · Menu** (`bridge/GyroGlide Bridge/AppDelegate.swift`) — the
-  status-item menu. Its **CAD Plugins** section has one line per CAD app
-  found, saying what to do or what is true: "Install FreeCAD Plugin",
-  "Update Rhino 9 Plugin (1.0.0 → 1.1.0)", "FreeCAD Plugin 1.1.0 ✓"
-  (disabled), "FreeCAD: open it once, then install the plugin"
-  (disabled), or "No FreeCAD or Rhino found". Installing shows a standard
-  alert with the result, naming the apps to restart.
-- **Bridge · Plugin offer** — once per Bridge version, when a found CAD
-  app lacks the current plugin, a standard alert asks "Install the
-  Gyroglide plugin for FreeCAD and Rhino 9?" with **Install** (default)
-  and **Not Now**; the menu offers it again any time.
+  status-item menu, written for the person using Gyroglide, not for a
+  developer. From the top: one status line with a small dot in a semantic
+  colour ("iPhone connected" green, "Waiting for your iPhone" tertiary,
+  "Test motion: …" accent, "Paused" orange, "Another Gyroglide Bridge is
+  running" red); a line per plugin that needs an action ("Install FreeCAD
+  Plugin…", "Update Rhino 9 Plugin…") and none otherwise; "Set Up
+  Gyroglide…", "Check for Updates…", "Open at Login" (checkmark);
+  **Advanced** (input source with the test motions, "Send to CAD Apps",
+  each plugin's version, Debug Panel); "Quit Gyroglide Bridge" (⌘Q).
+  Installing from the menu shows a standard alert with the result, naming
+  the apps to restart.
+- **Bridge · Setup window** (`bridge/GyroGlide Bridge/SetupWindow.swift`)
+  — 560 × 460 pt, four pages with page dots and Back / Continue (Done on
+  the last): Welcome (the app icon, iPhone → Bridge → CAD plugin), iPhone
+  (QR code for the TestFlight link), CAD app (each CAD app found with
+  Ready / Not installed / Update from … / Open it once first, one
+  **Install Plugins** button, links to FreeCAD and Rhino when none is
+  found, "Pull requests are welcome"), Connect (a spinner that turns into
+  "Your iPhone is connected", and a **Start automatically** switch).
+  Opens on the first start; closing it counts as finished.
+- **Bridge · Plugin offer** — once per Bridge version after the setup was
+  finished, when a found CAD app has an older plugin, a standard alert
+  asks "Install the Gyroglide plugin for …?" with **Install** (default)
+  and **Not Now**.
 - **Bridge · Debug panel** (`bridge/GyroGlide Bridge/DebugPanelView.swift`)
   — status, rate, axes, counters, last frame JSON, frame log.

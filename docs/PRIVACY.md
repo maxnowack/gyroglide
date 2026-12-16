@@ -5,9 +5,14 @@ policy, the one the App's TestFlight and App Store listing link to.
 
 Gyroglide does not collect, store or share any personal data.
 
-- **No accounts, no analytics, no tracking, no advertising.** The App, the
-  Bridge and the plugins contain no third-party SDKs and contact no
-  server, ours or anyone else's.
+- **No accounts, no analytics, no tracking, no advertising.** The App and
+  the plugins contact no server, ours or anyone else's.
+- **Update checks.** Once a day, and when you choose **Check for
+  Updates…**, the Bridge downloads the list of releases from GitHub
+  (`github.com/maxnowack/gyroglide`) with the open-source updater Sparkle.
+  The request carries nothing but what any download does (your IP address
+  and the Bridge's version, as seen by GitHub); Sparkle's optional system
+  profile is off. GitHub's own privacy policy applies to that request.
 - **Motion stays on your network.** While you hold the control surface,
   the App sends your phone's rotation and your touch gestures as speeds
   to the Gyroglide Bridge on your Mac, over your local Wi-Fi. The Bridge
