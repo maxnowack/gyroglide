@@ -13,9 +13,11 @@ and that the App's setup guide can link to.
 
 Alternatives considered:
 
-- **Mac App Store for the Bridge.** Rejected: it would have to be
-  sandboxed, and a sandboxed app cannot send to other apps' loopback
-  ports without entitlements review; the Bridge is a small utility.
+- **Mac App Store for the Bridge.** Possible: sandboxed, the Bridge needs
+  only the standard network server and client entitlements, and its log
+  moves into its container. Deferred, not rejected: it adds a sandbox
+  migration and an App Review to the first release, and the plugins
+  still come from GitHub, which the store cannot deliver.
 - **Homebrew cask, FreeCAD Addon Manager, Rhino package manager (Yak).**
   Each is a further listing to maintain and review; worth it once there
   are users asking for it, not for the first release.
