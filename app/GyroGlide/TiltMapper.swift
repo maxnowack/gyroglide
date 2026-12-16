@@ -13,11 +13,11 @@ final class TiltMapper {
     /// Rotation speed at full tilt, °/s.
     var maxDegreesPerSecond: Double = 120
     /// Tilt per axis that does nothing, degrees.
-    var deadzoneDegrees: Double = 5
+    var deadzoneDegrees: Double = 2
     /// Exponent of the speed curve: 1 is linear, higher is finer near neutral.
     var curve: Double = 2.0
     /// Tilt beyond the deadzone that reaches full speed, degrees.
-    var fullTiltDegrees: Double = 30
+    var fullTiltDegrees: Double = 10
 
     private var frame = ScreenFrame()
     /// Rotation from the neutral pose to the current one, in device coordinates.

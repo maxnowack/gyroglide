@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| [IPHONE_CONTROL_UX](IPHONE_CONTROL_UX.md) | iPhone steering as a 3D mouse: velocity protocol v1, grip zones, grab vs. tilt-rate modes, haptics | Phase 2 implemented, awaiting the user's mode trial |
+| [IPHONE_CONTROL_UX](IPHONE_CONTROL_UX.md) | iPhone steering as a 3D mouse: velocity protocol v1, grip zones, grab vs. tilt-rate modes, haptics | Phase 2 done (grab is the default); Phase 3 next |
 
 ## Implemented (`plans/done/`)
 

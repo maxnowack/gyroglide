@@ -35,6 +35,7 @@ struct TuningView: View {
     @AppStorage(TuningKey.tiltMaxSpeed) private var tiltMaxSpeed = TuningDefault.tiltMaxSpeed
     @AppStorage(TuningKey.tiltDeadzone) private var tiltDeadzone = TuningDefault.tiltDeadzone
     @AppStorage(TuningKey.tiltCurve) private var tiltCurve = TuningDefault.tiltCurve
+    @AppStorage(TuningKey.tiltFullTilt) private var tiltFullTilt = TuningDefault.tiltFullTilt
     @AppStorage(TuningKey.panSpeed) private var panSpeed = TuningDefault.panSpeed
     @AppStorage(TuningKey.zoomSpeed) private var zoomSpeed = TuningDefault.zoomSpeed
 
@@ -45,7 +46,10 @@ struct TuningView: View {
             }
             Section("Tilt for speed") {
                 slider("Top speed", value: $tiltMaxSpeed, in: 30...360, format: "%.0f °/s")
-                slider("Deadzone", value: $tiltDeadzone, in: 0...15, format: "%.0f°")
+                slider("Deadzone", value: $tiltDeadzone, in: 0...10, format: "%.1f°")
+                slider(
+                    "Full speed at", value: $tiltFullTilt, in: 3...40,
+                    format: "%.0f° beyond the deadzone")
                 slider("Curve", value: $tiltCurve, in: 1...3, format: "%.1f")
             }
             Section("Fingers") {
@@ -58,6 +62,7 @@ struct TuningView: View {
                     tiltMaxSpeed = TuningDefault.tiltMaxSpeed
                     tiltDeadzone = TuningDefault.tiltDeadzone
                     tiltCurve = TuningDefault.tiltCurve
+                    tiltFullTilt = TuningDefault.tiltFullTilt
                     panSpeed = TuningDefault.panSpeed
                     zoomSpeed = TuningDefault.zoomSpeed
                 }
@@ -89,6 +94,7 @@ enum TuningKey {
     static let tiltMaxSpeed = "steering.tilt.maxSpeed"
     static let tiltDeadzone = "steering.tilt.deadzone"
     static let tiltCurve = "steering.tilt.curve"
+    static let tiltFullTilt = "steering.tilt.fullTilt"
     static let panSpeed = "steering.finger.panSpeed"
     static let zoomSpeed = "steering.finger.zoomSpeed"
 }
@@ -96,8 +102,9 @@ enum TuningKey {
 enum TuningDefault {
     static let grabGain = 2.0
     static let tiltMaxSpeed = 120.0
-    static let tiltDeadzone = 5.0
+    static let tiltDeadzone = 2.0
     static let tiltCurve = 2.0
+    static let tiltFullTilt = 10.0
     static let panSpeed = 0.3
     static let zoomSpeed = 0.005
 }

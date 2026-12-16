@@ -22,6 +22,7 @@ struct TouchControlView: View {
     @AppStorage(TuningKey.tiltMaxSpeed) private var tiltMaxSpeed = TuningDefault.tiltMaxSpeed
     @AppStorage(TuningKey.tiltDeadzone) private var tiltDeadzone = TuningDefault.tiltDeadzone
     @AppStorage(TuningKey.tiltCurve) private var tiltCurve = TuningDefault.tiltCurve
+    @AppStorage(TuningKey.tiltFullTilt) private var tiltFullTilt = TuningDefault.tiltFullTilt
     @AppStorage(TuningKey.panSpeed) private var panSpeed = TuningDefault.panSpeed
     @AppStorage(TuningKey.zoomSpeed) private var zoomSpeed = TuningDefault.zoomSpeed
 
@@ -160,6 +161,7 @@ struct TouchControlView: View {
         steering.tilt.maxDegreesPerSecond = tiltMaxSpeed
         steering.tilt.deadzoneDegrees = tiltDeadzone
         steering.tilt.curve = tiltCurve
+        steering.tilt.fullTiltDegrees = tiltFullTilt
         steering.panPercentPerPoint = panSpeed
         steering.zoomEFoldsPerPoint = zoomSpeed
     }

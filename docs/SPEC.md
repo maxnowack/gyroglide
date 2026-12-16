@@ -84,7 +84,7 @@ How motion turns the model is the mode, chosen on the control page:
   re-grabs to turn further.
 - **Tilt:** touch-down takes the pose as neutral; the tilt beyond a
   deadzone sets the speed along a progressive curve, up to a top speed at
-  35° by default; holding still at a tilt keeps turning.
+  12° by default; holding still at a tilt keeps turning.
 
 The settings' tuning page sets the turn gain, the tilt top speed,
 deadzone and curve, and the pan and zoom speeds; the values persist on the

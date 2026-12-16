@@ -2,8 +2,8 @@
 
 ## Status
 
-**2026-12-16: Phase 2 is implemented and installed on the user's iPhone;
-the user's trial of both modes and the decision are open.** Phase 1 is
+**2026-12-16: Phase 2 is done. Grab is the default mode, and the tilt
+values are still being tuned. Phase 3 is next.** Phase 1 is
 complete except for the Bridge-menu check below.
 
 Phase 2, as built:
@@ -60,8 +60,14 @@ one-handed operation, and the controls changed accordingly:
 
 Steering tests: 15 pass.
 
-Not yet done in Phase 2: the user tries both modes and decides (DoD 1 and
-3).
+**2026-12-16, the user's decision (DoD 3):** Grab stays the default, and
+both modes are kept. Tilt was too coarse for a phone tipped on the desk,
+where a tilt of about 10° should already be fast. Its defaults are now a
+2° deadzone and full speed 10° beyond it, and a "Full speed at" slider is
+added. The final tilt values are still to be settled by trying them.
+
+Phase 2 is complete apart from those tilt values, which carry into
+Phase 3.
 
 ---
 

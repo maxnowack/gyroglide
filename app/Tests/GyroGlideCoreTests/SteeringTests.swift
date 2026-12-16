@@ -74,13 +74,13 @@ final class TiltModeTests: XCTestCase {
         let gravity = SIMD3<Double>(0, -sin(39.2 * degree), -cos(39.2 * degree))
         let held = s.axes(
             sample: sample(.zero, gravity: gravity, at: 0.6), touch: TouchSnapshot(), now: 0.6)
-        // Beyond 5° + 30° the tilt is full → 120 °/s = 60 counts.
+        // Beyond 2° + 10° the tilt is full → 120 °/s = 60 counts.
         XCTAssertEqual(held.rx, 60, accuracy: 1)
         XCTAssertEqual(held.ry, 0, accuracy: 0.5)
     }
 
     func testTiltInsideTheDeadzoneDoesNothing() {
-        let r = drive(tiltSteering(), rate: SIMD3(0, 0, 8 * degree), seconds: 0.5)  // 4° of turn
+        let r = drive(tiltSteering(), rate: SIMD3(0, 0, 3 * degree), seconds: 0.5)  // 1.5° of turn
         XCTAssertEqual(r, WireAxes.zero)
     }
 
@@ -91,9 +91,9 @@ final class TiltModeTests: XCTestCase {
 
     func testTheCurveIsProgressive() {
         let t = TiltMapper()
-        XCTAssertEqual(t.speedLevel(5), 0)
-        XCTAssertEqual(t.speedLevel(20), 0.25, accuracy: 1e-9)  // (15/30)^2
-        XCTAssertEqual(t.speedLevel(-35), -1)
+        XCTAssertEqual(t.speedLevel(2), 0)
+        XCTAssertEqual(t.speedLevel(7), 0.25, accuracy: 1e-9)  // (5/10)^2
+        XCTAssertEqual(t.speedLevel(-12), -1)
         XCTAssertEqual(t.speedLevel(90), 1)
     }
 }
