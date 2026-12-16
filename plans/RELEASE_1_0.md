@@ -10,7 +10,9 @@ three zips were unpacked as a download would be and the released Bridge
 drove FreeCAD through the zipped macro (detent, snap and exit reported);
 the Rhino zip holds the same `.rhp` that was verified in Rhino (identical
 hash). The listing (texts, categories, privacy URL, five 6.9" screenshots)
-is uploaded to App Store Connect as a draft, not submitted. README,
+is uploaded to App Store Connect as a draft, not submitted. The internal TestFlight
+group "Internal" (all builds) exists with the account holder invited by
+email, as the user asked; build 1 carries the "What to Test" notes. README,
 `docs/INSTALL.md`, `docs/PRIVACY.md`, `docs/RELEASE.md` and ADR 0011 are
 written.
 
