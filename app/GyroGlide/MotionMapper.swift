@@ -4,13 +4,7 @@ import Foundation
 /// the way the phone turns, as protocol v1 screen-space speeds
 /// (docs/adr/0004-motion-frames-carry-screen-space-velocities.md).
 ///
-/// The phone's rotation rate is expressed in a frame built from gravity and
-/// the direction the phone points at when the user grabs (its top edge or
-/// its back, whichever is more horizontal), so the meaning of each turn does
-/// not depend on how the phone is held or which way the user faces. That
-/// direction is fixed in the room for the whole grab and carried along with
-/// the gyro; re-deriving it from the pose would flip it by 180° once the
-/// phone tips past 45° beyond upright, and the model would turn back.
+/// The phone's rotation rate is read in the screen's frame (`ScreenFrame`).
 final class MotionMapper {
     /// Model degrees per phone degree.
     var gain: Double = 2.0
@@ -24,18 +18,12 @@ final class MotionMapper {
 
     typealias Axes = (rx: Int16, ry: Int16, rz: Int16, x: Int16, y: Int16, z: Int16)
 
-    /// A late sample never carries the pointing direction further than this.
-    static let maxSampleInterval: TimeInterval = 0.1
-
     private var smoothed = SIMD3<Double>(repeating: 0)
-    /// The grab's pointing direction in device coordinates, horizontal in the room.
-    private var forward: SIMD3<Double>?
-    private var lastTimestamp: TimeInterval?
+    private var frame = ScreenFrame()
 
     func reset() {
         smoothed = SIMD3(repeating: 0)
-        forward = nil
-        lastTimestamp = nil
+        frame.reset()
     }
 
     func map(_ sample: MotionSample) -> Axes {
@@ -54,42 +42,7 @@ final class MotionMapper {
     /// The phone's rotation rate about the screen's right, up and toward-viewer
     /// axes, rad/s, or nil without gravity.
     func screenRate(_ sample: MotionSample) -> SIMD3<Double>? {
-        let gravityLength = sample.gravity.length
-        guard gravityLength > 0.1 else { return nil }
-        let up = -sample.gravity / gravityLength
-        let w = sample.rotationRate
-
-        var direction: SIMD3<Double>
-        if let previous = forward, let last = lastTimestamp {
-            // A direction fixed in the room turns the other way in device
-            // coordinates: d/dt v = -ω × v.
-            let dt = min(max(sample.timestamp - last, 0), Self.maxSampleInterval)
-            direction = Self.horizontal(previous - w.cross(previous) * dt, up)
-        } else {
-            direction = Self.grabDirection(up)
-        }
-        lastTimestamp = sample.timestamp
-        guard direction.length > 1e-6 else { return nil }
-        direction /= direction.length
-        forward = direction
-
-        let right = direction.cross(up)
-        let toward = -direction
-        return SIMD3(w.dot(right), w.dot(up), w.dot(toward))
-    }
-
-    /// Where the phone points when grabbed, horizontal in the room.
-    static func grabDirection(_ up: SIMD3<Double>) -> SIMD3<Double> {
-        // Held flat, the top edge (+y) points at the monitor; held upright,
-        // the back (-z) does. Their horizontal parts add up in between.
-        let pointing = horizontal(SIMD3(0, 1, 0), up) + horizontal(SIMD3(0, 0, -1), up)
-        if pointing.length > 0.2 { return pointing }
-        // Tipped so far that both cancel: the phone's x axis is then nearly
-        // horizontal and is the screen's right.
-        return up.cross(horizontal(SIMD3(1, 0, 0), up))
-    }
-    static func horizontal(_ v: SIMD3<Double>, _ up: SIMD3<Double>) -> SIMD3<Double> {
-        v - up * v.dot(up)
+        frame.update(sample)?.components(sample.rotationRate)
     }
 
     private func count(_ v: Double) -> Int16 {
