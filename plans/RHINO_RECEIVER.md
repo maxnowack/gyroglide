@@ -35,10 +35,12 @@ As built:
   UI thread, because disposing a socket that a blocking receive waits on
   hangs on macOS. The receive loop now awaits a cancellable
   `ReceiveAsync` (`rhino/AGENTS.md` §"Rhino's UI thread").
-- **Found, not fixed:** with Rhino in the background, macOS throttles its
-  timer to about 16 ticks a second (62 in front), and the view turns
-  about half as far, in steps. In use Rhino is normally in front. Whether
-  FreeCAD behaves the same is not measured.
+- **Found and fixed (2026-12-16, `2a0aa2a`):** with no Rhino window
+  visible, macOS App Nap throttled the timer to about 12 ticks a second
+  (62 in front), and the view turned about half as far, in steps. While
+  a stream runs and for 2 s after, the plugin now holds a user-initiated,
+  latency-critical activity (`NapGuard`); hidden it measured 62.5 ticks a
+  second. FreeCAD was measured unaffected.
 
 Open for Phase 3: Rhino 8 (not installed here), the stream through the
 Bridge's synthetic modes and the iPhone.
