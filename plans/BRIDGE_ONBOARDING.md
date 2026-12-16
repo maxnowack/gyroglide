@@ -41,6 +41,23 @@ reopens it. Four pages, Back and Continue at the bottom:
 4. **Connect** — "Open Gyroglide on your iPhone and choose this Mac";
    turns into a check once frames arrive. "Open at Login" toggle. Done.
 
+The Connect page offers **Open Gyroglide Bridge at login** (the user
+asked for it on 2026-12-16) as a switch with one line of why; macOS
+registers the login item only when the user turns it on.
+
+### Updates with Sparkle
+
+The user asked on 2026-12-16 for updates through Sparkle. Sparkle 2 is
+added as a Swift package; the Bridge checks once a day and offers a new
+version in Sparkle's standard window, and the menu gets **Check for
+Updates…**. The feed is `appcast.xml`, a release asset like the disk image,
+so `releases/latest/download/appcast.xml` always names the newest
+release. Updates are signed with an EdDSA key: its public half is in the
+Bridge's Info.plist, its private half in the release Mac's keychain (and a
+backup the user keeps). `scripts/release.sh` signs the disk image and
+writes the appcast. This is a new framework and a new update channel, so
+it gets an ADR.
+
 After the setup has been finished once, a new Bridge version with older
 plugins keeps the existing one-time alert.
 
@@ -51,7 +68,10 @@ plugins keeps the existing one-time alert.
 2. **Setup window** — opens on first start, detects FreeCAD, Rhino and
    neither (checked against a temporary home with `PluginInstaller`),
    installs plugins inline, shows the check when the iPhone sends.
-3. **Docs and check** — `docs/DESIGN.md`, `docs/SPEC.md`,
+3. **Updates** — Sparkle added; a 1.2.0 Bridge sees a test appcast with a
+   newer version and offers it; the release script writes and signs the
+   appcast; ADR written.
+4. **Docs and check** — `docs/DESIGN.md`, `docs/SPEC.md`,
    `docs/INSTALL.md`, a Bridge end-to-end plan in `bridge/e2e/`; build
    without new warnings, `swift test` green; the user looks at menu and
    setup window (the menu bar is out of reach for the agent's tools).

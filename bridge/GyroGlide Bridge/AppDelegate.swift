@@ -30,6 +30,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var menuPluginTargets: [CADPluginTarget] = []
     private var installingPlugins = false
     private static let pluginOfferKey = "pluginOfferVersion"
+    private static let setupDoneKey = "setupDone"
+    private lazy var setupController: SetupWindowController = {
+        let model = SetupModel(
+            installer: pluginInstaller,
+            isReceiving: { [weak self] in self?.iphoneReceiver.isReceiving ?? false },
+            install: { [weak self] targets, done in self?.installPlugins(targets, done: done) })
+        let controller = SetupWindowController(model: model)
+        controller.onFinish = {
+            UserDefaults.standard.set(true, forKey: AppDelegate.setupDoneKey)
+            UserDefaults.standard.set(AppDelegate.version, forKey: AppDelegate.pluginOfferKey)
+        }
+        return controller
+    }()
     static let version =
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
 
@@ -75,8 +88,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         debugLog("AppDelegate started")
 
-        // Offer the CAD plugins once per Bridge version, after the menu is up.
-        DispatchQueue.main.async { [weak self] in self?.offerPluginInstall() }
+        // First start: the setup window. Later versions: offer newer plugins once.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            if UserDefaults.standard.bool(forKey: Self.setupDoneKey) {
+                offerPluginInstall()
+            } else {
+                setupController.show()
+            }
+        }
     }
 
     // MARK: - Bonjour
@@ -103,64 +123,118 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: - Menu Items
 
     private func buildItems(_ m: NSMenu) {
-        // Status line
-        m.addItem(withTitle: "Status: \(diagnostics.appState.rawValue)",
-                  action: nil, keyEquivalent: "").isEnabled = false
+        m.addItem(statusItemLine())
 
-        // iPhone connection status line
-        if diagnostics.inputSource == .iphone {
-            let icon = iphoneReceiver.isReceiving ? "● connected" : "○ waiting…"
-            m.addItem(withTitle: "iPhone: \(icon) (\(iphoneReceiver.frameCount) frames)",
-                      action: nil, keyEquivalent: "").isEnabled = false
+        menuPluginTargets = pluginInstaller.targets()
+        let states = menuPluginTargets.map { pluginInstaller.state(of: $0) }
+        let actions = menuPluginTargets.indices.filter { PluginInstaller.canInstall(states[$0]) }
+        if !actions.isEmpty {
+            m.addItem(.separator())
+            for index in actions {
+                let item = makeItem(
+                    Self.pluginTitle(menuPluginTargets[index], states[index]),
+                    #selector(installPluginItem(_:)))
+                item.tag = index
+                item.isEnabled = !installingPlugins
+                m.addItem(item)
+            }
         }
 
         m.addItem(.separator())
+        m.addItem(makeItem("Set Up Gyroglide…", #selector(openSetup)))
+        let login = makeItem("Open at Login", #selector(togLaunch))
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        m.addItem(login)
 
-        // Source selection
-        let sources: [(String, Selector, BridgeDiagnostics.InputSource)] = [
-            ("Zero",      #selector(zeroAct),  .zero),
-            ("Sine Rx",   #selector(sineAct),  .sineRx),
-            ("Orbit+Pan", #selector(orbitAct), .orbitPan),
-            ("iPhone",    #selector(iphoneAct), .iphone),
-        ]
-        for (title, sel, src) in sources {
-            let isActive = diagnostics.inputSource == src
-            let displayTitle = isActive ? "\(title) [active]" : title
-            let item = m.addItem(withTitle: displayTitle, action: isActive ? nil : sel, keyEquivalent: "")
-            item.target = self
-            item.isEnabled = !isActive
-        }
+        let advanced = NSMenuItem(title: "Advanced", action: nil, keyEquivalent: "")
+        advanced.submenu = advancedMenu(states)
+        m.addItem(advanced)
 
         m.addItem(.separator())
+        let quit = NSMenuItem(
+            title: "Quit Gyroglide Bridge", action: #selector(NSApp.terminate(_:)),
+            keyEquivalent: "q")
+        m.addItem(quit)
+    }
 
-        // Output toggle
-        if diagnostics.outputActive {
-            m.addItem(makeItem("CAD App Output: Stop", #selector(stopOut)))
+    /// The one line that says what the Bridge is doing, in the user's terms.
+    private func statusItemLine() -> NSMenuItem {
+        let title: String
+        let color: NSColor
+        if diagnostics.appState == .failed || !iphoneReceiver.isRunning {
+            title = "Another Gyroglide Bridge is running"
+            color = .systemRed
+        } else if !diagnostics.outputActive {
+            title = "Paused"
+            color = .systemOrange
+        } else if diagnostics.inputSource != .iphone, diagnostics.inputSource != .none {
+            title = "Test motion: \(Self.sourceName(diagnostics.inputSource))"
+            color = .systemBlue
+        } else if iphoneReceiver.isReceiving {
+            title = "iPhone connected"
+            color = .systemGreen
         } else {
-            m.addItem(makeItem("CAD App Output: Start", #selector(startOut)))
+            title = "Waiting for your iPhone"
+            color = .tertiaryLabelColor
         }
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.isEnabled = false
+        let config = NSImage.SymbolConfiguration(paletteColors: [color])
+            .applying(.init(pointSize: 8, weight: .regular))
+        item.image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)?
+            .withSymbolConfiguration(config)
+        return item
+    }
 
-        m.addItem(.separator())
-
-        addPluginItems(m)
-
-        m.addItem(.separator())
-
-        // Launch at Login
-        if #available(macOS 13.0, *) {
-            let on = SMAppService.mainApp.status == .enabled
-            m.addItem(makeItem("Launch at Login: \(on ? "On" : "Off")", #selector(togLaunch)))
+    private func advancedMenu(_ states: [PluginState]) -> NSMenu {
+        let m = NSMenu(title: "Advanced")
+        m.autoenablesItems = false
+        m.addItem(withTitle: "Input", action: nil, keyEquivalent: "").isEnabled = false
+        let sources: [(Selector, BridgeDiagnostics.InputSource)] = [
+            (#selector(iphoneAct), .iphone),
+            (#selector(zeroAct), .zero),
+            (#selector(sineAct), .sineRx),
+            (#selector(orbitAct), .orbitPan),
+        ]
+        for (sel, src) in sources {
+            let item = makeItem(Self.sourceName(src), sel)
+            item.state = diagnostics.inputSource == src ? .on : .off
+            m.addItem(item)
         }
-
         m.addItem(.separator())
-
-        // Debug Panel toggle
+        let output = makeItem(
+            "Send to CAD Apps", diagnostics.outputActive ? #selector(stopOut) : #selector(startOut))
+        output.state = diagnostics.outputActive ? .on : .off
+        m.addItem(output)
+        m.addItem(.separator())
+        m.addItem(withTitle: "CAD Plugins", action: nil, keyEquivalent: "").isEnabled = false
+        if menuPluginTargets.isEmpty {
+            m.addItem(withTitle: "No FreeCAD or Rhino found", action: nil, keyEquivalent: "")
+                .isEnabled = false
+        }
+        for (index, target) in menuPluginTargets.enumerated() {
+            m.addItem(withTitle: Self.pluginTitle(target, states[index]), action: nil, keyEquivalent: "")
+                .isEnabled = false
+        }
+        m.addItem(.separator())
         let debugItem = makeItem("Debug Panel", #selector(toggleDebugPanel))
         debugItem.state = debugPanelController.window?.isVisible == true ? .on : .off
         m.addItem(debugItem)
+        return m
+    }
 
-        m.addItem(.separator())
-        m.addItem(makeItem("Quit", #selector(NSApp.terminate(_:))))
+    private static func sourceName(_ source: BridgeDiagnostics.InputSource) -> String {
+        switch source {
+        case .iphone: return "iPhone"
+        case .zero: return "Test: Still"
+        case .sineRx: return "Test: Rock"
+        case .orbitPan: return "Test: Orbit and Pan"
+        case .none: return "None"
+        }
+    }
+
+    @objc private func openSetup() {
+        setupController.show()
     }
 
     private func makeItem(_ title: String, _ action: Selector) -> NSMenuItem {
@@ -171,58 +245,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - CAD plugins
 
-    private func addPluginItems(_ m: NSMenu) {
-        m.addItem(withTitle: "CAD Plugins", action: nil, keyEquivalent: "").isEnabled = false
-        menuPluginTargets = pluginInstaller.targets()
-        if menuPluginTargets.isEmpty {
-            let none = m.addItem(
-                withTitle: "No FreeCAD or Rhino found", action: nil, keyEquivalent: "")
-            none.isEnabled = false
-            return
-        }
-        for (index, target) in menuPluginTargets.enumerated() {
-            let state = pluginInstaller.state(of: target)
-            let item = makeItem(Self.pluginTitle(target, state), #selector(installPluginItem(_:)))
-            item.tag = index
-            item.isEnabled = !installingPlugins && Self.canInstall(state)
-            m.addItem(item)
-        }
-    }
-
     static func pluginTitle(_ target: CADPluginTarget, _ state: PluginState) -> String {
         switch state {
-        case .notInstalled: return "Install \(target.name) Plugin"
+        case .notInstalled: return "Install \(target.name) Plugin…"
         case .current(let version): return "\(target.name) Plugin \(version) ✓"
-        case .outdated(let installed):
-            return "Update \(target.name) Plugin (\(installed) → \(version))"
+        case .outdated: return "Update \(target.name) Plugin…"
         case .needsFirstLaunch: return "\(target.name): open it once, then install the plugin"
         case .notBundled: return "\(target.name) Plugin: not included in this build"
         }
     }
 
-    private static func canInstall(_ state: PluginState) -> Bool {
-        switch state {
-        case .notInstalled, .outdated: return true
-        default: return false
-        }
-    }
-
     @objc private func installPluginItem(_ sender: NSMenuItem) {
         guard menuPluginTargets.indices.contains(sender.tag) else { return }
-        installPlugins([menuPluginTargets[sender.tag]])
+        let targets = [menuPluginTargets[sender.tag]]
+        installPlugins(targets) { [weak self] failures in
+            self?.showInstallResult(targets, failures: failures)
+        }
     }
 
     /// Asks once per Bridge version whether to install or update the plugins
     /// of the CAD apps found on this Mac.
     private func offerPluginInstall() {
         let installer = pluginInstaller
-        let pending = installer.targets().filter { Self.canInstall(installer.state(of: $0)) }
+        let pending = installer.targets().filter { PluginInstaller.canInstall(installer.state(of: $0)) }
         let defaults = UserDefaults.standard
         let offered = defaults.string(forKey: Self.pluginOfferKey)
         guard !pending.isEmpty, offered != installer.bundledVersion else { return }
         defaults.set(installer.bundledVersion, forKey: Self.pluginOfferKey)
 
-        let names = Self.list(pending.map(\.name))
+        let names = PluginInstaller.list(pending.map(\.name))
         let alert = NSAlert()
         alert.messageText = "Install the Gyroglide plugin for \(names)?"
         alert.informativeText =
@@ -232,11 +283,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         alert.addButton(withTitle: "Not Now")
         NSApp.activate(ignoringOtherApps: true)
         if alert.runModal() == .alertFirstButtonReturn {
-            installPlugins(pending)
+            installPlugins(pending) { [weak self] failures in
+                self?.showInstallResult(pending, failures: failures)
+            }
         }
     }
 
-    private func installPlugins(_ targets: [CADPluginTarget]) {
+    /// Installs off the main queue and reports the failures on it.
+    private func installPlugins(
+        _ targets: [CADPluginTarget], done: @escaping ([(String, String)]) -> Void
+    ) {
         guard !installingPlugins, !targets.isEmpty else { return }
         installingPlugins = true
         let installer = pluginInstaller
@@ -253,7 +309,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             DispatchQueue.main.async {
                 self?.installingPlugins = false
-                self?.showInstallResult(targets, failures: failures)
+                done(failures)
             }
         }
     }
@@ -263,11 +319,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let installed = targets.filter { !failed.contains($0.name) }
         let alert = NSAlert()
         if failures.isEmpty {
-            let names = Self.list(installed.map(\.name))
+            let names = PluginInstaller.list(installed.map(\.name))
             alert.messageText = "The Gyroglide plugin for \(names) is installed."
         } else {
             alert.alertStyle = .warning
-            let names = Self.list(failures.map(\.0))
+            let names = PluginInstaller.list(failures.map(\.0))
             alert.messageText = "The plugin could not be installed for \(names)."
         }
         var lines = failures.map { "\($0.0): \($0.1)" }
@@ -278,19 +334,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         let idle = installed.filter { target in !running.contains(target) }
         if !running.isEmpty {
-            lines.append("Restart \(Self.list(running.map(\.name))) to load it.")
+            lines.append("Restart \(PluginInstaller.list(running.map(\.name))) to load it.")
         }
         if !idle.isEmpty {
-            lines.append("It loads the next time you open \(Self.list(idle.map(\.name))).")
+            lines.append("It loads the next time you open \(PluginInstaller.list(idle.map(\.name))).")
         }
         alert.informativeText = lines.joined(separator: "\n")
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
-    }
-
-    private static func list(_ names: [String]) -> String {
-        guard names.count > 1 else { return names.first ?? "" }
-        return names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
     }
 
     /// Runs a program to its end and returns its status and output; called
@@ -345,10 +396,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func togLaunch() {
-        if #available(macOS 13.0, *) {
-            let on = SMAppService.mainApp.status == .enabled
-            try? (on ? SMAppService.mainApp.unregister() : SMAppService.mainApp.register())
-        }
+        let on = SMAppService.mainApp.status == .enabled
+        try? on ? SMAppService.mainApp.unregister() : SMAppService.mainApp.register()
     }
 
     // MARK: - Source Activation

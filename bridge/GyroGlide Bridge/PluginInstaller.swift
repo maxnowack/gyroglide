@@ -271,3 +271,19 @@ struct PluginInstaller {
         }
     }
 }
+
+extension PluginInstaller {
+    /// Whether a click can install or update the plugin in this state.
+    static func canInstall(_ state: PluginState) -> Bool {
+        switch state {
+        case .notInstalled, .outdated: return true
+        default: return false
+        }
+    }
+
+    /// "A", "A and B", "A, B and C".
+    static func list(_ names: [String]) -> String {
+        guard names.count > 1 else { return names.first ?? "" }
+        return names.dropLast().joined(separator: ", ") + " and " + names[names.count - 1]
+    }
+}

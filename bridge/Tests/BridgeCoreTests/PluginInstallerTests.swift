@@ -216,4 +216,20 @@ final class PluginInstallerTests: XCTestCase {
         XCTAssertThrowsError(
             try installer().install(CADPluginTarget(kind: .rhino(major: 8), appURL: app)))
     }
+
+    func testOffersAnInstallOnlyWhereAClickCanDoIt() {
+        XCTAssertTrue(PluginInstaller.canInstall(.notInstalled))
+        XCTAssertTrue(PluginInstaller.canInstall(.outdated(installed: "1.0.0")))
+        XCTAssertFalse(PluginInstaller.canInstall(.current("1.1.0")))
+        XCTAssertFalse(PluginInstaller.canInstall(.needsFirstLaunch))
+        XCTAssertFalse(PluginInstaller.canInstall(.notBundled))
+    }
+
+    func testListsNamesInPlainEnglish() {
+        XCTAssertEqual(PluginInstaller.list([]), "")
+        XCTAssertEqual(PluginInstaller.list(["FreeCAD"]), "FreeCAD")
+        XCTAssertEqual(PluginInstaller.list(["FreeCAD", "Rhino 9"]), "FreeCAD and Rhino 9")
+        XCTAssertEqual(
+            PluginInstaller.list(["FreeCAD", "Rhino 8", "Rhino 9"]), "FreeCAD, Rhino 8 and Rhino 9")
+    }
 }
