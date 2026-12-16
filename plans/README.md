@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| [BRIDGE_INSTALLS_PLUGINS](BRIDGE_INSTALLS_PLUGINS.md) | One DMG: the Bridge carries the FreeCAD and Rhino plugins and installs or updates them | Built and tested; release 1.1.0 pending |
+| — | No open plan | |
 
 ## Implemented (`plans/done/`)
 
@@ -21,6 +21,7 @@ change; the authoritative status description always lives in the plan's own
 | [RHINO_RECEIVER](done/RHINO_RECEIVER.md) | Rhino 8 and 9 for Mac as a second receiver: a RhinoCommon plugin on UDP 55733, the Bridge sending to both | 2026-12 |
 | [THIN_RECEIVERS](done/THIN_RECEIVERS.md) | The CAD plugins only move and report the camera; the Bridge decides standard views and snapping (dwell, release cone) | 2026-12 |
 | [RELEASE_1_0](done/RELEASE_1_0.md) | Release 1.0.0: GitHub release with the notarized Bridge and both plugins, TestFlight build 1, App Store listing draft | Done 2026-12-16 |
+| [BRIDGE_INSTALLS_PLUGINS](done/BRIDGE_INSTALLS_PLUGINS.md) | Release 1.1.0: one `Gyroglide.dmg`; the Bridge carries the FreeCAD and Rhino plugins and installs or updates them | Done 2026-12-16 |
 
 ## Known open work without a plan yet
 

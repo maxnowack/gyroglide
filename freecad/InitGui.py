@@ -1,5 +1,5 @@
 # Gyroglide for FreeCAD, installed as an addon by Gyroglide Bridge
-# (plans/BRIDGE_INSTALLS_PLUGINS.md): FreeCAD runs this file at every
+# (plans/done/BRIDGE_INSTALLS_PLUGINS.md): FreeCAD runs this file at every
 # start of its GUI, and it starts the listener once the GUI is up, so
 # nobody has to run the macro after each start. The macro
 # Gyroglide.FCMacro still stops and starts it by hand.

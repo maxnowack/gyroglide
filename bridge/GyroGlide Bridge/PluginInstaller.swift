@@ -58,7 +58,7 @@ enum PluginInstallError: LocalizedError {
 }
 
 /// Installs and updates the CAD plugins that ship inside the Bridge
-/// (plans/BRIDGE_INSTALLS_PLUGINS.md, docs/adr/0012).
+/// (plans/done/BRIDGE_INSTALLS_PLUGINS.md, docs/adr/0012).
 ///
 /// FreeCAD gets the addon in `Mod/Gyroglide/` and the macro in `Macro/`
 /// of every version folder under `~/Library/Application Support/FreeCAD`.

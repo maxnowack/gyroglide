@@ -14,7 +14,7 @@ plugin from one release and a Bridge from another can fail silently. A
 user also had to find FreeCAD's macro folder, run the macro after every
 FreeCAD start, and drag a `.rhp` onto Rhino. The user asked for one
 download and for the Bridge to install the plugins
-(`plans/BRIDGE_INSTALLS_PLUGINS.md`).
+(`plans/done/BRIDGE_INSTALLS_PLUGINS.md`).
 
 A spike settled where the plugins go:
 

@@ -2,8 +2,8 @@
 
 ## Status
 
-**In progress: phases 1–4 built and tested (2026-12-16); the 1.1.0
-release waits for the user's yes to publish.** Deviations from the design
+**Done (2026-12-16): released as 1.1.0** (tag `v1.1.0`, GitHub release
+with `Gyroglide.dmg`), published at the user's word "Push". Deviations from the design
 below: the Rhino plugin installs through Rhino's own Yak (`yak install
 --source=<folder>`) rather than by copying a package folder, because Rhino
 deletes package folders Yak did not install; no `package.xml` is needed;

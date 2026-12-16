@@ -1,7 +1,7 @@
 # Yak package manifest for the Rhino plugin. scripts/release.sh builds the
 # package from it with Rhino's `yak build`, with the release version in
 # place of VERSION, and Gyroglide Bridge installs it with Rhino's own Yak
-# (plans/BRIDGE_INSTALLS_PLUGINS.md).
+# (plans/done/BRIDGE_INSTALLS_PLUGINS.md).
 name: gyroglide
 version: VERSION
 authors:
