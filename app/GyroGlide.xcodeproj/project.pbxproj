@@ -17,6 +17,7 @@
 		003B2D9DBA1891970B4CCAA9 /* MotionMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D9929D7BA10FE4C60BB /* MotionMapper.swift */; };
 		003B2D9E53F822D79148F184 /* MotionFrameCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2DF99619358CC54F6592 /* MotionFrameCodec.swift */; };
 		003B2DA3D3AEBE79E548B892 /* GyroGlideApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D6225AA6BC4C14FB6AA /* GyroGlideApp.swift */; };
+		003B2D6CC31183DD5267DD13 /* MotionSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D31FE15B568089CE335 /* MotionSample.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 		003B2DBF7DEC08E61E479FB2 /* UDPClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UDPClient.swift; sourceTree = "<group>"; };
 		003B2DE4F0C61654FB4E21A0 /* MotionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionManager.swift; sourceTree = "<group>"; };
 		003B2DF99619358CC54F6592 /* MotionFrameCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionFrameCodec.swift; sourceTree = "<group>"; };
+		003B2D31FE15B568089CE335 /* MotionSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionSample.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -60,6 +62,7 @@
 				003B2DF99619358CC54F6592 /* MotionFrameCodec.swift */,
 				003B2DE4F0C61654FB4E21A0 /* MotionManager.swift */,
 				003B2D9929D7BA10FE4C60BB /* MotionMapper.swift */,
+				003B2D31FE15B568089CE335 /* MotionSample.swift */,
 				003B2DBF7DEC08E61E479FB2 /* UDPClient.swift */,
 				003B2D5A8B06DA397A42DBAA /* ServiceBrowser.swift */,
 				003B2D6EE5AAF9C85F4740A8 /* HostSelectionView.swift */,
@@ -145,6 +148,7 @@
 				003B2D9E53F822D79148F184 /* MotionFrameCodec.swift in Sources */,
 				003B2D2E502C574DA5486EAD /* MotionManager.swift in Sources */,
 				003B2D9DBA1891970B4CCAA9 /* MotionMapper.swift in Sources */,
+				003B2D6CC31183DD5267DD13 /* MotionSample.swift in Sources */,
 				003B2D718C9EC0B12C4FCC9A /* UDPClient.swift in Sources */,
 				003B2D878A7B331667477697 /* ServiceBrowser.swift in Sources */,
 				003B2D8D7284E1CC744CF7B1 /* HostSelectionView.swift in Sources */,
