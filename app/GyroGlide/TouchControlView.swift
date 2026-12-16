@@ -240,19 +240,29 @@ struct TouchControlView: View {
 
 // MARK: - Feedback haptics
 
-/// Plays the CAD app's view feedback: a click when the view passes a
-/// standard view, a firmer knock when it snaps onto one.
+/// Plays the CAD app's view feedback at full strength, so it is felt
+/// through a moving hand: a heavy knock when the view passes a standard
+/// view, and a heavy knock followed by a rigid one when it snaps onto one.
 @MainActor
 private final class FeedbackHaptics {
-    private let detent = UISelectionFeedbackGenerator()
-    private let snap = UIImpactFeedbackGenerator(style: .rigid)
+    private let heavy = UIImpactFeedbackGenerator(style: .heavy)
+    private let rigid = UIImpactFeedbackGenerator(style: .rigid)
     private var filter = FeedbackFilter()
+
+    /// The gap between the two knocks of a snap.
+    private static let snapGap: TimeInterval = 0.07
 
     func play(_ feedback: ViewFeedback) {
         guard filter.accept(feedback, at: ProcessInfo.processInfo.systemUptime) else { return }
+        heavy.impactOccurred(intensity: 1.0)
         switch feedback.event {
-        case .detent: detent.selectionChanged()
-        case .snapped: snap.impactOccurred()
+        case .detent:
+            heavy.prepare()
+        case .snapped:
+            rigid.prepare()
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.snapGap) { [rigid] in
+                rigid.impactOccurred(intensity: 1.0)
+            }
         }
     }
 }

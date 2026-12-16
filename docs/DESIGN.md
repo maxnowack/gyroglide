@@ -133,8 +133,9 @@ the G is the brand.
   "Level the horizon" and "Fit all"; it is disabled without a Bridge and
   while a grip is held. No sensor values.
   Haptics: a medium impact on grab, a light one on release, a rigid
-  impact on fit all; the CAD app's view feedback plays a selection click
-  on a detent and a rigid impact on a snap. VoiceOver offers "Fit all" as
+  impact on fit all; the CAD app's view feedback plays at full intensity,
+  a heavy impact on a detent and a heavy then a rigid impact 70 ms apart
+  on a snap, so it is felt through a turning hand. VoiceOver offers "Fit all" as
   an action on the surface, and the views button as "Views".
 - **Bridge · Menu** (`bridge/GyroGlide Bridge/AppDelegate.swift`) — the
   status-item menu.
