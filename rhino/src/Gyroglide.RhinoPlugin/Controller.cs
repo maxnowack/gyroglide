@@ -217,7 +217,10 @@ namespace Gyroglide.RhinoPlugin
 
                 if (Timing.IsStale(lastFrameAt, now) || velocity.IsZero || dt <= 0.0)
                 {
-                    if (_snapper.IsMoving && RhinoCamera.Current() is { } pose && _snapper.OnStop(pose) is { } snap)
+                    // Only the end of the stream snaps: zero frames while the
+                    // thumb still holds are a pause, not a release.
+                    if (_snapper.IsMoving && Timing.IsStale(lastFrameAt, now)
+                        && RhinoCamera.Current() is { } pose && _snapper.OnStop(pose) is { } snap)
                     {
                         StartAnimation(pose, snap.Target, now);
                         SendFeedback("snapped", snap.Name);
@@ -230,8 +233,11 @@ namespace Gyroglide.RhinoPlugin
                 RhinoCamera.Apply(velocity, dt);
                 _applies++;
                 _lastApplyError = null;
-                if (RhinoCamera.Current() is { } moved && _snapper.OnMove(moved) is { } detent)
-                    SendFeedback("detent", detent);
+                if (RhinoCamera.Current() is { } moved)
+                {
+                    foreach (var (feedbackEvent, view) in _snapper.OnMove(moved))
+                        SendFeedback(feedbackEvent, view);
+                }
             }
             catch (Exception ex)
             {

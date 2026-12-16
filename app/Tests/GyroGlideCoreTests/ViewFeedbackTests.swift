@@ -10,11 +10,20 @@ final class ViewFeedbackTests: XCTestCase {
 
     func testDecodesAWellFormedFeedback() {
         XCTAssertEqual(
-            decode(#"{"magic":"GYROGLIDE","version":1,"type":"feedback","event":"detent","view":"top"}"#),
+            decode(
+                #"{"magic":"GYROGLIDE","version":1,"type":"feedback","event":"detent","view":"top"}"#
+            ),
             ViewFeedback(event: .detent, view: .top))
         XCTAssertEqual(
-            decode(#"{"view":"isometric","event":"snapped","type":"feedback","version":1,"magic":"GYROGLIDE"}"#),
+            decode(
+                #"{"view":"isometric","event":"snapped","type":"feedback","version":1,"magic":"GYROGLIDE"}"#
+            ),
             ViewFeedback(event: .snapped, view: .isometric))
+        XCTAssertEqual(
+            decode(
+                #"{"magic":"GYROGLIDE","version":1,"type":"feedback","event":"exit","view":"left"}"#
+            ),
+            ViewFeedback(event: .exit, view: .left))
     }
 
     func testRefusesAnythingElse() {

@@ -386,6 +386,32 @@ class ControllerSnapTests(VecAssert):
         self.assertVec(forward(self.camera.pose), (0.0, 1.0, 0.0))
         self.assertVec(up(self.camera.pose), (0.0, 0.0, 1.0))
 
+    def hold(self, seconds, now):
+        """The thumb holds a still phone: zero frames keep arriving."""
+        self.ctl._velocity = g.ZERO_VELOCITY
+        t = now
+        while t < now + seconds:
+            self.ctl._last_packet_at = t
+            self.ctl._last_tick_at = t - 0.016
+            with _clock(t):
+                self.ctl._on_gui_timer()
+            t += 0.016
+        return t
+
+    def test_holding_still_inside_a_cone_does_not_snap_until_the_stream_ends(self):
+        self.camera.pose = tilted(front_view(), ry=20.0)
+        t = self.stream(ry=-30, seconds=0.3, now=400.0)
+        t = self.hold(1.0, t)
+        t = self.stream(ry=1, seconds=0.1, now=t)
+        t = self.hold(1.0, t)
+        self.assertEqual(self.feedback, [("detent", "front")])
+        self.stop(t)
+        self.assertEqual(self.feedback, [("detent", "front"), ("snapped", "front")])
+
+    def test_leaving_a_cone_reports_an_exit_once(self):
+        t = self.stream(ry=50, seconds=0.5, now=500.0)  # starts inside front, leaves it
+        self.assertEqual(self.feedback, [("exit", "front")])
+
     def test_stopping_outside_every_cone_does_not_snap(self):
         t = self.stream(ry=-50, seconds=0.3, now=300.0)  # 30 deg away from front
         before = self.camera.pose

@@ -132,17 +132,18 @@ namespace Gyroglide.Core.Tests
         }
 
         [Fact]
-        public void AStreamStartingInsideAConeReportsNothingUntilItEntersAnother()
+        public void AStreamStartingInsideAConeReportsOnlyItsExitThenTheNextDetent()
         {
             var snapper = new Snapper();
             var pose = Turned(Front(), ry: 2);
-            Assert.Null(snapper.OnMove(pose));
-            Assert.Null(snapper.OnMove(Turned(pose, ry: 1)));
+            Assert.Empty(snapper.OnMove(pose));
+            Assert.Empty(snapper.OnMove(Turned(pose, ry: 1)));
             pose = Turned(pose, ry: 30);
-            Assert.Null(snapper.OnMove(pose));
+            Assert.Equal(new[] { ("exit", "front") }, snapper.OnMove(pose));
             pose = Turned(pose, ry: 56);
-            Assert.Equal("left", snapper.OnMove(pose));
-            Assert.Null(snapper.OnMove(Turned(pose, ry: 1)));
+            Assert.Equal(new[] { ("detent", "left") }, snapper.OnMove(pose));
+            Assert.Empty(snapper.OnMove(Turned(pose, ry: 1)));
+            Assert.Equal(new[] { ("exit", "left") }, snapper.OnMove(Turned(pose, ry: 20)));
         }
 
         [Fact]
@@ -151,7 +152,7 @@ namespace Gyroglide.Core.Tests
             var snapper = new Snapper();
             snapper.OnMove(Turned(Front(), ry: 20));
             var pose = Turned(Front(), ry: 2);
-            Assert.Equal("front", snapper.OnMove(pose));
+            Assert.Equal(new[] { ("detent", "front") }, snapper.OnMove(pose));
             var snap = snapper.OnStop(pose)!.Value;
             Assert.Equal("front", snap.Name);
             Near(new Vec3(0, 1, 0), Forward(snap.Target));

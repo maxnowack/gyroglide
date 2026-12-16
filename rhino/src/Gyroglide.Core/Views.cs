@@ -243,8 +243,9 @@ namespace Gyroglide.Core
 
     /// <summary>
     /// The snapping decisions of one stream: a detent when the view enters a
-    /// snap cone mid-stream, a snap when the stream stops inside one. A stream
-    /// that starts inside a cone feels nothing until it leaves it.
+    /// snap cone mid-stream, an exit when it leaves one, a snap when the
+    /// stream ends inside one. A stream that starts inside a cone reports
+    /// nothing until it leaves it.
     /// </summary>
     public sealed class Snapper
     {
@@ -254,22 +255,27 @@ namespace Gyroglide.Core
         /// <summary>True between the first move of a stream and its stop.</summary>
         public bool IsMoving => _moving;
 
-        /// <summary>After each move: the view whose detent to report, or null.</summary>
-        public string? OnMove(CameraPose pose)
+        /// <summary>After each move: the feedback to report, as (event, view), in order.</summary>
+        public IReadOnlyList<(string Event, string View)> OnMove(CameraPose pose)
         {
             var name = Views.SnapCandidate(pose);
+            var reports = new List<(string, string)>();
             if (!_moving)
             {
                 _moving = true;
-                _detent = name;
-                return null;
             }
-            var report = name is not null && name != _detent ? name : null;
+            else if (name != _detent)
+            {
+                if (_detent is not null)
+                    reports.Add(("exit", _detent));
+                if (name is not null)
+                    reports.Add(("detent", name));
+            }
             _detent = name;
-            return report;
+            return reports;
         }
 
-        /// <summary>When the stream stops: the pose to snap to and its view, or null.</summary>
+        /// <summary>When the stream ends (no frame for Timing.StaleSeconds, not a held, still phone): the pose to snap to and its view, or null.</summary>
         public (CameraPose Target, string Name)? OnStop(CameraPose pose)
         {
             if (!_moving)

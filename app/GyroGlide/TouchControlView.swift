@@ -243,8 +243,8 @@ struct TouchControlView: View {
 
 /// Plays the CAD app's view feedback as patterns of its own, so it cannot
 /// be mistaken for the taps of grab, release and fit all: a detent is a
-/// short low rumble with a knock at its edge, a snap a knock, a fading
-/// rumble and a second knock. Falls back to a heavy impact on a device
+/// short low rumble with a knock at its edge, leaving one a shorter, softer
+/// rumble, a snap a knock, a fading rumble and a second knock. Falls back to a heavy impact on a device
 /// without Core Haptics.
 @MainActor
 private final class FeedbackHaptics {
@@ -252,6 +252,9 @@ private final class FeedbackHaptics {
     private let detent = FeedbackHaptics.pattern([
         .transient(at: 0, intensity: 1.0, sharpness: 0.5),
         .continuous(at: 0, duration: 0.09, intensity: 1.0, sharpness: 0.1),
+    ])
+    private let exit = FeedbackHaptics.pattern([
+        .continuous(at: 0, duration: 0.05, intensity: 0.7, sharpness: 0.1)
     ])
     private let snap = FeedbackHaptics.pattern(
         [
@@ -283,7 +286,12 @@ private final class FeedbackHaptics {
 
     func play(_ feedback: ViewFeedback) {
         guard filter.accept(feedback, at: ProcessInfo.processInfo.systemUptime) else { return }
-        let pattern = feedback.event == .snapped ? snap : detent
+        let pattern =
+            switch feedback.event {
+            case .detent: detent
+            case .exit: exit
+            case .snapped: snap
+            }
         guard let engine, let pattern else {
             fallback.impactOccurred(intensity: 1.0)
             return

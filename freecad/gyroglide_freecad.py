@@ -18,9 +18,11 @@ docs/adr/0004-motion-frames-carry-screen-space-velocities.md):
   world's up axis and tipping stops short of the poles instead.
 - `buttons` carries one-shot view commands: fit all, the standard views
   and "level the horizon" (docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md).
-- Snapping: while a stream runs, a view direction within SNAP_CONE_DEGREES
-  of a standard view reports a `detent` back to the frame's sender; when
-  the stream stops there, the view snaps onto it and reports `snapped`
+- Snapping: while a stream runs, a view direction entering the
+  SNAP_CONE_DEGREES cone of a standard view reports a `detent` back to the
+  frame's sender, and leaving it an `exit`; when the stream ends there (no
+  frame for STALE_PACKET_SECONDS; a held, still phone sends zero frames and
+  does not end it), the view snaps onto it and reports `snapped`
   (docs/adr/0009-receivers-report-view-feedback-back-through-the-bridge.md).
 
 Expected wrapper:
@@ -443,7 +445,9 @@ class GyroglideController:
             self._start_view_animation(view_requested, now)
 
         if _is_stale(last_packet_at, now) or _is_zero_velocity(velocity) or dt <= 0.0:
-            if self._moving:
+            # Only the end of the stream snaps: zero frames while the thumb
+            # still holds are a pause, not a release.
+            if self._moving and _is_stale(last_packet_at, now):
                 self._moving = False
                 self._on_stream_stopped(now)
             self._step_animation(now)
@@ -487,7 +491,7 @@ class GyroglideController:
             _log("Could not animate the view: %s" % exc)
 
     def _track_detent(self):
-        """Report a detent when the view enters a standard view's cone mid-stream."""
+        """Report a detent when the view enters a standard view's cone mid-stream, an exit when it leaves."""
         if not SNAP_ENABLED:
             return
         cam = _get_camera()
@@ -499,8 +503,11 @@ class GyroglideController:
             self._moving = True
             self._detent = name
             return
-        if name is not None and name != self._detent:
-            self._send_feedback("detent", name)
+        if name != self._detent:
+            if self._detent is not None:
+                self._send_feedback("exit", self._detent)
+            if name is not None:
+                self._send_feedback("detent", name)
         self._detent = name
 
     def _on_stream_stopped(self, now):

@@ -5,7 +5,7 @@ import Foundation
 /// (docs/adr/0009-receivers-report-view-feedback-back-through-the-bridge.md).
 /// Copied in `bridge/GyroGlide Bridge/ViewFeedback.swift`; `ViewFeedback` is identical in both, and the App adds `FeedbackFilter`.
 struct ViewFeedback: Equatable, Sendable {
-    enum Event: String, Sendable { case detent, snapped }
+    enum Event: String, Sendable { case detent, exit, snapped }
     enum View: String, Sendable { case front, back, left, right, top, bottom, isometric }
 
     let event: Event
