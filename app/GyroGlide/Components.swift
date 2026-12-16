@@ -194,6 +194,28 @@ struct CornerIconButton: View {
     }
 }
 
+/// A bare symbol like `CornerIconButton` that opens a menu: the standard
+/// views on the control screen. The menu keeps its order, top to bottom.
+struct CornerMenu<Content: View>: View {
+    let systemImage: String
+    let label: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        Menu(content: content) {
+            Image(systemName: systemImage)
+                .font(Theme.Typography.body)
+                .foregroundStyle(Theme.Colors.onBackdropSecondary)
+                .frame(
+                    width: Theme.Size.tapTarget, height: Theme.Size.tapTarget, alignment: .trailing
+                )
+                .contentShape(Rectangle())
+        }
+        .menuOrder(.fixed)
+        .accessibilityLabel(label)
+    }
+}
+
 /// One area of the control surface: a large glass card with a symbol, a
 /// title and a one-line hint. Active while the thumb holds it.
 struct GripZone: View {

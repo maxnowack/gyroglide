@@ -9,6 +9,9 @@ import UIKit
 ///   chosen in the settings; a vertical swipe zooms.
 /// - Move zone (upper part): a finger drag slides the model, like a trackpad.
 /// - A double tap fits all. The status opens the settings, as does the gear.
+/// - The views button picks a standard view or levels the horizon; the CAD
+///   app's snaps and detents come back as haptics (plans/IPHONE_CONTROL_UX.md,
+///   Phase 3b).
 struct TouchControlView: View {
     @ObservedObject var motionManager: MotionManager
     @ObservedObject var connection: BridgeConnection
@@ -29,6 +32,7 @@ struct TouchControlView: View {
     @State private var input = ControlInput()
     @State private var zone: ControlZone = .rotate
     @State private var streamingTimer: DispatchSourceTimer?
+    @State private var feedbackHaptics = FeedbackHaptics()
 
     /// Share of the surface, from the top, that is the move zone.
     static let panZoneFraction = 0.4
@@ -44,7 +48,14 @@ struct TouchControlView: View {
                 chrome
             }
         }
-        .onDisappear { stopStreaming() }
+        .onAppear {
+            let haptics = feedbackHaptics
+            connection.udp.onFeedback = { haptics.play($0) }
+        }
+        .onDisappear {
+            connection.udp.onFeedback = nil
+            stopStreaming()
+        }
     }
 
     private func zones(_ geo: GeometryProxy) -> some View {
@@ -87,12 +98,12 @@ struct TouchControlView: View {
                 input.update { $0.translation = translation }
             },
             onTouchUp: { stopStreaming() },
-            onDoubleTap: { fitAll() }
+            onDoubleTap: { sendCommand(MotionFrame.fitAllButton) }
         )
         .accessibilityElement()
         .accessibilityLabel("Control surface")
         .accessibilityHint("Move the model in the upper area, turn it in the lower area.")
-        .accessibilityAction(named: "Fit all") { fitAll() }
+        .accessibilityAction(named: "Fit all") { sendCommand(MotionFrame.fitAllButton) }
     }
 
     private var chrome: some View {
@@ -104,18 +115,43 @@ struct TouchControlView: View {
             }
             .padding(.horizontal, Theme.Spacing.xl)
             Spacer()
-            Text("Double-tap to fit all")
-                .font(Theme.Typography.footnote)
-                .foregroundStyle(Theme.Colors.onBackdropSecondary)
-                .padding(.bottom, Theme.Spacing.s)
-                .accessibilityHidden(true)
+            ZStack {
+                Text("Double-tap to fit all")
+                    .font(Theme.Typography.footnote)
+                    .foregroundStyle(Theme.Colors.onBackdropSecondary)
+                    .accessibilityHidden(true)
+                HStack {
+                    Spacer()
+                    viewsMenu
+                }
+            }
+            .padding(.horizontal, Theme.Spacing.xl)
         }
         .disabled(isStreaming)
     }
 
-    /// Where the zones start and end, below the status row and above the hint.
+    private var viewsMenu: some View {
+        CornerMenu(systemImage: "cube", label: "Views") {
+            Section {
+                ForEach(ViewCommand.allCases.filter { $0 != .level }, id: \.self) { command in
+                    Button(command.title) { sendCommand(command.button) }
+                }
+            }
+            Section {
+                Button("Level the horizon", systemImage: "level") {
+                    sendCommand(ViewCommand.level.button)
+                }
+                Button("Fit all", systemImage: "arrow.up.left.and.arrow.down.right") {
+                    sendCommand(MotionFrame.fitAllButton)
+                }
+            }
+        }
+        .disabled(!connection.canSend)
+    }
+
+    /// Where the zones start and end, below the status row and above the views row.
     private static let zonesTop = Theme.Size.tapTarget + Theme.Spacing.l
-    private static let zonesBottom = Theme.Spacing.xxl
+    private static let zonesBottom = Theme.Size.tapTarget + Theme.Spacing.s
 
     /// The move zone's height: its share of the area the zones fill.
     private func zoneHeight(_ geo: GeometryProxy, fraction: Double) -> CGFloat {
@@ -189,18 +225,36 @@ struct TouchControlView: View {
         isStreaming = false
     }
 
-    /// Asks the plugin to fit all: three frames with the fit-all bit, in case
-    /// one is lost, then one without it so the next request is a new edge.
-    private func fitAll() {
+    /// Asks the CAD app to run a view command (ADR 0007): three frames with
+    /// its bit, in case one is lost, then one without it so the next
+    /// request is a new edge.
+    private func sendCommand(_ button: UInt32) {
         guard connection.canSend else { return }
         for _ in 0..<3 {
-            connection.udp.send(
-                frame: MotionFrame(sequence: 0, source: "iphone", buttons: MotionFrame.fitAllButton)
-            )
+            connection.udp.send(frame: MotionFrame(sequence: 0, source: "iphone", buttons: button))
         }
         connection.udp.send(frame: MotionFrame(sequence: 0, source: "iphone"))
     }
 
+}
+
+// MARK: - Feedback haptics
+
+/// Plays the CAD app's view feedback: a click when the view passes a
+/// standard view, a firmer knock when it snaps onto one.
+@MainActor
+private final class FeedbackHaptics {
+    private let detent = UISelectionFeedbackGenerator()
+    private let snap = UIImpactFeedbackGenerator(style: .rigid)
+    private var filter = FeedbackFilter()
+
+    func play(_ feedback: ViewFeedback) {
+        guard filter.accept(feedback, at: ProcessInfo.processInfo.systemUptime) else { return }
+        switch feedback.event {
+        case .detent: detent.selectionChanged()
+        case .snapped: snap.impactOccurred()
+        }
+    }
 }
 
 // MARK: - UIKit touch surface

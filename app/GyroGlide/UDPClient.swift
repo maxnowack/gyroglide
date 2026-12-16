@@ -9,6 +9,10 @@ final class UDPClient: ObservableObject {
 
     @Published var isConnected = false
 
+    /// Called on the main queue with each valid feedback the Bridge relays
+    /// from a receiver (docs/adr/0009-receivers-report-view-feedback-back-through-the-bridge.md).
+    var onFeedback: (@MainActor (ViewFeedback) -> Void)?
+
     func connect(host: String, port: UInt16) {
         disconnect()
         let params = NWParameters.udp
@@ -19,6 +23,7 @@ final class UDPClient: ObservableObject {
                 self?.isConnected = (state == .ready)
             }
         }
+        if let connection { receive(on: connection) }
         connection?.start(queue: queue)
     }
 
@@ -35,5 +40,17 @@ final class UDPClient: ObservableObject {
             let data = MotionFrameCodec.encode(frame)
         else { return }
         conn.send(content: data, completion: .idempotent)
+    }
+
+    /// Reads datagrams from the Bridge until the connection ends; anything
+    /// but a well-formed feedback object is ignored.
+    private func receive(on conn: NWConnection) {
+        conn.receiveMessage { [weak self, weak conn] data, _, _, error in
+            if let data, let feedback = ViewFeedback.decode(data), let handler = self?.onFeedback {
+                Task { @MainActor in handler(feedback) }
+            }
+            guard error == nil, let conn, conn.state != .cancelled else { return }
+            self?.receive(on: conn)
+        }
     }
 }

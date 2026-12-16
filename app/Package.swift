@@ -16,6 +16,8 @@ let package = Package(
                 "MotionMapper.swift",
                 "TiltMapper.swift",
                 "Steering.swift",
+                "MotionFrame.swift",
+                "ViewFeedback.swift",
             ]
         ),
         .testTarget(name: "GyroGlideCoreTests", dependencies: ["GyroGlideCore"], path: "Tests/GyroGlideCoreTests"),

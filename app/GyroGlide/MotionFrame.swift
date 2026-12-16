@@ -50,3 +50,25 @@ struct MotionFrame: Codable, Sendable {
         x == 0 && y == 0 && z == 0 && rx == 0 && ry == 0 && rz == 0
     }
 }
+
+/// The one-shot view commands of `buttons` bits 1 to 8, in menu order
+/// (docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md).
+enum ViewCommand: UInt32, CaseIterable, Sendable {
+    case front = 1, back, left, right, top, bottom, isometric, level
+
+    /// The command's bit in `buttons`.
+    var button: UInt32 { 1 << rawValue }
+
+    var title: String {
+        switch self {
+        case .front: "Front"
+        case .back: "Back"
+        case .left: "Left"
+        case .right: "Right"
+        case .top: "Top"
+        case .bottom: "Bottom"
+        case .isometric: "Isometric"
+        case .level: "Level the horizon"
+        }
+    }
+}

@@ -27,6 +27,7 @@
 		003B2D33B3F7C22B96D25FD3 /* BridgeConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D858B9BE45F87DC210C /* BridgeConnection.swift */; };
 		003B2D366B13B25D8E0981A4 /* SetupGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D8CBCEEC2E8252BAF32 /* SetupGuideView.swift */; };
 		003B2DA1C0FFEE00A1C0B002 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 003B2DA1C0FFEE00A1C0B001 /* AppIcon.icon */; };
+		003B2D7AB19454570CBAF47F /* ViewFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D4A5AD8C49E62DAA505 /* ViewFeedback.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -52,6 +53,7 @@
 		003B2DE250983563AD60198E /* BridgePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgePicker.swift; sourceTree = "<group>"; };
 		003B2D858B9BE45F87DC210C /* BridgeConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BridgeConnection.swift; sourceTree = "<group>"; };
 		003B2D8CBCEEC2E8252BAF32 /* SetupGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupGuideView.swift; sourceTree = "<group>"; };
+		003B2D4A5AD8C49E62DAA505 /* ViewFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewFeedback.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -80,6 +82,7 @@
 				003B2DF99619358CC54F6592 /* MotionFrameCodec.swift */,
 				003B2DE4F0C61654FB4E21A0 /* MotionManager.swift */,
 				003B2D9929D7BA10FE4C60BB /* MotionMapper.swift */,
+				003B2D4A5AD8C49E62DAA505 /* ViewFeedback.swift */,
 				003B2D8CBCEEC2E8252BAF32 /* SetupGuideView.swift */,
 				003B2D858B9BE45F87DC210C /* BridgeConnection.swift */,
 				003B2DE250983563AD60198E /* BridgePicker.swift */,
@@ -176,6 +179,7 @@
 				003B2D9E53F822D79148F184 /* MotionFrameCodec.swift in Sources */,
 				003B2D2E502C574DA5486EAD /* MotionManager.swift in Sources */,
 				003B2D9DBA1891970B4CCAA9 /* MotionMapper.swift in Sources */,
+				003B2D7AB19454570CBAF47F /* ViewFeedback.swift in Sources */,
 				003B2D366B13B25D8E0981A4 /* SetupGuideView.swift in Sources */,
 				003B2D33B3F7C22B96D25FD3 /* BridgeConnection.swift in Sources */,
 				003B2D76A6E9261089EF21F5 /* BridgePicker.swift in Sources */,
