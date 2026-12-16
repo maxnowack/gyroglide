@@ -70,9 +70,10 @@ frame, the v0 and non-numeric refusals, garbage, clamping, buttons), the
 wire units, the rising fit-all bit, the stale, awake and tick timing, and
 `CameraMath.Integrate` (the sign of every axis in Rhino's Front view,
 going over the top, the orbit keeping target and distance, pan in visible
-heights, zoom for perspective and parallel cameras), and `Views` and
-`Snapper` (every standard view, the level horizon, the animation, the
-snap cone, the exact snap, the feedback datagram, one detent per pass).
+heights, zoom for perspective and parallel cameras), and `Views` (the
+`orient` command landing exactly with target, distance and zoom kept,
+its animation and refusals, the `pose` datagram and its change check).
+Standard views and snapping are the Bridge's and are tested there.
 **(MUST)** A change
 to the parser or the camera math adds or adjusts a test there: they are
 where a sign error turns into a view that spins. The tests mirror the

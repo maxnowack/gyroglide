@@ -3,6 +3,7 @@
 import math
 import os
 import sys
+import json
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -243,58 +244,39 @@ def tilted(pose, rx=0.0, ry=0.0, rz=0.0):
     return g._integrate_camera_pose(pose, velocity(rx=rx, ry=ry, rz=rz), 1.0)
 
 
-class ViewTests(VecAssert):
-    # Screen right of each standard view, as FreeCAD shows it.
-    EXPECTED_RIGHT = {
-        "front": (1.0, 0.0, 0.0),
-        "back": (-1.0, 0.0, 0.0),
-        "left": (0.0, -1.0, 0.0),
-        "right": (0.0, 1.0, 0.0),
-        "top": (1.0, 0.0, 0.0),
-        "bottom": (1.0, 0.0, 0.0),
-    }
+TOP = ((0.0, 0.0, -1.0), (0.0, 1.0, 0.0))
+ISO = (
+    (-1.0 / math.sqrt(3.0), 1.0 / math.sqrt(3.0), -1.0 / math.sqrt(3.0)),
+    (-1.0 / math.sqrt(6.0), 1.0 / math.sqrt(6.0), 2.0 / math.sqrt(6.0)),
+)
 
-    def test_every_view_has_its_direction_and_up_and_keeps_the_focal_point(self):
+
+def orient_text(forward_vec, up_vec, **extra):
+    obj = {"magic": "GYROGLIDE", "version": 1, "type": "orient", "forward": list(forward_vec), "up": list(up_vec)}
+    obj.update(extra)
+    return json.dumps(obj)
+
+
+class OrientTests(VecAssert):
+    """The plugin turns onto an orientation it is given (ADR 0010)."""
+
+    def test_an_orient_lands_exactly_and_keeps_the_focal_point_and_distance(self):
         start = tilted(front_view(), rx=23.0, ry=-71.0, rz=12.0)
-        for name, (direction, screen_up) in g.STANDARD_VIEWS.items():
-            pose = g._view_command_pose(start, name)
+        for direction, screen_up in (TOP, ISO, ((0.0, 1.0, 0.0), (0.0, 0.0, 1.0))):
+            pose = g._oriented_pose(start, direction, screen_up)
             self.assertVec(forward(pose), direction)
             self.assertVec(up(pose), screen_up)
             self.assertVec(focal(pose), focal(start))
             self.assertAlmostEqual(pose["focal_distance"], start["focal_distance"])
-            if name in self.EXPECTED_RIGHT:
-                self.assertVec(right(pose), self.EXPECTED_RIGHT[name])
 
-    def test_isometric_looks_from_front_right_top(self):
-        pose = g._view_command_pose(front_view(), "isometric")
-        camera = g._v_sub(pose["position"], focal(pose))
-        self.assertGreater(camera[0], 0.0)
-        self.assertLess(camera[1], 0.0)
-        self.assertGreater(camera[2], 0.0)
-        self.assertAlmostEqual(right(pose)[2], 0.0)
-
-    def test_view_bits_are_bits_one_to_eight(self):
-        bits = [bit for bit, _ in g.VIEW_BUTTONS]
-        self.assertEqual(bits, [1 << i for i in range(1, 9)])
-        self.assertTrue(g._rose(0, g.BUTTON_VIEW_TOP, g.BUTTON_VIEW_TOP))
-        self.assertFalse(g._rose(0, g.BUTTON_VIEW_TOP, g.BUTTON_FIT_ALL))
-
-    def test_level_keeps_the_direction_and_straightens_the_horizon(self):
-        start = tilted(tilted(front_view(), rx=-20.0), rz=35.0)
-        pose = g._view_command_pose(start, "level")
-        self.assertVec(forward(pose), forward(start))
-        self.assertAlmostEqual(right(pose)[2], 0.0)
-        self.assertGreater(up(pose)[2], 0.0)
-
-    def test_level_looking_straight_down_squares_to_an_axis(self):
-        start = tilted(g._view_command_pose(front_view(), "top"), rz=30.0)
-        pose = g._view_command_pose(start, "level")
-        self.assertVec(forward(pose), (0.0, 0.0, -1.0))
-        self.assertVec(up(pose), (0.0, 1.0, 0.0))
+    def test_an_orthographic_camera_keeps_its_height(self):
+        start = front_view(ortho=True)
+        pose = g._oriented_pose(start, *TOP)
+        self.assertEqual(pose["height"], start["height"])
 
     def test_animation_turns_about_the_focal_point_and_arrives(self):
         start = front_view()
-        target = g._view_command_pose(start, "top")
+        target = g._oriented_pose(start, *TOP)
         half = g._interpolate_pose(start, target, 0.5)
         self.assertVec(focal(half), focal(start))
         self.assertAlmostEqual(g._v_length(g._v_sub(half["position"], focal(start))), 10.0)
@@ -302,28 +284,39 @@ class ViewTests(VecAssert):
         self.assertAlmostEqual(g._ease(0.0), 0.0)
         self.assertAlmostEqual(g._ease(1.0), 1.0)
 
+    def test_an_orient_datagram_parses(self):
+        parsed = g._parse_orient(orient_text(*ISO))
+        self.assertVec(parsed[0], ISO[0])
+        self.assertVec(parsed[1], ISO[1])
 
-class SnapTests(VecAssert):
-    def test_cone_holds_views_within_the_snap_angle_only(self):
-        self.assertEqual(g._snap_candidate(tilted(front_view(), ry=g.SNAP_CONE_DEGREES - 1.0), 6.0), "front")
-        self.assertIsNone(g._snap_candidate(tilted(front_view(), ry=g.SNAP_CONE_DEGREES + 1.0), 6.0))
-        iso = g._view_command_pose(front_view(), "isometric")
-        self.assertEqual(g._snap_candidate(tilted(iso, rx=3.0), 6.0), "isometric")
-        self.assertEqual(g._snap_candidate(g._view_command_pose(front_view(), "bottom"), 6.0), "bottom")
+    def test_orient_refusals(self):
+        bad = [
+            orient_text(*TOP, type="pose"),
+            orient_text(*TOP, magic="OTHER"),
+            orient_text(*TOP, version=2),
+            orient_text((0.0, 0.0, -2.0), TOP[1]),  # not unit
+            orient_text(TOP[0], (0.0, 0.0, 1.0)),  # not at right angles
+            orient_text((0.0, -1.0), TOP[1]),  # two numbers
+            orient_text(("0", 0, -1), TOP[1]),  # a string
+            orient_text((True, 0, 0), TOP[1]),  # a boolean
+            '{"magic":"GYROGLIDE","version":1,"type":"orient","forward":[0,0,-1]}',
+            '{"magic":"GYROGLIDE","version":1,"type":"orient","forward":[0,0,NaN],"up":[0,1,0]}',
+            "garbage",
+            '{"magic":"GYROGLIDE","version":1,"rx":10}',  # a frame is not an orient
+        ]
+        for text in bad:
+            self.assertIsNone(g._parse_orient(text), text)
 
-    def test_snap_lands_exactly_with_up_on_the_nearest_axis(self):
-        near = tilted(tilted(front_view(), ry=4.0, rx=-3.0), rz=20.0)
-        pose = g._snapped_pose(near)
-        self.assertVec(forward(pose), (0.0, 1.0, 0.0))
-        self.assertVec(up(pose), (0.0, 0.0, 1.0))
-        self.assertVec(focal(pose), focal(near))
-        self.assertIsNone(g._snapped_pose(tilted(front_view(), ry=30.0)))
+    def test_an_orient_is_not_mistaken_for_a_frame(self):
+        self.assertEqual(g._parse_packet(orient_text(*TOP)), (0.0, 0.0, 0.0, 0.0, 0.0, 0.0))
 
-    def test_feedback_datagram_is_a_v1_json_object(self):
-        import json
-
-        obj = json.loads(g._feedback_datagram("detent", "top").decode("utf-8"))
-        self.assertEqual(obj, {"magic": "GYROGLIDE", "version": 1, "type": "feedback", "event": "detent", "view": "top"})
+    def test_the_pose_datagram_is_a_v1_json_object_with_unit_vectors(self):
+        obj = json.loads(g._pose_datagram(g._pose_direction(front_view())).decode("utf-8"))
+        self.assertEqual(obj["magic"], "GYROGLIDE")
+        self.assertEqual(obj["version"], 1)
+        self.assertEqual(obj["type"], "pose")
+        self.assertVec(tuple(obj["forward"]), (0.0, 1.0, 0.0))
+        self.assertVec(tuple(obj["up"]), (0.0, 0.0, 1.0))
 
 
 class FakeCamera:
@@ -331,12 +324,19 @@ class FakeCamera:
         self.pose = pose
 
 
-class ControllerSnapTests(VecAssert):
-    """The controller's detent and snap decisions, with the FreeCAD camera faked."""
+class FakeSocket:
+    def __init__(self):
+        self.sent = []
+
+    def sendto(self, data, addr):
+        self.sent.append((json.loads(data.decode("utf-8")), addr))
+
+
+class ControllerTests(VecAssert):
+    """The controller's orient and pose handling, with the FreeCAD camera faked."""
 
     def setUp(self):
         self.camera = FakeCamera(front_view())
-        self.feedback = []
         self.saved = {name: getattr(g, name) for name in ("_get_camera", "_read_camera_pose", "_write_camera_pose", "_redraw")}
         g._get_camera = lambda: self.camera
         g._read_camera_pose = lambda cam: cam.pose
@@ -344,79 +344,63 @@ class ControllerSnapTests(VecAssert):
         g._redraw = lambda: None
         self.ctl = g.GyroglideController()
         self.ctl.running = True
-        self.ctl._send_feedback = lambda event, view: self.feedback.append((event, view))
+        self.sock = FakeSocket()
+        self.ctl._sock = self.sock
+        self.ctl._bridge_addr = ("127.0.0.1", 50000)
 
     def tearDown(self):
         for name, value in self.saved.items():
             setattr(g, name, value)
 
-    def stream(self, ry, seconds, now):
-        """Feed a turn of ry (wire counts) for `seconds` in 16 ms ticks, starting at `now`."""
-        self.ctl._velocity = g._velocity_from_wire((0, ry, 0, 0, 0, 0))
-        t = now
-        while t < now + seconds:
-            self.ctl._last_packet_at = t
-            self.ctl._last_tick_at = t - 0.016
-            with _clock(t):
-                self.ctl._on_gui_timer()
+    def tick(self, now, velocity=None, fresh=True):
+        self.ctl._velocity = velocity or g.ZERO_VELOCITY
+        if fresh:
+            self.ctl._last_packet_at = now
+        self.ctl._last_tick_at = now - 0.016
+        with _clock(now):
+            self.ctl._on_gui_timer()
+
+    def poses(self):
+        return [obj for obj, _ in self.sock.sent if obj["type"] == "pose"]
+
+    def test_an_orient_turns_the_view_over_the_animation_and_lands(self):
+        self.ctl._orient_requested = g._parse_orient(orient_text(*TOP))
+        t = 100.0
+        self.tick(t)
+        self.assertNotAlmostEqual(forward(self.camera.pose)[2], -1.0)  # on its way
+        while t < 100.0 + g.VIEW_ANIMATION_SECONDS + 0.05:
             t += 0.016
-        return t
+            self.tick(t)
+        self.assertVec(forward(self.camera.pose), TOP[0])
+        self.assertVec(up(self.camera.pose), TOP[1])
+        self.assertVec(tuple(self.poses()[-1]["forward"]), TOP[0])
 
-    def stop(self, now):
-        self.ctl._velocity = g.ZERO_VELOCITY
-        for i in range(30):
-            t = now + i * 0.016
-            self.ctl._last_tick_at = t - 0.016
-            with _clock(t):
-                self.ctl._on_gui_timer()
+    def test_the_pose_is_reported_once_while_nothing_moves(self):
+        for i in range(20):
+            self.tick(200.0 + i * 0.016)
+        self.assertEqual(len(self.poses()), 1)
+        self.assertEqual(self.sock.sent[0][1], ("127.0.0.1", 50000))
 
-    def test_a_stream_starting_inside_a_cone_reports_nothing_until_it_reenters(self):
-        t = self.stream(ry=5, seconds=0.3, now=100.0)  # 10 deg/s for 0.3 s: stays inside front
-        self.assertEqual(self.feedback, [])
-        t = self.stream(ry=100, seconds=1.0, now=t)  # 200 deg/s: leaves front, passes right
-        self.assertIn(("detent", "left"), self.feedback)
-        self.assertEqual(len([f for f in self.feedback if f == ("detent", "left")]), 1)
-
-    def test_stopping_inside_a_cone_snaps_exactly_and_reports(self):
-        self.camera.pose = tilted(front_view(), ry=20.0)
-        t = self.stream(ry=-30, seconds=0.3, now=200.0)  # -60 deg/s for 0.3 s: 2 deg from front
-        self.assertIn(("detent", "front"), self.feedback)
-        self.stop(t)
-        self.assertEqual(self.feedback[-1], ("snapped", "front"))
-        self.assertVec(forward(self.camera.pose), (0.0, 1.0, 0.0))
-        self.assertVec(up(self.camera.pose), (0.0, 0.0, 1.0))
-
-    def hold(self, seconds, now):
-        """The thumb holds a still phone: zero frames keep arriving."""
-        self.ctl._velocity = g.ZERO_VELOCITY
-        t = now
-        while t < now + seconds:
-            self.ctl._last_packet_at = t
-            self.ctl._last_tick_at = t - 0.016
-            with _clock(t):
-                self.ctl._on_gui_timer()
+    def test_a_moving_camera_is_reported_at_most_every_report_interval(self):
+        t = 300.0
+        turn = g._velocity_from_wire((0, 30, 0, 0, 0, 0))
+        while t < 301.0:
+            self.tick(t, velocity=turn)
             t += 0.016
-        return t
+        count = len(self.poses())
+        self.assertLessEqual(count, int(1.0 / g.POSE_REPORT_SECONDS) + 1)
+        self.assertGreaterEqual(count, int(1.0 / 0.05))
 
-    def test_holding_still_inside_a_cone_does_not_snap_until_the_stream_ends(self):
-        self.camera.pose = tilted(front_view(), ry=20.0)
-        t = self.stream(ry=-30, seconds=0.3, now=400.0)
-        t = self.hold(1.0, t)
-        t = self.stream(ry=1, seconds=0.1, now=t)
-        t = self.hold(1.0, t)
-        self.assertEqual(self.feedback, [("detent", "front")])
-        self.stop(t)
-        self.assertEqual(self.feedback, [("detent", "front"), ("snapped", "front")])
+    def test_no_pose_without_a_bridge_address(self):
+        self.ctl._bridge_addr = None
+        self.tick(400.0)
+        self.assertEqual(self.sock.sent, [])
 
-    def test_leaving_a_cone_reports_an_exit_once(self):
-        t = self.stream(ry=50, seconds=0.5, now=500.0)  # starts inside front, leaves it
-        self.assertEqual(self.feedback, [("exit", "front")])
-
-    def test_stopping_outside_every_cone_does_not_snap(self):
-        t = self.stream(ry=-50, seconds=0.3, now=300.0)  # 30 deg away from front
+    def test_stopping_near_a_standard_view_leaves_the_view_alone(self):
+        self.camera.pose = tilted(front_view(), ry=2.0)
         before = self.camera.pose
-        self.stop(t)
-        self.assertNotIn("snapped", [e for e, _ in self.feedback])
+        for i in range(30):
+            self.tick(500.0 + i * 0.016, fresh=False)
         self.assertIs(self.camera.pose, before)
 
 

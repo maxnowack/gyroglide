@@ -2,8 +2,18 @@
 
 ## Status
 
-**2026-12-16: Phase 1 is built (the Bridge's view logic, tested, not yet
-wired into the Bridge); Phases 2 and 3 are next.** Phase 1 added
+**2026-12-16: Phases 1 and 2 are built; Phase 3 (wiring the Bridge) is
+next. Until it lands, the committed plugins and the Bridge do not
+match: the plugins no longer snap or handle view bits, and the Bridge
+does not yet send `orient` or read `pose`, so the views menu and snapping
+do nothing.** Phase 2 thinned both plugins: they take `orient` (refused
+unless both vectors are three finite numbers of unit length and at right
+angles within 1e-3) and animate onto it over 0.25 s, and report `pose`
+to the frames' sender whenever the camera's direction changed by more
+than 0.001°, at most every 33 ms — on any change, the mouse's included,
+so the Bridge's level and snap start from the current view. The view
+table, the view bits 1–8, level, snapping and feedback left both plugins;
+FreeCAD has 43 tests, Rhino 56. Phase 1 added
 `ViewMath`, `ViewSnapper` and `ReceiverMessage` to the Bridge and the
 `bridge/Package.swift` test package: 17 tests, the Bridge builds without
 new warnings. The isometric detent counts all eight corners as
@@ -11,10 +21,11 @@ new warnings. The isometric detent counts all eight corners as
 decision is recorded in
 `docs/adr/0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md` and
 the rule in `AGENTS.md` §"Conventions shared by every unit of one stack".
-Until this plan lands, snapping runs in the plugins as built in Phase 3b of
+Before Phase 2, snapping ran in the plugins as built in Phase 3b of
 `plans/done/IPHONE_CONTROL_UX.md`; a dwell-and-release-cone version of it
 in the plugins was built and discarded on the user's decision, in favor of
-this plan.
+this plan. The running test setup (FreeCAD, Rhino) still has the Phase 3b
+plugins loaded until it is restarted for Phase 3.
 
 ## Problem
 

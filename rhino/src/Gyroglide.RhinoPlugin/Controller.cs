@@ -25,7 +25,7 @@ namespace Gyroglide.RhinoPlugin
         private double? _lastFrameAt;
         private int _buttons;
         private bool _fitAllRequested;
-        private string? _viewRequested;
+        private (Vec3 Forward, Vec3 Up)? _orientRequested;
         private IPEndPoint? _sender;
         private long _framesReceived;
         private long _framesRefused;
@@ -35,7 +35,8 @@ namespace Gyroglide.RhinoPlugin
         private CancellationTokenSource? _cancel;
         private Eto.Forms.UITimer? _timer;
         private readonly NapGuard _napGuard = new();
-        private readonly Snapper _snapper = new();
+        private (Vec3 Forward, Vec3 Up)? _reportedDirection;
+        private double? _reportedAt;
         private (CameraPose Start, CameraPose Target, double StartedAt)? _animation;
         private double? _lastTickAt;
         private string? _lastApplyError;
@@ -66,10 +67,12 @@ namespace Gyroglide.RhinoPlugin
                 _lastFrameAt = null;
                 _buttons = 0;
                 _fitAllRequested = false;
-                _viewRequested = null;
+                _orientRequested = null;
                 _sender = null;
             }
             _animation = null;
+            _reportedDirection = null;
+            _reportedAt = null;
             _lastTickAt = null;
             _lastApplyError = null;
             _udp = udp;
@@ -152,10 +155,19 @@ namespace Gyroglide.RhinoPlugin
                     continue;
                 }
 
-                var frame = Protocol.Parse(datagram);
+                // An orient also parses as a frame with no motion, so it is checked first.
+                var orient = Views.ParseOrient(datagram);
+                var frame = orient is null ? Protocol.Parse(datagram) : null;
                 var now = Now();
                 lock (_lock)
                 {
+                    if (orient is { } o)
+                    {
+                        _framesReceived++;
+                        _orientRequested = o;
+                        _sender = sender;
+                        continue;
+                    }
                     if (frame is not { } f)
                     {
                         _framesRefused++;
@@ -167,11 +179,6 @@ namespace Gyroglide.RhinoPlugin
                     _lastFrameAt = now;
                     if (Protocol.Rose(_buttons, f.Buttons, Protocol.ButtonFitAll))
                         _fitAllRequested = true;
-                    foreach (var (bit, name) in Views.Buttons)
-                    {
-                        if (Protocol.Rose(_buttons, f.Buttons, bit))
-                            _viewRequested = name;
-                    }
                     _buttons = f.Buttons;
                     _sender = sender;
                 }
@@ -188,15 +195,15 @@ namespace Gyroglide.RhinoPlugin
             Velocity velocity;
             double? lastFrameAt;
             bool fitAll;
-            string? viewRequested;
+            (Vec3 Forward, Vec3 Up)? orientRequested;
             lock (_lock)
             {
                 velocity = _velocity;
                 lastFrameAt = _lastFrameAt;
                 fitAll = _fitAllRequested;
                 _fitAllRequested = false;
-                viewRequested = _viewRequested;
-                _viewRequested = null;
+                orientRequested = _orientRequested;
+                _orientRequested = null;
             }
 
             try
@@ -212,32 +219,21 @@ namespace Gyroglide.RhinoPlugin
                     RhinoCamera.ZoomExtents();
                 }
 
-                if (viewRequested is not null && RhinoCamera.Current() is { } current)
-                    StartAnimation(current, Views.CommandPose(current, viewRequested), now);
+                if (orientRequested is { } orient && RhinoCamera.Current() is { } current)
+                    StartAnimation(current, Views.Oriented(current, orient.Forward, orient.Up), now);
 
                 if (Timing.IsStale(lastFrameAt, now) || velocity.IsZero || dt <= 0.0)
                 {
-                    // Only the end of the stream snaps: zero frames while the
-                    // thumb still holds are a pause, not a release.
-                    if (_snapper.IsMoving && Timing.IsStale(lastFrameAt, now)
-                        && RhinoCamera.Current() is { } pose && _snapper.OnStop(pose) is { } snap)
-                    {
-                        StartAnimation(pose, snap.Target, now);
-                        SendFeedback("snapped", snap.Name);
-                    }
                     StepAnimation(now);
-                    return;
                 }
-
-                _animation = null;
-                RhinoCamera.Apply(velocity, dt);
-                _applies++;
-                _lastApplyError = null;
-                if (RhinoCamera.Current() is { } moved)
+                else
                 {
-                    foreach (var (feedbackEvent, view) in _snapper.OnMove(moved))
-                        SendFeedback(feedbackEvent, view);
+                    _animation = null;
+                    RhinoCamera.Apply(velocity, dt);
+                    _applies++;
+                    _lastApplyError = null;
                 }
+                ReportPose(now);
             }
             catch (Exception ex)
             {
@@ -262,22 +258,35 @@ namespace Gyroglide.RhinoPlugin
             RhinoCamera.Set(Views.Interpolate(a.Start, a.Target, Views.Ease(t)));
         }
 
-        /// <summary>One feedback datagram back to the frames' sender, the Bridge; a loopback send does not block.</summary>
-        private void SendFeedback(string feedbackEvent, string view)
+        /// <summary>
+        /// Reports the camera's direction to the frames' sender, the Bridge,
+        /// when it changed, at most every <see cref="Views.PoseReportSeconds"/>;
+        /// a loopback send does not block.
+        /// </summary>
+        private void ReportPose(double now)
         {
             IPEndPoint? sender;
             lock (_lock)
                 sender = _sender;
             if (_udp is null || sender is null)
                 return;
+            if (_reportedAt is { } at && now - at < Views.PoseReportSeconds)
+                return;
+            if (RhinoCamera.Current() is not { } pose)
+                return;
+            var direction = Views.Direction(pose);
+            if (Views.Same(direction, _reportedDirection))
+                return;
             try
             {
-                var datagram = Views.FeedbackDatagram(feedbackEvent, view);
+                var datagram = Views.PoseDatagram(direction);
                 _udp.Send(datagram, datagram.Length, sender);
+                _reportedDirection = direction;
+                _reportedAt = now;
             }
             catch (SocketException)
             {
-                // The Bridge may be gone; feedback is best effort.
+                // The Bridge may be gone; the next change is reported again.
             }
         }
 

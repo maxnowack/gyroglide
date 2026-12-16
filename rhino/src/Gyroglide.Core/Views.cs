@@ -1,95 +1,109 @@
 using System;
-using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
+using System.Text.Json;
 
 namespace Gyroglide.Core
 {
     /// <summary>
-    /// Standard views, the level horizon and snapping
-    /// (docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md,
-    /// docs/adr/0009-receivers-report-view-feedback-back-through-the-bridge.md).
-    /// The same model as the FreeCAD plugin's _view_command_pose and
-    /// _snapped_pose: a view turns the camera about its target and keeps
-    /// the distance and the zoom.
+    /// What the plugin does to the view besides integrating speeds: turn onto
+    /// an orientation it is given (`orient`), and report which way the
+    /// camera looks (`pose`). Standard views, level and snapping are the
+    /// Bridge's (docs/adr/0010-receivers-stay-thin-and-the-bridge-owns-view-logic.md).
+    /// An orientation turns the camera about its target and keeps the
+    /// distance and the zoom, as the FreeCAD plugin's _oriented_pose does.
     /// </summary>
     public static class Views
     {
-        public const double SnapConeDegrees = 6.0;
         public const double AnimationSeconds = 0.25;
+        /// <summary>A changed camera direction is reported at most this often, s.</summary>
+        public const double PoseReportSeconds = 0.033;
+        /// <summary>How far an `orient` vector may be from unit length and from a right angle.</summary>
+        public const double Tolerance = 1e-3;
 
-        private static readonly double S3 = 1.0 / Math.Sqrt(3.0);
-        private static readonly double S6 = 1.0 / Math.Sqrt(6.0);
+        private static readonly JsonDocumentOptions Options = new() { MaxDepth = 4 };
 
-        /// <summary>Each standard view in Rhino's Z-up world: the view direction (camera to model) and screen up.</summary>
-        public static readonly IReadOnlyDictionary<string, (Vec3 Forward, Vec3 Up)> Standard =
-            new Dictionary<string, (Vec3, Vec3)>
+        /// <summary>
+        /// The forward and up of a v1 `orient` datagram, or null unless both
+        /// are three finite numbers of unit length and at right angles.
+        /// </summary>
+        public static (Vec3 Forward, Vec3 Up)? ParseOrient(ReadOnlySpan<byte> datagram)
+        {
+            try
             {
-                ["front"] = (new Vec3(0, 1, 0), new Vec3(0, 0, 1)),
-                ["back"] = (new Vec3(0, -1, 0), new Vec3(0, 0, 1)),
-                ["left"] = (new Vec3(1, 0, 0), new Vec3(0, 0, 1)),
-                ["right"] = (new Vec3(-1, 0, 0), new Vec3(0, 0, 1)),
-                ["top"] = (new Vec3(0, 0, -1), new Vec3(0, 1, 0)),
-                ["bottom"] = (new Vec3(0, 0, 1), new Vec3(0, -1, 0)),
-                ["isometric"] = (new Vec3(-S3, S3, -S3), new Vec3(-S6, S6, 2 * S6)),
-            };
-
-        /// <summary>The `buttons` bit of each view command, bits 1 to 8, in that order.</summary>
-        public static readonly IReadOnlyList<(int Bit, string Name)> Buttons = new[]
-        {
-            (1 << 1, "front"), (1 << 2, "back"), (1 << 3, "left"), (1 << 4, "right"),
-            (1 << 5, "top"), (1 << 6, "bottom"), (1 << 7, "isometric"), (1 << 8, "level"),
-        };
-
-        private static readonly Vec3 WorldUp = new(0, 0, 1);
-
-        private static readonly Vec3[] WorldAxes =
-        {
-            new(1, 0, 0), new(-1, 0, 0), new(0, 1, 0), new(0, -1, 0), new(0, 0, 1), new(0, 0, -1),
-        };
-
-        private static readonly (string Name, Vec3 Direction)[] SnapDirections = BuildSnapDirections();
-
-        private static (string, Vec3)[] BuildSnapDirections()
-        {
-            var list = new List<(string, Vec3)>();
-            foreach (var (name, view) in Standard)
-            {
-                if (name != "isometric")
-                    list.Add((name, view.Forward));
+                using var doc = JsonDocument.Parse(datagram.ToArray(), Options);
+                var root = doc.RootElement;
+                if (root.ValueKind != JsonValueKind.Object
+                    || !Is(root, "type", "orient") || !Is(root, "magic", "GYROGLIDE")
+                    || !root.TryGetProperty("version", out var version)
+                    || version.ValueKind != JsonValueKind.Number
+                    || !version.TryGetDouble(out var v) || v != Protocol.Version)
+                    return null;
+                if (Vector(root, "forward") is not { } forward || Vector(root, "up") is not { } up)
+                    return null;
+                if (Math.Abs(forward.Dot(up)) > Tolerance)
+                    return null;
+                return (forward, up);
             }
-            foreach (var x in new[] { -S3, S3 })
+            catch (JsonException)
             {
-                foreach (var y in new[] { -S3, S3 })
-                {
-                    foreach (var z in new[] { -S3, S3 })
-                        list.Add(("isometric", new Vec3(x, y, z)));
-                }
-            }
-            return list.ToArray();
-        }
-
-        /// <summary>The pose a view command turns to: a standard view, or "level" for the level horizon.</summary>
-        public static CameraPose CommandPose(CameraPose pose, string name)
-        {
-            if (name == "level")
-            {
-                var forward = Forward(pose);
-                return Oriented(pose, forward, LevelUp(forward, pose.Up));
-            }
-            var view = Standard[name];
-            return Oriented(pose, view.Forward, view.Up);
-        }
-
-        /// <summary>The name of the snap view whose cone holds the view direction, or null.</summary>
-        public static string? SnapCandidate(CameraPose pose, double coneDegrees = SnapConeDegrees) =>
-            Nearest(pose, coneDegrees)?.Name;
-
-        /// <summary>The pose exactly on the nearest snap view, up on the nearest world axis; null outside every cone.</summary>
-        public static CameraPose? Snapped(CameraPose pose, double coneDegrees = SnapConeDegrees)
-        {
-            if (Nearest(pose, coneDegrees) is not { } found)
                 return null;
-            return Oriented(pose, found.Direction, NearestAxisUp(found.Direction, pose.Up));
+            }
+        }
+
+        private static bool Is(JsonElement root, string name, string expected) =>
+            root.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            && value.GetString() == expected;
+
+        private static Vec3? Vector(JsonElement root, string name)
+        {
+            if (!root.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.Array
+                || value.GetArrayLength() != 3)
+                return null;
+            var c = new double[3];
+            for (var i = 0; i < 3; i++)
+            {
+                var item = value[i];
+                if (item.ValueKind != JsonValueKind.Number || !item.TryGetDouble(out c[i]) || !double.IsFinite(c[i]))
+                    return null;
+            }
+            var vector = new Vec3(c[0], c[1], c[2]);
+            return Math.Abs(vector.Length - 1.0) > Tolerance ? null : vector;
+        }
+
+        /// <summary>The camera's direction: unit forward and an up at right angles to it.</summary>
+        public static (Vec3 Forward, Vec3 Up) Direction(CameraPose pose)
+        {
+            var forward = Forward(pose);
+            return (forward, (pose.Up - forward * pose.Up.Dot(forward)).Normalized);
+        }
+
+        /// <summary>Whether two directions differ by less than about 0.001°.</summary>
+        public static bool Same((Vec3 Forward, Vec3 Up)? a, (Vec3 Forward, Vec3 Up)? b)
+        {
+            if (a is not { } x || b is not { } y)
+                return false;
+            var limit = Math.Cos(0.001 * Math.PI / 180.0);
+            return x.Forward.Dot(y.Forward) >= limit && x.Up.Dot(y.Up) >= limit;
+        }
+
+        /// <summary>One pose datagram: {"magic":"GYROGLIDE","version":1,"type":"pose","forward":[…],"up":[…]}.</summary>
+        public static byte[] PoseDatagram((Vec3 Forward, Vec3 Up) direction)
+        {
+            static string Format(Vec3 v) => string.Create(
+                CultureInfo.InvariantCulture, $"[{Math.Round(v.X, 6)},{Math.Round(v.Y, 6)},{Math.Round(v.Z, 6)}]");
+            return Encoding.UTF8.GetBytes(
+                $"{{\"magic\":\"GYROGLIDE\",\"version\":{Protocol.Version},\"type\":\"pose\","
+                + $"\"forward\":{Format(direction.Forward)},\"up\":{Format(direction.Up)}}}");
+        }
+
+        /// <summary>The pose turned about its target to look along forward with up, at the same distance and zoom.</summary>
+        public static CameraPose Oriented(CameraPose pose, Vec3 forward, Vec3 up)
+        {
+            var distance = Math.Max((pose.Target - pose.Location).Length, CameraMath.MinDistance);
+            forward = forward.Normalized;
+            up = (up - forward * up.Dot(forward)).Normalized;
+            return pose with { Location = pose.Target - forward * distance, Up = up };
         }
 
         /// <summary>A pose part of the way from start to target, turning about the shared target.</summary>
@@ -110,64 +124,7 @@ namespace Gyroglide.Core
             return 1.0 - Math.Pow(1.0 - t, 3);
         }
 
-        /// <summary>One feedback datagram: {"magic":"GYROGLIDE","version":1,"type":"feedback","event":…,"view":…}.</summary>
-        public static byte[] FeedbackDatagram(string feedbackEvent, string view) => Encoding.UTF8.GetBytes(
-            $"{{\"magic\":\"GYROGLIDE\",\"version\":{Protocol.Version},\"type\":\"feedback\",\"event\":\"{feedbackEvent}\",\"view\":\"{view}\"}}");
-
         private static Vec3 Forward(CameraPose pose) => (pose.Target - pose.Location).Normalized;
-
-        private static (string Name, Vec3 Direction)? Nearest(CameraPose pose, double coneDegrees)
-        {
-            var forward = Forward(pose);
-            var limit = Math.Cos(coneDegrees * Math.PI / 180.0);
-            (string, Vec3)? best = null;
-            var bestDot = limit;
-            foreach (var (name, direction) in SnapDirections)
-            {
-                var d = forward.Dot(direction);
-                if (d >= bestDot)
-                {
-                    best = (name, direction);
-                    bestDot = d;
-                }
-            }
-            return best;
-        }
-
-        private static Vec3 NearestAxisUp(Vec3 forward, Vec3 up)
-        {
-            var best = up;
-            var bestDot = double.NegativeInfinity;
-            foreach (var axis in WorldAxes)
-            {
-                var projected = axis - forward * axis.Dot(forward);
-                if (projected.Length < 1e-6)
-                    continue;
-                projected = projected.Normalized;
-                var d = projected.Dot(up);
-                if (d > bestDot)
-                {
-                    best = projected;
-                    bestDot = d;
-                }
-            }
-            return best;
-        }
-
-        private static Vec3 LevelUp(Vec3 forward, Vec3 up)
-        {
-            var projected = WorldUp - forward * WorldUp.Dot(forward);
-            // Looking straight up or down there is no horizon; square it to an axis.
-            return projected.Length < 1e-3 ? NearestAxisUp(forward, up) : projected.Normalized;
-        }
-
-        private static CameraPose Oriented(CameraPose pose, Vec3 forward, Vec3 up)
-        {
-            var distance = Math.Max((pose.Target - pose.Location).Length, CameraMath.MinDistance);
-            forward = forward.Normalized;
-            up = (up - forward * up.Dot(forward)).Normalized;
-            return pose with { Location = pose.Target - forward * distance, Up = up };
-        }
 
         /// <summary>A unit quaternion for the camera's frame: local X right, Y up, Z toward the viewer.</summary>
         private readonly record struct Quat(double X, double Y, double Z, double W)
@@ -238,54 +195,6 @@ namespace Gyroglide.Core
                 var n = Math.Sqrt(X * X + Y * Y + Z * Z + W * W);
                 return new(X / n, Y / n, Z / n, W / n);
             }
-        }
-    }
-
-    /// <summary>
-    /// The snapping decisions of one stream: a detent when the view enters a
-    /// snap cone mid-stream, an exit when it leaves one, a snap when the
-    /// stream ends inside one. A stream that starts inside a cone reports
-    /// nothing until it leaves it.
-    /// </summary>
-    public sealed class Snapper
-    {
-        private bool _moving;
-        private string? _detent;
-
-        /// <summary>True between the first move of a stream and its stop.</summary>
-        public bool IsMoving => _moving;
-
-        /// <summary>After each move: the feedback to report, as (event, view), in order.</summary>
-        public IReadOnlyList<(string Event, string View)> OnMove(CameraPose pose)
-        {
-            var name = Views.SnapCandidate(pose);
-            var reports = new List<(string, string)>();
-            if (!_moving)
-            {
-                _moving = true;
-            }
-            else if (name != _detent)
-            {
-                if (_detent is not null)
-                    reports.Add(("exit", _detent));
-                if (name is not null)
-                    reports.Add(("detent", name));
-            }
-            _detent = name;
-            return reports;
-        }
-
-        /// <summary>When the stream ends (no frame for Timing.StaleSeconds, not a held, still phone): the pose to snap to and its view, or null.</summary>
-        public (CameraPose Target, string Name)? OnStop(CameraPose pose)
-        {
-            if (!_moving)
-                return null;
-            _moving = false;
-            var name = _detent;
-            _detent = null;
-            if (name is null || Views.Snapped(pose) is not { } target)
-                return null;
-            return (target, name);
         }
     }
 }

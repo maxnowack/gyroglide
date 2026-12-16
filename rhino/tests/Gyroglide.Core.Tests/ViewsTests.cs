@@ -1,12 +1,13 @@
 using System;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using Gyroglide.Core;
 using Xunit;
 
 namespace Gyroglide.Core.Tests
 {
-    /// <summary>Mirrors the FreeCAD plugin's ViewTests and SnapTests.</summary>
+    /// <summary>Mirrors the FreeCAD plugin's OrientTests.</summary>
     public class ViewsTests
     {
         private static CameraPose Front() => new(
@@ -22,8 +23,6 @@ namespace Gyroglide.Core.Tests
 
         private static Vec3 Forward(CameraPose p) => (p.Target - p.Location).Normalized;
 
-        private static Vec3 Right(CameraPose p) => Forward(p).Cross(p.Up).Normalized;
-
         private static void Near(Vec3 expected, Vec3 actual, int places = 6)
         {
             Assert.Equal(expected.X, actual.X, places);
@@ -31,136 +30,103 @@ namespace Gyroglide.Core.Tests
             Assert.Equal(expected.Z, actual.Z, places);
         }
 
-        [Theory]
-        [InlineData("front", 1, 0, 0)]
-        [InlineData("back", -1, 0, 0)]
-        [InlineData("left", 0, -1, 0)]
-        [InlineData("right", 0, 1, 0)]
-        [InlineData("top", 1, 0, 0)]
-        [InlineData("bottom", 1, 0, 0)]
-        public void EveryFaceViewHasItsDirectionUpAndRightAndKeepsTheTarget(string name, double rx, double ry, double rz)
+        private static readonly double S3 = 1.0 / Math.Sqrt(3.0);
+        private static readonly double S6 = 1.0 / Math.Sqrt(6.0);
+        private static readonly (Vec3 Forward, Vec3 Up) Top = (new Vec3(0, 0, -1), new Vec3(0, 1, 0));
+        private static readonly (Vec3 Forward, Vec3 Up) Iso = (new Vec3(-S3, S3, -S3), new Vec3(-S6, S6, 2 * S6));
+
+        private static byte[] OrientJson(string forward, string up, string type = "orient", string magic = "GYROGLIDE", int version = 1) =>
+            Encoding.UTF8.GetBytes(
+                $"{{\"magic\":\"{magic}\",\"version\":{version},\"type\":\"{type}\",\"forward\":{forward},\"up\":{up}}}");
+
+        [Fact]
+        public void AnOrientLandsExactlyAndKeepsTheTargetAndDistance()
         {
             var start = Turned(Front(), rx: 23, ry: -71, rz: 12);
-            var pose = Views.CommandPose(start, name);
-            Near(Views.Standard[name].Forward, Forward(pose));
-            Near(Views.Standard[name].Up, pose.Up);
-            Near(new Vec3(rx, ry, rz), Right(pose));
-            Near(start.Target, pose.Target);
-            Assert.Equal((start.Target - start.Location).Length, (pose.Target - pose.Location).Length, 6);
+            foreach (var (forward, up) in new[] { Top, Iso, (new Vec3(0, 1, 0), new Vec3(0, 0, 1)) })
+            {
+                var pose = Views.Oriented(start, forward, up);
+                Near(forward, Forward(pose));
+                Near(up, pose.Up);
+                Near(start.Target, pose.Target);
+                Assert.Equal((start.Target - start.Location).Length, (pose.Target - pose.Location).Length, 6);
+            }
         }
 
         [Fact]
-        public void IsometricLooksFromFrontRightTop()
+        public void AParallelCameraKeepsItsHeight()
         {
-            var pose = Views.CommandPose(Front(), "isometric");
-            var camera = pose.Location - pose.Target;
-            Assert.True(camera.X > 0 && camera.Y < 0 && camera.Z > 0);
-            Assert.Equal(0.0, Right(pose).Z, 6);
-        }
-
-        [Fact]
-        public void ViewCommandsAreBitsOneToEight()
-        {
-            Assert.Equal(Enumerable.Range(1, 8).Select(i => 1 << i), Views.Buttons.Select(b => b.Bit));
-            Assert.Equal("level", Views.Buttons.Last().Name);
-            Assert.DoesNotContain(Views.Buttons, b => b.Bit == Protocol.ButtonFitAll);
-        }
-
-        [Fact]
-        public void LevelKeepsTheDirectionAndStraightensTheHorizon()
-        {
-            var start = Turned(Turned(Front(), rx: -20), rz: 35);
-            var pose = Views.CommandPose(start, "level");
-            Near(Forward(start), Forward(pose));
-            Assert.Equal(0.0, Right(pose).Z, 6);
-            Assert.True(pose.Up.Z > 0);
-        }
-
-        [Fact]
-        public void LevelLookingStraightDownSquaresToAnAxis()
-        {
-            var start = Turned(Views.CommandPose(Front(), "top"), rz: 30);
-            var pose = Views.CommandPose(start, "level");
-            Near(new Vec3(0, 0, -1), Forward(pose));
-            Near(new Vec3(0, 1, 0), pose.Up);
+            var start = Front() with { IsParallel = true, ParallelHeight = 12.5 };
+            var pose = Views.Oriented(start, Top.Forward, Top.Up);
+            Assert.True(pose.IsParallel);
+            Assert.Equal(12.5, pose.ParallelHeight);
         }
 
         [Fact]
         public void AnimationTurnsAboutTheTargetAndArrives()
         {
             var start = Front();
-            var target = Views.CommandPose(start, "top");
+            var target = Views.Oriented(start, Top.Forward, Top.Up);
             var half = Views.Interpolate(start, target, 0.5);
             Near(start.Target, half.Target);
             Assert.Equal(10.0, (half.Location - half.Target).Length, 6);
-            Near(new Vec3(0, 1, -1).Normalized, Forward(half));
             Assert.Equal(target, Views.Interpolate(start, target, 1.0));
             Assert.Equal(0.0, Views.Ease(0.0), 9);
             Assert.Equal(1.0, Views.Ease(1.0), 9);
         }
 
         [Fact]
-        public void TheConeHoldsViewsWithinTheSnapAngleOnly()
+        public void AnOrientDatagramParses()
         {
-            Assert.Equal("front", Views.SnapCandidate(Turned(Front(), ry: Views.SnapConeDegrees - 1)));
-            Assert.Null(Views.SnapCandidate(Turned(Front(), ry: Views.SnapConeDegrees + 1)));
-            Assert.Equal("isometric", Views.SnapCandidate(Turned(Views.CommandPose(Front(), "isometric"), rx: 3)));
-            Assert.Equal("bottom", Views.SnapCandidate(Views.CommandPose(Front(), "bottom")));
+            var parsed = Views.ParseOrient(OrientJson(
+                "[-0.5773502692,0.5773502692,-0.5773502692]", "[-0.4082482905,0.4082482905,0.8164965809]"))!.Value;
+            Near(Iso.Forward, parsed.Forward);
+            Near(Iso.Up, parsed.Up);
+        }
+
+        [Theory]
+        [InlineData("[0,0,-1]", "[0,1,0]", "pose", "GYROGLIDE", 1)]
+        [InlineData("[0,0,-1]", "[0,1,0]", "orient", "OTHER", 1)]
+        [InlineData("[0,0,-1]", "[0,1,0]", "orient", "GYROGLIDE", 2)]
+        [InlineData("[0,0,-2]", "[0,1,0]", "orient", "GYROGLIDE", 1)]
+        [InlineData("[0,0,-1]", "[0,0,1]", "orient", "GYROGLIDE", 1)]
+        [InlineData("[0,-1]", "[0,1,0]", "orient", "GYROGLIDE", 1)]
+        [InlineData("[\"0\",0,-1]", "[0,1,0]", "orient", "GYROGLIDE", 1)]
+        [InlineData("[true,0,0]", "[0,1,0]", "orient", "GYROGLIDE", 1)]
+        [InlineData("[0,0,-1]", "null", "orient", "GYROGLIDE", 1)]
+        public void OrientRefusals(string forward, string up, string type, string magic, int version)
+        {
+            Assert.Null(Views.ParseOrient(OrientJson(forward, up, type, magic, version)));
         }
 
         [Fact]
-        public void ASnapLandsExactlyWithUpOnTheNearestAxis()
+        public void GarbageAndFramesAreNotOrients()
         {
-            var near = Turned(Turned(Front(), ry: 4, rx: -3), rz: 20);
-            var pose = Views.Snapped(near)!.Value;
-            Near(new Vec3(0, 1, 0), Forward(pose));
-            Near(new Vec3(0, 0, 1), pose.Up);
-            Near(near.Target, pose.Target);
-            Assert.Null(Views.Snapped(Turned(Front(), ry: 30)));
+            Assert.Null(Views.ParseOrient("garbage"u8));
+            Assert.Null(Views.ParseOrient("{\"magic\":\"GYROGLIDE\",\"version\":1,\"rx\":10}"u8));
         }
 
         [Fact]
-        public void FeedbackIsAVersionOneJsonObject()
+        public void ThePoseDatagramIsAVersionOneJsonObjectWithUnitVectors()
         {
-            using var doc = JsonDocument.Parse(Views.FeedbackDatagram("detent", "top"));
+            using var doc = JsonDocument.Parse(Views.PoseDatagram(Views.Direction(Front())));
             var root = doc.RootElement;
             Assert.Equal("GYROGLIDE", root.GetProperty("magic").GetString());
             Assert.Equal(1, root.GetProperty("version").GetInt32());
-            Assert.Equal("feedback", root.GetProperty("type").GetString());
-            Assert.Equal("detent", root.GetProperty("event").GetString());
-            Assert.Equal("top", root.GetProperty("view").GetString());
+            Assert.Equal("pose", root.GetProperty("type").GetString());
+            var forward = root.GetProperty("forward").EnumerateArray().Select(e => e.GetDouble()).ToArray();
+            var up = root.GetProperty("up").EnumerateArray().Select(e => e.GetDouble()).ToArray();
+            Near(new Vec3(0, 1, 0), new Vec3(forward[0], forward[1], forward[2]));
+            Near(new Vec3(0, 0, 1), new Vec3(up[0], up[1], up[2]));
         }
 
         [Fact]
-        public void AStreamStartingInsideAConeReportsOnlyItsExitThenTheNextDetent()
+        public void DirectionsCompareWithinAThousandthOfADegree()
         {
-            var snapper = new Snapper();
-            var pose = Turned(Front(), ry: 2);
-            Assert.Empty(snapper.OnMove(pose));
-            Assert.Empty(snapper.OnMove(Turned(pose, ry: 1)));
-            pose = Turned(pose, ry: 30);
-            Assert.Equal(new[] { ("exit", "front") }, snapper.OnMove(pose));
-            pose = Turned(pose, ry: 56);
-            Assert.Equal(new[] { ("detent", "left") }, snapper.OnMove(pose));
-            Assert.Empty(snapper.OnMove(Turned(pose, ry: 1)));
-            Assert.Equal(new[] { ("exit", "left") }, snapper.OnMove(Turned(pose, ry: 20)));
-        }
-
-        [Fact]
-        public void StoppingInsideAConeSnapsAndOutsideDoesNot()
-        {
-            var snapper = new Snapper();
-            snapper.OnMove(Turned(Front(), ry: 20));
-            var pose = Turned(Front(), ry: 2);
-            Assert.Equal(new[] { ("detent", "front") }, snapper.OnMove(pose));
-            var snap = snapper.OnStop(pose)!.Value;
-            Assert.Equal("front", snap.Name);
-            Near(new Vec3(0, 1, 0), Forward(snap.Target));
-            Assert.False(snapper.IsMoving);
-
-            snapper.OnMove(Turned(Front(), ry: 20));
-            snapper.OnMove(Turned(Front(), ry: 30));
-            Assert.Null(snapper.OnStop(Turned(Front(), ry: 30)));
+            var a = Views.Direction(Front());
+            Assert.True(Views.Same(a, Views.Direction(Turned(Front(), ry: 0.0002))));
+            Assert.False(Views.Same(a, Views.Direction(Turned(Front(), ry: 0.01))));
+            Assert.False(Views.Same(a, null));
         }
     }
 }
