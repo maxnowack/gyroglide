@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Where the guide's download links point. Empty until the first release
-/// (plans/IPHONE_CONTROL_UX.md, Phase 3a); the guide says so instead of
+/// (plans/done/IPHONE_CONTROL_UX.md, Phase 3a); the guide says so instead of
 /// showing a dead link.
 enum DownloadLinks {
     static let bridge: URL? = nil

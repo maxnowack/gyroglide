@@ -33,16 +33,14 @@
 7. Hold the Turn zone and turn slowly to the left until the model's side
    faces you. The phone clicks once as the view passes the side view.
    Lift the thumb a few degrees past it: the view settles onto the side
-   view with a firmer knock. Turn away by about 30° and lift: no knock,
-   the view stays where it is.
+   view without a further vibration. Grab again, hold the phone still at a
+   standard view for two seconds: nothing repeats. Turn away by about 30°:
+   a soft rumble as the view leaves the cone; lift: no knock, the view
+   stays where it is.
 8. Roll the phone so the horizon tilts, lift, then tap the cube and
    choose "Level the horizon". The horizon is level again and the view
    still looks the same way.
-9. Tap the gear, choose Tilt, read the sentence under the switch, tap
-   Done. Hold the Turn zone, tilt the phone a few degrees and hold the
-   tilt. The model keeps turning; returning to the starting pose stops
-   it.
-10. Quit the Bridge on the Mac. Within a few seconds the dot turns amber
+9. Quit the Bridge on the Mac. Within a few seconds the dot turns amber
    with "Searching…" beside it; restart the Bridge and the green dot
    returns alone, without a tap.
 

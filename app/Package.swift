@@ -14,7 +14,6 @@ let package = Package(
                 "MotionSample.swift",
                 "ScreenFrame.swift",
                 "MotionMapper.swift",
-                "TiltMapper.swift",
                 "Steering.swift",
                 "MotionFrame.swift",
                 "ViewFeedback.swift",

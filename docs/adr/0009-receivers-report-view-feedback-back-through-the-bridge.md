@@ -5,7 +5,7 @@
 
 ## Context
 
-Phase 3b of `plans/IPHONE_CONTROL_UX.md` adds snapping: when the view comes
+Phase 3b of `plans/done/IPHONE_CONTROL_UX.md` adds snapping: when the view comes
 close to a standard view, the user should feel a detent on the phone, and
 a view released near one should land on it exactly. Until now data flowed
 one way, App → Bridge → receivers, and frames carry speeds
@@ -77,3 +77,16 @@ reports, and an old Bridge drops them.
   causes it and only follows motion, so it cannot amplify traffic.
 - Snapping cannot be turned off yet; a setting follows when a user wants
   one.
+
+## Addendum 2026-12-16
+
+On the device, holding a still phone at a standard view snapped the view
+under the thumb and knocked again after every wobble: a held, still phone
+sends zero frames, and the receivers took the first zero frame for the end
+of the stream. A receiver now snaps only when the stream ends — no frame
+for 150 ms — and leaving a cone mid-stream sends a third event, `exit`,
+which the App plays as a short, softer rumble (the user asked for a
+signal on leaving). The App plays nothing for `snapped` any more: the
+user found a vibration on landing one too many, since the detent already
+marked the view. Receivers still send it. An App that predates `exit` refuses the report as an
+unknown event and plays nothing, so the change is backwards compatible.

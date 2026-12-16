@@ -29,11 +29,9 @@ CoreMotion (`MotionManager`: rotation rate and gravity, handed on as a
 plain `MotionSample`) and the feel of the interaction. `Steering` turns
 samples and the touch state (`ControlInput`: the grip zone and the
 finger's travel) into one frame's screen-space speeds: in the rotate zone
-the selected mode sets rotation and a vertical drag sets zoom; in the pan
-zone the finger drag sets pan. The modes are `MotionMapper` (grab and turn: rotation rate, with a
-gain, a deadzone and smoothing) and `TiltMapper` (tilt for speed: the
-gyro-integrated tilt since touch-down through a deadzone and a curve);
-both read motion in the screen's frame (`ScreenFrame`). The pure steering
+`MotionMapper` sets rotation (grab and turn: rotation rate, with a gain,
+a deadzone and smoothing, read in the screen's frame, `ScreenFrame`) and
+a vertical drag sets zoom; in the pan zone the finger drag sets pan. The pure steering
 code is tested on the Mac with `swift test` from `app/`. It sends a frame
 every 16 ms while the user holds the control surface; a double tap
 sends the fit-all bit and the views menu a view bit. It reads view
@@ -70,8 +68,8 @@ free rotation by default, or as a turntable about the world's up axis
 the visible height, zooming perspective and orthographic cameras alike.
 A rising fit-all bit fits the active view on the next tick; a rising
 view bit turns the view to a standard view. While a stream runs it
-reports detents back to the sender, and a stream that stops near a
-standard view snaps onto it (§"View feedback"). A
+reports detents and exits back to the sender, and a stream that ends
+near a standard view snaps onto it (§"View feedback"). A
 stream silent for 150 ms counts as stopped. Writes a log next to itself
 (`gyroglide_freecad.log`, ignored by git). Depends on the Bridge and on
 FreeCAD's GUI/camera API.
@@ -203,7 +201,7 @@ one UTF-8 JSON object per datagram.
 | --- | --- | --- |
 | `magic`, `version` | | As in a frame |
 | `type` | string | Always `"feedback"` |
-| `event` | string | `"detent"`: the view entered the 6° cone of a standard view mid-stream; `"snapped"`: the stream stopped inside one and the view was turned onto it |
+| `event` | string | `"detent"`: the view entered the 6° cone of a standard view mid-stream; `"exit"`: it left that cone mid-stream; `"snapped"`: the stream ended (no frame for 150 ms; zero frames from a held, still phone do not end it) inside one and the view was turned onto it |
 | `view` | string | `"front"`, `"back"`, `"left"`, `"right"`, `"top"`, `"bottom"` or `"isometric"` (any of the eight corners) |
 
 A receiver sends it to the address its frames come from. The Bridge

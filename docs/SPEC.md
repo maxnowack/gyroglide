@@ -30,17 +30,18 @@ plans exist yet; every feature below is unverified by a plan until its
   control surface. The zone the thumb lands in holds for the whole grab:
   in the rotate zone phone motion turns the model and a vertical swipe
   zooms; in the pan zone a finger drag slides the model.
-- **Grab mode** — phone motion turns the model the way the phone turns
-  ("grab and turn"); the turn stops when the phone stops.
-- **Tilt mode** — the tilt away from the touch-down pose sets a speed, the
-  way a 3D mouse works; holding a tilt keeps the model moving.
+- **Grab and turn** — phone motion turns the model the way the phone
+  turns; the turn stops when the phone stops. It is the App's one way of
+  turning: a tilt-for-speed mode was tried and removed (the user found it
+  hard to use).
 - **Fit all** — the CAD app's "fit all" of the active view (FreeCAD's fit
   all, Rhino's zoom extents), asked for by a double tap.
 - **Standard view** — front, back, left, right, top, bottom or isometric:
   the CAD app's named views of a Z-up world. "Level the horizon" turns the
   view about its own axis until the world's up is up on screen.
-- **Snapping** — a view that passes within 6° of a standard view during a
-  grab clicks on the phone; released there, it lands on the view exactly.
+- **Snapping** — a view that enters the 6° cone of a standard view during
+  a grab gives a detent on the phone once, and leaving the cone gives a
+  softer one; released there, it lands on the view exactly, once.
 - **Free rotation** — the Plugin's default orbit: the model turns about
   the screen's three axes exactly as the phone does, over the top
   included; combined motions can tilt its horizon.
@@ -114,32 +115,26 @@ in the CAD app's active 3D view, and swiping up or down zooms in or out at
 the same time. In the pan zone, a finger drag slides the model the way the
 finger moves, like a trackpad. A double tap fits all. A views button at
 the bottom right lists the standard views, "Level the horizon" and "Fit
-all". While turning, the phone clicks each time the view passes a
-standard view; released there, the view settles onto it with a firmer
-knock. On release the view
+all". While turning, the phone gives a detent once when the view comes
+within 6° of a standard view and a softer one when it leaves; released
+there, the view settles onto it without a further vibration. On release the view
 stops and the App sends three neutral frames. The camera orbits the focal point with free rotation.
 Directions are relative to the screen, whichever way the phone points when
 grabbed.
 
-How motion turns the model is the mode, chosen on the control page:
+The model turns the way the phone turns, at twice the phone's angle by
+default; each grab continues from the current view, so the user re-grabs
+to turn further.
 
-- **Grab:** the model turns the way the phone turns, at twice the phone's
-  angle by default; each grab continues from the current view, so the user
-  re-grabs to turn further.
-- **Tilt:** touch-down takes the pose as neutral; the tilt beyond a
-  deadzone sets the speed along a progressive curve, up to a top speed at
-  12° by default; holding still at a tilt keeps turning.
-
-The settings' Advanced page sets the turn gain, the tilt top speed,
-deadzone and curve, and the pan and zoom speeds; the values persist on the
-phone.
+The settings' Advanced page sets the turn gain and the pan and zoom
+speeds; the values persist on the phone.
 
 Acceptance criteria:
 
 - Touch-down and turning moves the CAD app's view within a frame or two;
   lifting the finger stops it where it is.
-- In grab mode, holding still stops the view; in tilt mode, returning to
-  the touch-down pose stops it.
+- Holding the phone still stops the view; it does not snap while the
+  thumb still holds.
 - Turning the phone left/right turns the model the same way about the
   screen's up axis; tilting the phone's top toward the user tips the
   model's top toward the viewer; rolling the phone sideways rolls the view
@@ -155,8 +150,9 @@ Acceptance criteria:
   keeping distance and zoom; "Level the horizon" keeps the direction.
 - Passing within 6° of a standard view while turning clicks once per pass;
   a view that starts inside such a cone clicks only after leaving it.
-- Releasing within 6° of a standard view lands on it exactly, with a
-  knock; releasing anywhere else leaves the view where it is.
+- Releasing within 6° of a standard view lands on it exactly, once and
+  without a vibration; holding a still phone there does not snap or
+  vibrate again; releasing anywhere else leaves the view where it is.
 - With FreeCAD and Rhino both running, a pass clicks once, not twice.
 - Tipping continues over the top and under the bottom without a stop.
 - The directions hold for any heading the phone starts at, held flat or

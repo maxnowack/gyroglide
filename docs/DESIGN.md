@@ -119,8 +119,7 @@ the G is the brand.
   to steer (four `InstructionRow`s, "Start steering"). Back and Skip at
   the top, `PageDots` at the bottom.
 - **App · Settings** (`app/GyroGlide/SettingsView.swift`) — a sheet with a
-  standard grouped list: Your Mac (`BridgeRows`), Rotation (Grab/Tilt
-  segmented, with a sentence explaining the chosen mode), Show the setup
+  standard grouped list: Your Mac (`BridgeRows`), Show the setup
   guide, Advanced (the tuning sliders with their values and Reset to
   defaults); Done.
 - **App · Control** (`app/GyroGlide/TouchControlView.swift`) — full screen
@@ -135,8 +134,8 @@ the G is the brand.
   Haptics: a medium impact on grab, a light one on release, a rigid
   impact on fit all; the CAD app's view feedback plays Core Haptics
   patterns of its own that no tap resembles: a detent is a 90 ms low
-  rumble with a knock at its edge, a snap a sharp knock, a fading rumble
-  and a second knock 0.21 s later (a heavy impact without Core Haptics). VoiceOver offers "Fit all" as
+  rumble with a knock at its edge, leaving a cone a 50 ms softer rumble (a heavy impact without Core
+  Haptics); a snap plays nothing, since the detent already marked it. VoiceOver offers "Fit all" as
   an action on the surface, and the views button as "Views".
 - **Bridge · Menu** (`bridge/GyroGlide Bridge/AppDelegate.swift`) — the
   status-item menu.

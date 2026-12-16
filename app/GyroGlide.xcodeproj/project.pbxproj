@@ -18,7 +18,6 @@
 		003B2DA3D3AEBE79E548B892 /* GyroGlideApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D6225AA6BC4C14FB6AA /* GyroGlideApp.swift */; };
 		003B2D6CC31183DD5267DD13 /* MotionSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D31FE15B568089CE335 /* MotionSample.swift */; };
 		003B2DDAF1F95428C2588B06 /* ScreenFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D3A98018CE3FD6CA0EE /* ScreenFrame.swift */; };
-		003B2DA88D0FF00FEAB2F637 /* TiltMapper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D5B1EB25B4AA0289733 /* TiltMapper.swift */; };
 		003B2D72DF9E67F5DF08BB9A /* Steering.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2DA89D510B7E0DE54B61 /* Steering.swift */; };
 		003B2D00A7B5FEBF64773EA7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D6BD8BDFD504E3E8EE3 /* SettingsView.swift */; };
 		003B2D6E89CBBE3814FB8284 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D294B3B32DCAA96A456 /* Theme.swift */; };
@@ -45,7 +44,6 @@
 		003B2DF99619358CC54F6592 /* MotionFrameCodec.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionFrameCodec.swift; sourceTree = "<group>"; };
 		003B2D31FE15B568089CE335 /* MotionSample.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionSample.swift; sourceTree = "<group>"; };
 		003B2D3A98018CE3FD6CA0EE /* ScreenFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenFrame.swift; sourceTree = "<group>"; };
-		003B2D5B1EB25B4AA0289733 /* TiltMapper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TiltMapper.swift; sourceTree = "<group>"; };
 		003B2DA89D510B7E0DE54B61 /* Steering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Steering.swift; sourceTree = "<group>"; };
 		003B2D6BD8BDFD504E3E8EE3 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		003B2D294B3B32DCAA96A456 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
@@ -90,7 +88,6 @@
 				003B2D294B3B32DCAA96A456 /* Theme.swift */,
 				003B2D6BD8BDFD504E3E8EE3 /* SettingsView.swift */,
 				003B2DA89D510B7E0DE54B61 /* Steering.swift */,
-				003B2D5B1EB25B4AA0289733 /* TiltMapper.swift */,
 				003B2D3A98018CE3FD6CA0EE /* ScreenFrame.swift */,
 				003B2D31FE15B568089CE335 /* MotionSample.swift */,
 				003B2DBF7DEC08E61E479FB2 /* UDPClient.swift */,
@@ -187,7 +184,6 @@
 				003B2D6E89CBBE3814FB8284 /* Theme.swift in Sources */,
 				003B2D00A7B5FEBF64773EA7 /* SettingsView.swift in Sources */,
 				003B2D72DF9E67F5DF08BB9A /* Steering.swift in Sources */,
-				003B2DA88D0FF00FEAB2F637 /* TiltMapper.swift in Sources */,
 				003B2DDAF1F95428C2588B06 /* ScreenFrame.swift in Sources */,
 				003B2D6CC31183DD5267DD13 /* MotionSample.swift in Sources */,
 				003B2D718C9EC0B12C4FCC9A /* UDPClient.swift in Sources */,

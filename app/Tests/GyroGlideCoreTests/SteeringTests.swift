@@ -60,44 +60,6 @@ final class GrabModeTests: XCTestCase {
     }
 }
 
-final class TiltModeTests: XCTestCase {
-    private func tiltSteering() -> Steering {
-        let s = Steering()
-        s.mode = .tilt
-        return s
-    }
-
-    func testHoldingATiltKeepsTurning() {
-        let s = tiltSteering()
-        // Tip the top up by about 39° (49 steps of 0.01 s at 80 °/s), then hold still.
-        _ = drive(s, rate: SIMD3(80 * degree, 0, 0), seconds: 0.5)
-        let gravity = SIMD3<Double>(0, -sin(39.2 * degree), -cos(39.2 * degree))
-        let held = s.axes(
-            sample: sample(.zero, gravity: gravity, at: 0.6), touch: TouchSnapshot(), now: 0.6)
-        // Beyond 2° + 10° the tilt is full → 120 °/s = 60 counts.
-        XCTAssertEqual(held.rx, 60, accuracy: 1)
-        XCTAssertEqual(held.ry, 0, accuracy: 0.5)
-    }
-
-    func testTiltInsideTheDeadzoneDoesNothing() {
-        let r = drive(tiltSteering(), rate: SIMD3(0, 0, 3 * degree), seconds: 0.5)  // 1.5° of turn
-        XCTAssertEqual(r, WireAxes.zero)
-    }
-
-    func testTurningLeftTurnsTheModelTheSameWayAsGrabMode() {
-        let r = drive(tiltSteering(), rate: SIMD3(0, 0, 40 * degree), seconds: 0.5)  // 20° of turn
-        XCTAssertGreaterThan(r.ry, 0)
-    }
-
-    func testTheCurveIsProgressive() {
-        let t = TiltMapper()
-        XCTAssertEqual(t.speedLevel(2), 0)
-        XCTAssertEqual(t.speedLevel(7), 0.25, accuracy: 1e-9)  // (5/10)^2
-        XCTAssertEqual(t.speedLevel(-12), -1)
-        XCTAssertEqual(t.speedLevel(90), 1)
-    }
-}
-
 /// Drags the finger at a constant speed (points per second, UIKit's y
 /// down) for one second at 100 Hz and returns the last frame's speeds.
 private func drag(_ steering: Steering, zone: ControlZone, velocity: SIMD2<Double>) -> WireAxes {

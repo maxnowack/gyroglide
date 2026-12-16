@@ -8,16 +8,6 @@ enum ControlZone: Equatable {
     case pan
 }
 
-/// How phone motion becomes rotation (plans/IPHONE_CONTROL_UX.md, Phase 2).
-enum SteeringMode: String, CaseIterable, Identifiable {
-    /// Mode A: the model turns the way the phone turns.
-    case grab
-    /// Mode B: the tilt away from the touch-down pose sets the speed.
-    case tilt
-
-    var id: String { rawValue }
-}
-
 /// One frame's speeds in wire counts, before rounding (protocol v1, ADR 0004).
 struct WireAxes: Equatable {
     var rx = 0.0, ry = 0.0, rz = 0.0
@@ -73,15 +63,13 @@ final class ControlInput: @unchecked Sendable {
 }
 
 /// Turns motion samples and touch state into one frame's speeds. In the
-/// rotate zone the selected mode turns the model and a vertical finger drag
+/// rotate zone phone motion turns the model (`MotionMapper`) and a vertical finger drag
 /// zooms; in the pan zone the finger drag slides the model.
 ///
 /// Settings are changed only while no grab is running; the send timer
 /// reads them from its own queue.
 final class Steering {
-    var mode: SteeringMode = .grab
     let grab = MotionMapper()
-    let tilt = TiltMapper()
     /// Percent of the visible height the model slides per point of finger travel.
     var panPercentPerPoint = 0.3
     /// Zoom e-folds per point of upward finger travel in the rotate zone.
@@ -98,7 +86,6 @@ final class Steering {
     /// Starts a new grab.
     func reset() {
         grab.reset()
-        tilt.reset()
         lastTranslation = nil
         lastTime = nil
         fingerSpeed = .zero
@@ -106,14 +93,7 @@ final class Steering {
 
     /// The speeds for this frame. `now` is the send time in seconds.
     func axes(sample: MotionSample?, touch: TouchSnapshot, now: TimeInterval) -> WireAxes {
-        // Both mappers see every sample, so the screen frame stays current
-        // whichever mode is selected.
-        var rotation = WireAxes.zero
-        if let sample {
-            let fromGrab = grab.map(sample)
-            let fromTilt = tilt.map(sample)
-            rotation = mode == .grab ? fromGrab : fromTilt
-        }
+        let rotation = sample.map(grab.map) ?? .zero
 
         let finger = fingerVelocity(touch, now: now)  // points per second, y up
         var result = WireAxes.zero

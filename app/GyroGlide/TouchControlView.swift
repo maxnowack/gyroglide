@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// The control page: the whole screen is a control surface of two grip
-/// zones that can be hit blind (plans/IPHONE_CONTROL_UX.md, Phase 3a). The
+/// zones that can be hit blind (plans/done/IPHONE_CONTROL_UX.md, Phase 3a). The
 /// zone is the one the thumb lands in and holds for the whole grab.
 ///
 /// - Rotate zone (lower part): phone motion turns the model, in the mode
@@ -11,7 +11,7 @@ import UIKit
 /// - Move zone (upper part): a finger drag slides the model, like a trackpad.
 /// - A double tap fits all. The status opens the settings, as does the gear.
 /// - The views button picks a standard view or levels the horizon; the CAD
-///   app's snaps and detents come back as haptics (plans/IPHONE_CONTROL_UX.md,
+///   app's snaps and detents come back as haptics (plans/done/IPHONE_CONTROL_UX.md,
 ///   Phase 3b).
 struct TouchControlView: View {
     @ObservedObject var motionManager: MotionManager
@@ -21,12 +21,7 @@ struct TouchControlView: View {
     @Binding var isStreaming: Bool
     @Binding var showsSettings: Bool
 
-    @AppStorage(TuningKey.mode) private var modeRaw = SteeringMode.grab.rawValue
     @AppStorage(TuningKey.grabGain) private var grabGain = TuningDefault.grabGain
-    @AppStorage(TuningKey.tiltMaxSpeed) private var tiltMaxSpeed = TuningDefault.tiltMaxSpeed
-    @AppStorage(TuningKey.tiltDeadzone) private var tiltDeadzone = TuningDefault.tiltDeadzone
-    @AppStorage(TuningKey.tiltCurve) private var tiltCurve = TuningDefault.tiltCurve
-    @AppStorage(TuningKey.tiltFullTilt) private var tiltFullTilt = TuningDefault.tiltFullTilt
     @AppStorage(TuningKey.panSpeed) private var panSpeed = TuningDefault.panSpeed
     @AppStorage(TuningKey.zoomSpeed) private var zoomSpeed = TuningDefault.zoomSpeed
 
@@ -37,8 +32,6 @@ struct TouchControlView: View {
 
     /// Share of the surface, from the top, that is the move zone.
     static let panZoneFraction = 0.4
-
-    private var mode: SteeringMode { SteeringMode(rawValue: modeRaw) ?? .grab }
 
     var body: some View {
         GeometryReader { geo in
@@ -72,9 +65,7 @@ struct TouchControlView: View {
                 GripZone(
                     systemImage: "rotate.3d",
                     title: "Turn",
-                    hint: mode == .grab
-                        ? "Hold and turn your phone\nSwipe up or down to zoom"
-                        : "Hold and tilt your phone\nSwipe up or down to zoom",
+                    hint: "Hold and turn your phone\nSwipe up or down to zoom",
                     isActive: isStreaming && zone == .rotate
                 )
             }
@@ -170,12 +161,7 @@ struct TouchControlView: View {
     /// Copies the settings into the steering. Only called while no grab
     /// runs, because the send timer reads them from its own queue.
     private func applySettings() {
-        steering.mode = mode
         steering.grab.gain = grabGain
-        steering.tilt.maxDegreesPerSecond = tiltMaxSpeed
-        steering.tilt.deadzoneDegrees = tiltDeadzone
-        steering.tilt.curve = tiltCurve
-        steering.tilt.fullTiltDegrees = tiltFullTilt
         steering.panPercentPerPoint = panSpeed
         steering.zoomEFoldsPerPoint = zoomSpeed
     }
@@ -244,8 +230,8 @@ struct TouchControlView: View {
 /// Plays the CAD app's view feedback as patterns of its own, so it cannot
 /// be mistaken for the taps of grab, release and fit all: a detent is a
 /// short low rumble with a knock at its edge, leaving one a shorter, softer
-/// rumble, a snap a knock, a fading rumble and a second knock. Falls back to a heavy impact on a device
-/// without Core Haptics.
+/// rumble. A snap plays nothing: the detent already said where the view
+/// lands. Falls back to a heavy impact on a device without Core Haptics.
 @MainActor
 private final class FeedbackHaptics {
     private let engine: CHHapticEngine?
@@ -256,18 +242,6 @@ private final class FeedbackHaptics {
     private let exit = FeedbackHaptics.pattern([
         .continuous(at: 0, duration: 0.05, intensity: 0.7, sharpness: 0.1)
     ])
-    private let snap = FeedbackHaptics.pattern(
-        [
-            .transient(at: 0, intensity: 1.0, sharpness: 1.0),
-            .continuous(at: 0.02, duration: 0.18, intensity: 1.0, sharpness: 0.2),
-            .transient(at: 0.21, intensity: 1.0, sharpness: 0.8),
-        ],
-        curve: CHHapticParameterCurve(
-            parameterID: .hapticIntensityControl,
-            controlPoints: [
-                .init(relativeTime: 0.02, value: 1.0), .init(relativeTime: 0.2, value: 0.3),
-            ],
-            relativeTime: 0))
     private let fallback = UIImpactFeedbackGenerator(style: .heavy)
     private var filter = FeedbackFilter()
 
@@ -286,12 +260,12 @@ private final class FeedbackHaptics {
 
     func play(_ feedback: ViewFeedback) {
         guard filter.accept(feedback, at: ProcessInfo.processInfo.systemUptime) else { return }
-        let pattern =
-            switch feedback.event {
-            case .detent: detent
-            case .exit: exit
-            case .snapped: snap
-            }
+        let pattern: CHHapticPattern?
+        switch feedback.event {
+        case .detent: pattern = detent
+        case .exit: pattern = exit
+        case .snapped: return
+        }
         guard let engine, let pattern else {
             fallback.impactOccurred(intensity: 1.0)
             return
@@ -304,10 +278,8 @@ private final class FeedbackHaptics {
         }
     }
 
-    private static func pattern(_ events: [CHHapticEvent], curve: CHHapticParameterCurve? = nil)
-        -> CHHapticPattern?
-    {
-        try? CHHapticPattern(events: events, parameterCurves: curve.map { [$0] } ?? [])
+    private static func pattern(_ events: [CHHapticEvent]) -> CHHapticPattern? {
+        try? CHHapticPattern(events: events, parameters: [])
     }
 }
 

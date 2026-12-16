@@ -43,7 +43,7 @@ unit — read them before making changes here.
 ## Tests
 
 The pure steering code — `MotionSample`, `ScreenFrame`, `MotionMapper`,
-`TiltMapper`, `Steering` — is tested on the Mac by the Swift package in
+`Steering` — is tested on the Mac by the Swift package in
 `app/Package.swift`, which compiles those App files and nothing else, with
 `swift test` run from `app/`. It needs no simulator and no lock.
 **(MUST)** A change to the steering math adds or adjusts a test in
