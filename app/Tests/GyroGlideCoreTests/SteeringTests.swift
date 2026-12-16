@@ -115,6 +115,22 @@ final class FingerTests: XCTestCase {
 }
 
 final class WireAxesTests: XCTestCase {
+    func testRotationSpeedCombinesTheAxesInDegreesPerSecond() {
+        var a = WireAxes.zero
+        a.rx = 30
+        a.ry = 40
+        a.x = 100  // pan and zoom are not turning
+        XCTAssertEqual(a.rotationDegreesPerSecond, 100, accuracy: 1e-9)
+    }
+
+    func testTurnSpeedIsFastOnlyAboveTheQuietLimit() {
+        let speed = TurnSpeed()
+        speed.degreesPerSecond = TurnSpeed.quietAbove
+        XCTAssertFalse(speed.isFast)
+        speed.degreesPerSecond = TurnSpeed.quietAbove + 1
+        XCTAssertTrue(speed.isFast)
+    }
+
     func testCountsRoundAndClamp() {
         let c = WireAxes(rx: 1.6, ry: -999, rz: .nan, x: 350.4, y: -0.4, z: 0).counts
         XCTAssertEqual(c.rx, 2)

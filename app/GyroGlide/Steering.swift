@@ -23,6 +23,11 @@ struct WireAxes: Equatable {
 
     typealias Counts = (rx: Int16, ry: Int16, rz: Int16, x: Int16, y: Int16, z: Int16)
 
+    /// How fast the model turns, °/s, all three axes together.
+    var rotationDegreesPerSecond: Double {
+        (rx * rx + ry * ry + rz * rz).squareRoot() * Self.degreesPerSecondPerCount
+    }
+
     var counts: Counts {
         (
             Self.count(rx), Self.count(ry), Self.count(rz), Self.count(x), Self.count(y),
@@ -34,6 +39,31 @@ struct WireAxes: Equatable {
         guard v.isFinite else { return 0 }
         return Int16(max(-limit, min(limit, v.rounded())))
     }
+}
+
+/// The model's latest turn speed, written by the send timer and read by
+/// the haptics: a view swept past fast does not vibrate.
+final class TurnSpeed: @unchecked Sendable {
+    /// Above this turn speed, °/s, snapping stays silent.
+    static let quietAbove = 150.0
+
+    private let lock = NSLock()
+    private var value = 0.0
+
+    var degreesPerSecond: Double {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return value
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            value = newValue
+        }
+    }
+
+    var isFast: Bool { degreesPerSecond > Self.quietAbove }
 }
 
 /// What the touch surface reports, read by the send timer.

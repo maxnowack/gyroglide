@@ -21,7 +21,8 @@ Final changes after the device test of Phase 3b (2026-12-16):
   of the stream (no frame for 150 ms) snaps now, and leaving a cone sends
   a new `exit` event the App plays as a softer rumble, as the user asked
   (ADR 0009, addendum). On the user's wish the landing itself no longer
-  vibrates. Checked: 45 FreeCAD, 56 Rhino and 16 App tests;
+  vibrates, and nothing vibrates while the model turns faster than
+  150 °/s (`TurnSpeed`). Checked: 45 FreeCAD, 56 Rhino and 16 App tests;
   a probe holding still at front through the Bridge got one detent and
   one snap from each receiver, against two snaps before.
 - Phase 3a's header and setup guide were accepted by the user on the

@@ -117,7 +117,8 @@ finger moves, like a trackpad. A double tap fits all. A views button at
 the bottom right lists the standard views, "Level the horizon" and "Fit
 all". While turning, the phone gives a detent once when the view comes
 within 6° of a standard view and a softer one when it leaves; released
-there, the view settles onto it without a further vibration. On release the view
+there, the view settles onto it without a further vibration. While the
+model turns faster than 150 °/s, a view swept past does not vibrate. On release the view
 stops and the App sends three neutral frames. The camera orbits the focal point with free rotation.
 Directions are relative to the screen, whichever way the phone points when
 grabbed.

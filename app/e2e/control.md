@@ -36,7 +36,8 @@
    view without a further vibration. Grab again, hold the phone still at a
    standard view for two seconds: nothing repeats. Turn away by about 30°:
    a soft rumble as the view leaves the cone; lift: no knock, the view
-   stays where it is.
+   stays where it is. Swing the phone quickly past several sides: no
+   vibration.
 8. Roll the phone so the horizon tilts, lift, then tap the cube and
    choose "Level the horizon". The horizon is level again and the view
    still looks the same way.
