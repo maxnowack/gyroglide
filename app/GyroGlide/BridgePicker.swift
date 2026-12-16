@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// Where the guide's download links point. Empty until the first release
-/// (plans/done/IPHONE_CONTROL_UX.md, Phase 3a); the guide says so instead of
-/// showing a dead link.
+/// Where the guide's download links point: the latest GitHub release and
+/// the install guide's sections (plans/RELEASE_1_0.md). The downloads are
+/// for the Mac, so they lead to pages, not to the zips; a nil link shows a
+/// note instead of a dead link.
 enum DownloadLinks {
-    static let bridge: URL? = nil
-    static let plugin: URL? = nil
+    private static let repository = "https://github.com/maxnowack/gyroglide"
+    static let bridge = URL(string: "\(repository)/releases/latest")
+    static let freecad = URL(string: "\(repository)/blob/main/docs/INSTALL.md#freecad")
+    static let rhino = URL(string: "\(repository)/blob/main/docs/INSTALL.md#rhino")
 }
 
 /// The Bridges found on the network as tappable rows, with the states the

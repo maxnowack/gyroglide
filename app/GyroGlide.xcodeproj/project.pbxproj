@@ -26,6 +26,7 @@
 		003B2D33B3F7C22B96D25FD3 /* BridgeConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D858B9BE45F87DC210C /* BridgeConnection.swift */; };
 		003B2D366B13B25D8E0981A4 /* SetupGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D8CBCEEC2E8252BAF32 /* SetupGuideView.swift */; };
 		003B2DA1C0FFEE00A1C0B002 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 003B2DA1C0FFEE00A1C0B001 /* AppIcon.icon */; };
+		003B2DA1C0FFEE00A1C0B004 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 003B2DA1C0FFEE00A1C0B003 /* PrivacyInfo.xcprivacy */; };
 		003B2D7AB19454570CBAF47F /* ViewFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = 003B2D4A5AD8C49E62DAA505 /* ViewFeedback.swift */; };
 /* End PBXBuildFile section */
 
@@ -33,6 +34,7 @@
 		003B2C592FD822E8000F11D8 /* GyroGlide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GyroGlide.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		003B2D1079D7E821384FD5A8 /* MotionFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionFrame.swift; sourceTree = "<group>"; };
 		003B2DA1C0FFEE00A1C0B001 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		003B2DA1C0FFEE00A1C0B003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		003B2D2A5DF73C51B94A5D91 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		003B2D35BACB05C337407EAE /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		003B2D5A8B06DA397A42DBAA /* ServiceBrowser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceBrowser.swift; sourceTree = "<group>"; };
@@ -95,6 +97,7 @@
 				003B2D99F5426C075041DAA5 /* TouchControlView.swift */,
 				003B2DA1C0FFEE00A1C0B001 /* AppIcon.icon */,
 				003B2D2A5DF73C51B94A5D91 /* Info.plist */,
+				003B2DA1C0FFEE00A1C0B003 /* PrivacyInfo.xcprivacy */,
 			);
 			path = GyroGlide;
 			sourceTree = "<group>";
@@ -160,6 +163,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				003B2DA1C0FFEE00A1C0B002 /* AppIcon.icon in Resources */,
+				003B2DA1C0FFEE00A1C0B004 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -328,13 +332,14 @@
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Gyroglide needs local network access to discover the Gyroglide Bridge on your Mac.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.unsou.GyroGlide;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -343,7 +348,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
@@ -361,13 +366,14 @@
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Gyroglide needs local network access to discover the Gyroglide Bridge on your Mac.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = de.unsou.GyroGlide;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
@@ -376,7 +382,7 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};

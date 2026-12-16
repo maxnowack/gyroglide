@@ -4,7 +4,7 @@
     <AssemblyName>Gyroglide</AssemblyName>
     <TargetExt>.rhp</TargetExt>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <!-- One file to install: the core sources are compiled into the .rhp. -->

@@ -94,6 +94,8 @@ DEFAULT_HOST = "0.0.0.0"
 DEFAULT_PORT = 55732
 
 PROTOCOL_VERSION = 1
+# The plugin's release (docs/RELEASE.md §"Versioning").
+__version__ = "1.0.0"
 
 # `buttons` bits (docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md):
 # a command runs once when its bit rises from one frame to the next.
@@ -333,6 +335,7 @@ class GyroglideController:
             "host": self.host,
             "port": self.port,
             "log_path": LOG_PATH,
+            "version": __version__,
             "protocol_version": PROTOCOL_VERSION,
             "packets_received": self._packets_received,
             "packets_parsed": self._packets_parsed,
@@ -1299,8 +1302,8 @@ if _ctl is None:
 
 if FreeCAD is not None:
     _msg(
-        "gyroglide_freecad loaded (protocol v%s): frames are speeds applied to the "
+        "gyroglide_freecad %s loaded (protocol v%s): frames are speeds applied to the "
         "current view%s. Log: %s. Use status(), debug(), tail_log()."
-        % (PROTOCOL_VERSION, ", turntable" if TURNTABLE else ", free rotation", LOG_PATH)
+        % (__version__, PROTOCOL_VERSION, ", turntable" if TURNTABLE else ", free rotation", LOG_PATH)
     )
 _log("Module loaded")

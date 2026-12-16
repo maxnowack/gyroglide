@@ -62,9 +62,10 @@ plans exist yet; every feature below is unverified by a plan until its
 On first launch a setup guide covers the control page. It walks through
 five pages: what Gyroglide does; opening the Bridge on the Mac; adding the
 plugin to the CAD app; connecting to the Mac; the gestures. The copy speaks
-of "your CAD app" and names FreeCAD where a step is FreeCAD's own, since
-other CAD apps may follow. Download links for the Bridge and the plugin
-are placeholders until the first release and say so. The guide can be
+of "your CAD app" and names FreeCAD or Rhino only where a step is that
+app's own. The Bridge page links to the latest release, the plugin page
+to the install guide for FreeCAD and for Rhino; both are pages to open on
+the Mac, since that is where the downloads go. The guide can be
 skipped and reopened from the settings.
 
 Acceptance criteria:

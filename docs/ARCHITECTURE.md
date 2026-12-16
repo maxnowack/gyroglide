@@ -40,8 +40,8 @@ Bridges over Bonjour (`ServiceBrowser`), accepts a manually entered host,
 sends over `UDPClient`, remembers the chosen Bridge across launches and
 follows it to a new address under the same name, and reduces all of it
 to the plain status the control page shows. The setup guide's download
-links live in one place, `DownloadLinks` (`BridgePicker.swift`), empty
-until the first release. The screens are built from `Theme` and the
+links live in one place, `DownloadLinks` (`BridgePicker.swift`): the
+latest GitHub release and the sections of `docs/INSTALL.md`. The screens are built from `Theme` and the
 components in `Components.swift` (`docs/DESIGN.md`). It owns no knowledge of FreeCAD and never
 talks to the plugin directly. Depends on: a reachable Bridge.
 

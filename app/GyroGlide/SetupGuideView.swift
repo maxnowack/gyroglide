@@ -41,7 +41,7 @@ struct SetupGuideView: View {
                 systemImage: "cube.transparent",
                 title: "Steer your 3D models with your iPhone",
                 message:
-                    "Turn your phone to turn the model in your CAD app. Works with FreeCAD today. Three quick steps and you're set.",
+                    "Turn your phone to turn the model in your CAD app. Works with FreeCAD and Rhino. Three quick steps and you're set.",
                 actionTitle: "Get started", action: next
             ) { EmptyView() }
         case .bridge:
@@ -49,20 +49,23 @@ struct SetupGuideView: View {
                 systemImage: "macbook",
                 title: "Open the Bridge on your Mac",
                 message:
-                    "Gyroglide Bridge is a small menu bar app. It passes your phone's movement on to your CAD app.",
+                    "Gyroglide Bridge is a small menu bar app. It passes your phone's movement on to your CAD app. Download it on your Mac and drag it to Applications.",
                 actionTitle: "Continue", action: next
             ) {
-                DownloadRow(title: "Download Gyroglide Bridge", url: DownloadLinks.bridge)
+                DownloadRow(title: "Get Gyroglide Bridge", url: DownloadLinks.bridge)
             }
         case .plugin:
             GuidePage(
                 systemImage: "puzzlepiece.extension",
                 title: "Add the plugin to your CAD app",
                 message:
-                    "Gyroglide works with FreeCAD today: put the Gyroglide macro into FreeCAD's macro folder, then open a model and run it from Macro ▸ Macros.",
+                    "Install the Gyroglide plugin into your CAD app on your Mac. The guide for your CAD app shows each step.",
                 actionTitle: "Continue", action: next
             ) {
-                DownloadRow(title: "Download the FreeCAD plugin", url: DownloadLinks.plugin)
+                VStack(spacing: Theme.Spacing.s) {
+                    DownloadRow(title: "Plugin for FreeCAD", url: DownloadLinks.freecad)
+                    DownloadRow(title: "Plugin for Rhino", url: DownloadLinks.rhino)
+                }
             }
         case .connect:
             GuidePage(

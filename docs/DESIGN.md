@@ -81,7 +81,7 @@ All in `app/GyroGlide/Components.swift` unless named otherwise.
 | `CornerMenu` | A bare symbol like `CornerIconButton` that opens a system menu in fixed order (the views) | normal, pressed, open, disabled | Its `label` is the name; the menu's entries are text; at least 44 pt |
 | `GripZone` | One area of the control surface: symbol, title, hint | idle, active (tint and scale while held) | One combined element; active adds the Selected trait |
 | `GuidePage` | A setup-guide page: symbol, title, text, content, primary action | action enabled or not | Title is a header |
-| `DownloadRow` | A download link, or "The download link arrives with the first release." | link, pending | Link or static text |
+| `DownloadRow` | A link to a download page, or "The download link arrives with the first release." when it has none | link, pending | Link or static text |
 | `InstructionRow` | A gesture with its symbol, title and detail | — | One combined element |
 | `PageDots` | Position in the guide | current page | "Step n of m" |
 | `Backdrop` | The dark gradient behind every full-screen page | — | Hidden |
