@@ -9,8 +9,20 @@ It is extended in the same change set that adds a token or a component
 
 **State (2026-12-16):** the App's screens are built from the tokens and
 components below (`app/GyroGlide/Theme.swift`, `Components.swift`); a
-screen uses no literal colour, size or font. The Bridge's menu and debug
-panel are standard AppKit/SwiftUI and have no tokens of their own.
+screen uses no literal colour, size or font. The Bridge's menu, setup
+window and debug panel are standard AppKit/SwiftUI and have no tokens of
+their own, but they share the App's colour world:
+
+- **(MUST)** The Bridge takes its colours from the app icon. Its accent
+  colour (`bridge/GyroGlide Bridge/Assets.xcassets/AccentColor`) is the
+  icon's blue, `#2f62e6` (dark appearance `#5b9bff`); its windows use that
+  accent and the system's semantic colours (label, secondary, and green,
+  orange and red for state) and no literal colour.
+- **(MUST)** A screen of the App or the Bridge counts as done only after
+  it was looked at rendered, and each colour on it was traced to a named
+  source (a token, the accent asset, a semantic system colour). A build
+  that succeeds says nothing about how a screen looks; the Bridge's accent
+  was a leftover red for months because nobody looked.
 
 ## Principles
 
