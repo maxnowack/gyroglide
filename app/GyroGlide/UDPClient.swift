@@ -7,8 +7,6 @@ final class UDPClient: ObservableObject {
     private var connection: NWConnection?
     private let queue = DispatchQueue(label: "gyroglide.udp", qos: .userInitiated)
 
-    @Published var sentCount: UInt64 = 0
-    @Published var errorCount: UInt64 = 0
     @Published var isConnected = false
 
     func connect(host: String, port: UInt16) {
@@ -31,19 +29,11 @@ final class UDPClient: ObservableObject {
     }
 
     func send(frame: MotionFrame) {
-        guard let conn = connection, conn.state == .ready else {
-            Task { @MainActor in errorCount += 1 }
-            return
-        }
-        guard let data = MotionFrameCodec.encode(frame) else {
-            Task { @MainActor in errorCount += 1 }
-            return
-        }
-        conn.send(content: data, completion: .contentProcessed { [weak self] err in
-            Task { @MainActor in
-                if err != nil { self?.errorCount += 1 }
-                else { self?.sentCount += 1 }
-            }
-        })
+        // A lost frame needs no bookkeeping: the next one, 16 ms later,
+        // carries the current speeds again (ADR 0004).
+        guard let conn = connection, conn.state == .ready,
+            let data = MotionFrameCodec.encode(frame)
+        else { return }
+        conn.send(content: data, completion: .idempotent)
     }
 }
