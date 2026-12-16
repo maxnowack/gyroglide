@@ -15,8 +15,9 @@
 
 ## Steps
 
-1. Look at the control page. It shows the status "Connected to <Bridge
-   name>", the gear, the Move zone above the Turn zone and "Double-tap to
+1. Look at the control page. It shows a green dot alone in the top-left
+   corner (VoiceOver: "Connected to <Bridge name>"), the gear in the
+   top-right corner, the Move zone above the Turn zone and "Double-tap to
    fit all"; no numbers.
 2. Hold the Turn zone and turn the phone left and right. The zone
    highlights while held; the model turns the same way; lifting the thumb
@@ -30,9 +31,9 @@
    Done. Hold the Turn zone, tilt the phone a few degrees and hold the
    tilt. The model keeps turning; returning to the starting pose stops
    it.
-7. Quit the Bridge on the Mac. Within a few seconds the status no longer
-   reads "Connected"; restart the Bridge and it reads "Connected to
-   <Bridge name>" again without a tap.
+7. Quit the Bridge on the Mac. Within a few seconds the dot turns amber
+   with "Searching…" beside it; restart the Bridge and the green dot
+   returns alone, without a tap.
 
 ## Assertions
 

@@ -51,7 +51,7 @@ final class BridgeConnection: ObservableObject {
         udp.isConnected && (host.isManual || browser.discoveredHosts.contains(host))
     }
 
-    var status: StatusPill.State {
+    var status: StatusDot.State {
         guard let chosen else { return .disconnected }
         return isReachable(chosen) ? .connected(chosen.name) : .searching
     }

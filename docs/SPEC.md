@@ -78,8 +78,9 @@ Bonjour, in the guide's connect page and in the settings, and accepts a
 manually entered address (port 55731). The chosen Bridge is remembered
 and reconnected on the next launch; if it appears at a new address under
 the same name, the App follows it. The control page shows the connection
-in words: "Connected to <name>", "Looking for your Mac…" or "Not
-connected"; tapping it opens the settings.
+small in its top-left corner: a green dot alone when connected, otherwise
+a dot or spinner with "Searching…" or "Not connected" (VoiceOver reads
+"Connected to <name>" and so on); tapping it opens the settings.
 
 Acceptance criteria:
 

@@ -30,18 +30,18 @@
    becomes enabled.
 6. Tap "Continue". "How to steer" lists Turn, Zoom, Move and Fit all; the
    top shows Back but no Skip; the button reads "Start steering".
-7. Tap "Start steering". The control page shows "Connected to <Bridge
-   name>" top left, the gear top right, the Move and Turn zones and
+7. Tap "Start steering". The control page shows a green dot alone in
+   the top-left corner, the gear in the top-right corner, the Move and Turn zones and
    "Double-tap to fit all".
 8. Relaunch the App. The control page shows directly, without the guide,
-   and reaches "Connected to <Bridge name>" without any tap.
+   and reaches the green dot without any tap.
 9. Tap the gear, then "Show the setup guide". The guide opens on its
    welcome page; tap "Skip". The control page shows again.
 
 ## Assertions
 
-- After step 7 and after step 8 the status reads "Connected to <Bridge
-  name>" with a dot; nowhere does the App show a sensor value or an axis
+- After step 7 and after step 8 the status is the green dot alone, read out
+  by VoiceOver as "Connected to <Bridge name>"; nowhere does the App show a sensor value or an axis
   number.
 - The guide does not open by itself after step 7.
 

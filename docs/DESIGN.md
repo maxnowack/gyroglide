@@ -74,9 +74,10 @@ All in `app/GyroGlide/Components.swift` unless named otherwise.
 | `glassSurface` | A floating surface: Liquid Glass on iOS 26+, ultra-thin material with an outline below | plain, tinted, interactive | Decorative |
 | `glassButtonStyle` | Glass button style; `prominent` for a page's one primary action | normal, pressed, disabled | System button traits |
 | `GlassGroup` | Lets neighbouring glass shapes blend (iOS 26), a plain container below | — | Transparent |
-| `GlassIconButton` | Round button with a symbol (gear, back) | normal, pressed, disabled | Its `label` is the name; at least 44 pt |
+| `GlassIconButton` | Round glass button with a symbol (the guide's Back) | normal, pressed, disabled | Its `label` is the name; at least 44 pt |
 | `PrimaryButton` | Full-width capsule, the one primary action of a page | enabled, disabled | Button; disabled is read out |
-| `StatusPill` | The connection in words with a dot; opens the settings | connected (name), searching, disconnected | One element: the sentence, hint "Opens the settings" |
+| `StatusDot` | The connection in the top-left corner: a green dot alone when connected, a dot or spinner with "Searching…" / "Not connected" otherwise; opens the settings | connected (name), searching, disconnected | One button: "Connected to <name>" etc., hint "Opens the settings" |
+| `CornerIconButton` | A bare symbol in a page corner (the gear), no surface | normal, pressed, disabled | Its `label` is the name; at least 44 pt |
 | `GripZone` | One area of the control surface: symbol, title, hint | idle, active (tint and scale while held) | One combined element; active adds the Selected trait |
 | `GuidePage` | A setup-guide page: symbol, title, text, content, primary action | action enabled or not | Title is a header |
 | `DownloadRow` | A download link, or "The download link arrives with the first release." | link, pending | Link or static text |
@@ -122,7 +123,8 @@ the G is the brand.
   guide, Advanced (the tuning sliders with their values and Reset to
   defaults); Done.
 - **App · Control** (`app/GyroGlide/TouchControlView.swift`) — full screen
-  on the `Backdrop`: the `StatusPill` top left and the gear top right, two
+  on the `Backdrop`: the `StatusDot` in the top-left corner and the gear
+  (`CornerIconButton`) in the top-right corner, without surfaces, two
   `GripZone`s (Move in the upper 40 %, Turn below; the held zone is
   active), "Double-tap to fit all" at the bottom. No sensor values.
   Haptics: a medium impact on grab, a light one on release, a rigid

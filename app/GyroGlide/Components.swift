@@ -12,7 +12,9 @@ import SwiftUI
 extension View {
     /// A floating glass surface in `shape`, optionally tinted (the active state).
     @ViewBuilder
-    func glassSurface<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+    func glassSurface<S: Shape>(in shape: S, tint: Color? = nil, interactive: Bool = false)
+        -> some View
+    {
         if #available(iOS 26, *) {
             self.glassEffect(Self.glass(tint: tint, interactive: interactive), in: shape)
         } else {
@@ -105,9 +107,10 @@ struct PrimaryButton: View {
 
 // MARK: - Status
 
-/// The connection's state in words, with a dot that repeats it (never the
-/// color alone). Tapping it opens the settings.
-struct StatusPill: View {
+/// The connection's state in the top corner, kept small: a green dot alone
+/// when connected, a dot or spinner with a short word otherwise, so the
+/// state never rests on the colour alone. Tapping it opens the settings.
+struct StatusDot: View {
     enum State: Equatable {
         case connected(String)
         case searching
@@ -120,29 +123,42 @@ struct StatusPill: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: Theme.Spacing.s) {
-                dot
-                Text(text)
-                    .font(Theme.Typography.caption)
-                    .lineLimit(1)
+                mark
+                if let word {
+                    Text(word)
+                        .font(Theme.Typography.footnote)
+                        .foregroundStyle(Theme.Colors.onBackdropSecondary)
+                        .lineLimit(1)
+                }
             }
-            .padding(.horizontal, Theme.Spacing.l)
-            .frame(minHeight: Theme.Size.tapTarget)
+            .frame(
+                minWidth: Theme.Size.tapTarget, minHeight: Theme.Size.tapTarget, alignment: .leading
+            )
+            .contentShape(Rectangle())
         }
-        .glassButtonStyle()
-        .buttonBorderShape(.capsule)
-        .accessibilityLabel(text)
+        .buttonStyle(.plain)
+        .accessibilityLabel(spoken)
         .accessibilityHint("Opens the settings")
     }
 
-    private var text: String {
+    /// The visible word; none when connected.
+    private var word: String? {
         switch state {
-        case .connected(let name): return "Connected to \(name)"
-        case .searching: return "Looking for your Mac…"
+        case .connected: return nil
+        case .searching: return "Searching…"
         case .disconnected: return "Not connected"
         }
     }
 
-    @ViewBuilder private var dot: some View {
+    private var spoken: String {
+        switch state {
+        case .connected(let name): return "Connected to \(name)"
+        case .searching: return "Looking for your Mac"
+        case .disconnected: return "Not connected"
+        }
+    }
+
+    @ViewBuilder private var mark: some View {
         switch state {
         case .connected:
             Circle().fill(Theme.Colors.positive)
@@ -156,7 +172,27 @@ struct StatusPill: View {
     }
 }
 
-// MARK: - Grip zone
+/// A bare symbol button for a page corner: no surface, secondary colour,
+/// still a full tap target. Its accessible name is `label`.
+struct CornerIconButton: View {
+    let systemImage: String
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(Theme.Typography.body)
+                .foregroundStyle(Theme.Colors.onBackdropSecondary)
+                .frame(
+                    width: Theme.Size.tapTarget, height: Theme.Size.tapTarget, alignment: .trailing
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
 
 /// One area of the control surface: a large glass card with a symbol, a
 /// title and a one-line hint. Active while the thumb holds it.
@@ -185,7 +221,8 @@ struct GripZone: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .glassSurface(
             in: RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous),
-            tint: isActive ? Theme.Colors.accent : nil)
+            tint: isActive ? Theme.Colors.accent : nil
+        )
         .scaleEffect(isActive && !reduceMotion ? Theme.Motion.activeScale : 1)
         .animation(Theme.Motion.standard, value: isActive)
         .accessibilityElement(children: .combine)
@@ -290,7 +327,9 @@ struct PageDots: View {
             ForEach(0..<count, id: \.self) { i in
                 Capsule()
                     .fill(i == current ? Theme.Colors.onBackdrop : Theme.Colors.inactiveDot)
-                    .frame(width: i == current ? Theme.Spacing.xl : Theme.Spacing.s, height: Theme.Spacing.s)
+                    .frame(
+                        width: i == current ? Theme.Spacing.xl : Theme.Spacing.s,
+                        height: Theme.Spacing.s)
             }
         }
         .animation(Theme.Motion.standard, value: current)

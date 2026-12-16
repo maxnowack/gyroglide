@@ -48,74 +48,73 @@ struct TouchControlView: View {
     }
 
     private func zones(_ geo: GeometryProxy) -> some View {
-                GlassGroup {
-                    VStack(spacing: Theme.Spacing.m) {
-                        GripZone(
-                            systemImage: "hand.point.up.left",
-                            title: "Move",
-                            hint: "Drag to move the model",
-                            isActive: isStreaming && zone == .pan
-                        )
-                        .frame(height: zoneHeight(geo, fraction: Self.panZoneFraction))
-                        GripZone(
-                            systemImage: "rotate.3d",
-                            title: "Turn",
-                            hint: mode == .grab
-                                ? "Hold and turn your phone\nSwipe up or down to zoom"
-                                : "Hold and tilt your phone\nSwipe up or down to zoom",
-                            isActive: isStreaming && zone == .rotate
-                        )
-                    }
-                }
-                .padding(.horizontal, Theme.Spacing.l)
-                .padding(.top, Self.zonesTop)
-                .padding(.bottom, Self.zonesBottom)
-                .allowsHitTesting(false)
+        GlassGroup {
+            VStack(spacing: Theme.Spacing.m) {
+                GripZone(
+                    systemImage: "hand.point.up.left",
+                    title: "Move",
+                    hint: "Drag to move the model",
+                    isActive: isStreaming && zone == .pan
+                )
+                .frame(height: zoneHeight(geo, fraction: Self.panZoneFraction))
+                GripZone(
+                    systemImage: "rotate.3d",
+                    title: "Turn",
+                    hint: mode == .grab
+                        ? "Hold and turn your phone\nSwipe up or down to zoom"
+                        : "Hold and tilt your phone\nSwipe up or down to zoom",
+                    isActive: isStreaming && zone == .rotate
+                )
+            }
+        }
+        .padding(.horizontal, Theme.Spacing.l)
+        .padding(.top, Self.zonesTop)
+        .padding(.bottom, Self.zonesBottom)
+        .allowsHitTesting(false)
     }
 
     private func touchSurface(_ geo: GeometryProxy) -> some View {
-            TouchSurfaceView(
-                // The boundary between the zones as drawn, as a share of the surface.
-                panZoneFraction: (Self.zonesTop + zoneHeight(geo, fraction: Self.panZoneFraction)
-                    + Theme.Spacing.m / 2) / max(geo.size.height, 1),
-                onTouchDown: { zone in
-                    self.zone = zone
-                    input.update { $0 = TouchSnapshot(zone: zone) }
-                    startStreaming()
-                },
-                onDrag: { translation in
-                    input.update { $0.translation = translation }
-                },
-                onTouchUp: { stopStreaming() },
-                onDoubleTap: { fitAll() }
-            )
-            .accessibilityElement()
-            .accessibilityLabel("Control surface")
-            .accessibilityHint("Move the model in the upper area, turn it in the lower area.")
-            .accessibilityAction(named: "Fit all") { fitAll() }
+        TouchSurfaceView(
+            // The boundary between the zones as drawn, as a share of the surface.
+            panZoneFraction: (Self.zonesTop + zoneHeight(geo, fraction: Self.panZoneFraction)
+                + Theme.Spacing.m / 2) / max(geo.size.height, 1),
+            onTouchDown: { zone in
+                self.zone = zone
+                input.update { $0 = TouchSnapshot(zone: zone) }
+                startStreaming()
+            },
+            onDrag: { translation in
+                input.update { $0.translation = translation }
+            },
+            onTouchUp: { stopStreaming() },
+            onDoubleTap: { fitAll() }
+        )
+        .accessibilityElement()
+        .accessibilityLabel("Control surface")
+        .accessibilityHint("Move the model in the upper area, turn it in the lower area.")
+        .accessibilityAction(named: "Fit all") { fitAll() }
     }
 
     private var chrome: some View {
-            VStack {
-                HStack {
-                    StatusPill(state: connection.status) { openSettings() }
-                    Spacer()
-                    GlassIconButton(systemImage: "gearshape", label: "Settings") { openSettings() }
-                }
-                .padding(.horizontal, Theme.Spacing.l)
-                .padding(.top, Theme.Spacing.s)
+        VStack {
+            HStack {
+                StatusDot(state: connection.status) { openSettings() }
                 Spacer()
-                Text("Double-tap to fit all")
-                    .font(Theme.Typography.footnote)
-                    .foregroundStyle(Theme.Colors.onBackdropSecondary)
-                    .padding(.bottom, Theme.Spacing.s)
-                    .accessibilityHidden(true)
+                CornerIconButton(systemImage: "gearshape", label: "Settings") { openSettings() }
             }
-            .disabled(isStreaming)
+            .padding(.horizontal, Theme.Spacing.xl)
+            Spacer()
+            Text("Double-tap to fit all")
+                .font(Theme.Typography.footnote)
+                .foregroundStyle(Theme.Colors.onBackdropSecondary)
+                .padding(.bottom, Theme.Spacing.s)
+                .accessibilityHidden(true)
+        }
+        .disabled(isStreaming)
     }
 
     /// Where the zones start and end, below the status row and above the hint.
-    private static let zonesTop = Theme.Size.tapTarget + Theme.Spacing.xl
+    private static let zonesTop = Theme.Size.tapTarget + Theme.Spacing.l
     private static let zonesBottom = Theme.Spacing.xxl
 
     /// The move zone's height: its share of the area the zones fill.
