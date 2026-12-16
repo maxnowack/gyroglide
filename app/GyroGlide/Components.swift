@@ -332,6 +332,8 @@ struct InstructionRow: View {
                 Text(detail)
                     .font(Theme.Typography.caption)
                     .foregroundStyle(Theme.Colors.onBackdropSecondary)
+                    // Wraps instead of ending in "…" when the page is short.
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
         }
