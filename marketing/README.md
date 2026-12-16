@@ -20,8 +20,8 @@ store-screenshots/
   out/ios-6.9/, out/ios-6.5/    the deliverables, 1290 × 2796 and 1242 × 2688
 readme/
   icon.png                      the App icon, exported from app/GyroGlide/AppIcon.icon
-  hero.png, button-*.png        the README's hero and download buttons
-  generate.py                   renders hero.png and the buttons
+  hero.png                      the README's hero
+  generate.py                   renders hero.png
 ```
 
 Rules for the copy: every claim is true of the App and visible in the
@@ -44,7 +44,7 @@ description where Gyroglide works with them, never in the keywords; no
    `xcrun simctl status_bar <udid> override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3`.
 3. `python3 -I marketing/store-screenshots/generate.py`.
 
-The README's hero and buttons: `python3 -I marketing/readme/generate.py`
+The README's hero: `python3 -I marketing/readme/generate.py`
 (it reuses `store-screenshots/source`).
 
 The README icon comes from Icon Composer's `ictool`:

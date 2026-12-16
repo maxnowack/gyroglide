@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Renders the README's images: the hero and the two download buttons.
+"""Renders the README's hero image.
 
 Uses the App capture and the FreeCAD render the store screenshots use
 (../store-screenshots/source) and headless Chromium, like the store
@@ -14,7 +14,6 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCE = os.path.join(HERE, "..", "store-screenshots", "source")
 CHROME = os.environ.get("CHROME", "/Applications/Chromium.app/Contents/MacOS/Chromium")
-FONT = "-apple-system,'SF Pro Display','Helvetica Neue',sans-serif"
 
 # The App icon's blues (app/GyroGlide/AppIcon.icon).
 BLUE_LIGHT = "#5b9bff"
@@ -70,36 +69,9 @@ html,body{{margin:0;width:{w}px;height:{h}px;overflow:hidden;background:transpar
     render(markup, os.path.join(HERE, "hero.png"), w, h)
 
 
-# Small line glyphs in the style of SF Symbols, drawn here so no symbol font
-# or third-party logo is needed.
-IPHONE = ('<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" '
-          'stroke-width="1.8" stroke-linecap="round"><rect x="6.5" y="2.5" width="11" height="19" rx="2.6"/>'
-          '<path d="M10.5 5h3"/></svg>')
-MAC = ('<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" '
-       'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="16" height="11" rx="1.6"/>'
-       '<path d="M2 19.5h20"/></svg>')
-
-
-def button(name, glyph, label, sub, background, color, border):
-    """A download button, 2x: a rounded rectangle with a glyph and two lines."""
-    w, h = 560, 120
-    markup = f"""<!doctype html><html><head><meta charset="utf-8"><style>
-html,body{{margin:0;width:{w}px;height:{h}px;background:transparent;font-family:{FONT}}}
-.b{{box-sizing:border-box;width:{w}px;height:{h}px;border-radius:30px;background:{background};color:{color};
- border:2px solid {border};display:flex;align-items:center;gap:22px;padding:0 40px}}
-.t small{{display:block;font-size:24px;opacity:.8;letter-spacing:.01em}}
-.t b{{display:block;font-size:36px;font-weight:600;letter-spacing:-.01em;margin-top:2px}}
-</style></head><body><div class="b">{glyph}<div class="t"><small>{sub}</small><b>{label}</b></div></div></body></html>"""
-    render(markup, os.path.join(HERE, name), w, h)
-
-
 def main():
     hero()
-    button("button-iphone.png", IPHONE, "iPhone App", "Join the beta on TestFlight",
-           f"linear-gradient(180deg,{BLUE_LIGHT},{BLUE})", "#fff", "rgba(0,0,0,0)")
-    button("button-mac.png", MAC, "Mac + CAD plugins", "Download from GitHub",
-           "#1f2328", "#fff", "rgba(255,255,255,.18)")
-    for name in ("hero.png", "button-iphone.png", "button-mac.png"):
+    for name in ("hero.png",):
         print(os.path.relpath(os.path.join(HERE, name)))
 
 

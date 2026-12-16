@@ -7,10 +7,7 @@
 **Use your iPhone as a 3D mouse for FreeCAD and Rhino on the Mac.**<br>
 Turn the phone, the model turns. Free and open source.
 
-<a href="https://testflight.apple.com/join/bvwsE1Rq"><img src="marketing/readme/button-iphone.png" height="60" alt="iPhone App: join the beta on TestFlight"></a>&nbsp;
-<a href="https://github.com/maxnowack/gyroglide/releases/latest"><img src="marketing/readme/button-mac.png" height="60" alt="Mac and CAD plugins: download from GitHub"></a>
-
-<br>
+[Download for Mac](https://github.com/maxnowack/gyroglide/releases/latest) · [Join the iPhone beta](https://testflight.apple.com/join/bvwsE1Rq) · [Install guide](docs/INSTALL.md)
 
 <img src="marketing/readme/hero.png" alt="The Gyroglide iPhone app in front of a 3D model in FreeCAD on a Mac">
 
