@@ -12,9 +12,13 @@ menu in the bottom-right corner and plays the feedback as haptics.
 Checked: 43 FreeCAD, 56 Rhino and 20 App tests; the FreeCAD plugin in a
 running FreeCAD, driven by a probe standing in for the Bridge (view front,
 one detent on the way back to front, a snap on stop, none 20° away, level
-and top). Not yet checked: the Bridge relay end to end and the new Rhino
-plugin in Rhino (the user's running Bridge and Rhino were not replaced
-without asking), the haptics on the device, the tilt values. Phase 2 is done (grab is the default mode, the
+and top). The same probe against Rhino 9 with the new plugin gave the
+same feedback, and "top" left the camera looking straight down with Y up.
+Through the new Bridge, standing in for the phone at 55731, both
+receivers reported the detent and the snap (four datagrams, which the
+App's filter folds into two), and the Bridge dropped a forged feedback
+from a non-receiver port. Not yet checked: the haptics and the menu on
+the device, the tilt values. Phase 2 is done (grab is the default mode, the
 tilt values are still being tuned). Phase 1 is complete except for the
 Bridge-menu check below.
 
