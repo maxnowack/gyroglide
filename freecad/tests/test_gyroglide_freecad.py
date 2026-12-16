@@ -230,5 +230,183 @@ class ButtonTests(unittest.TestCase):
         self.assertFalse(g._rose(0, 2, g.BUTTON_FIT_ALL))
 
 
+def right(pose):
+    return g._q_rotate(pose["orientation"], (1.0, 0.0, 0.0))
+
+
+def up(pose):
+    return g._q_rotate(pose["orientation"], (0.0, 1.0, 0.0))
+
+
+def tilted(pose, rx=0.0, ry=0.0, rz=0.0):
+    """The pose after the model turned by the given degrees."""
+    return g._integrate_camera_pose(pose, velocity(rx=rx, ry=ry, rz=rz), 1.0)
+
+
+class ViewTests(VecAssert):
+    # Screen right of each standard view, as FreeCAD shows it.
+    EXPECTED_RIGHT = {
+        "front": (1.0, 0.0, 0.0),
+        "back": (-1.0, 0.0, 0.0),
+        "left": (0.0, -1.0, 0.0),
+        "right": (0.0, 1.0, 0.0),
+        "top": (1.0, 0.0, 0.0),
+        "bottom": (1.0, 0.0, 0.0),
+    }
+
+    def test_every_view_has_its_direction_and_up_and_keeps_the_focal_point(self):
+        start = tilted(front_view(), rx=23.0, ry=-71.0, rz=12.0)
+        for name, (direction, screen_up) in g.STANDARD_VIEWS.items():
+            pose = g._view_command_pose(start, name)
+            self.assertVec(forward(pose), direction)
+            self.assertVec(up(pose), screen_up)
+            self.assertVec(focal(pose), focal(start))
+            self.assertAlmostEqual(pose["focal_distance"], start["focal_distance"])
+            if name in self.EXPECTED_RIGHT:
+                self.assertVec(right(pose), self.EXPECTED_RIGHT[name])
+
+    def test_isometric_looks_from_front_right_top(self):
+        pose = g._view_command_pose(front_view(), "isometric")
+        camera = g._v_sub(pose["position"], focal(pose))
+        self.assertGreater(camera[0], 0.0)
+        self.assertLess(camera[1], 0.0)
+        self.assertGreater(camera[2], 0.0)
+        self.assertAlmostEqual(right(pose)[2], 0.0)
+
+    def test_view_bits_are_bits_one_to_eight(self):
+        bits = [bit for bit, _ in g.VIEW_BUTTONS]
+        self.assertEqual(bits, [1 << i for i in range(1, 9)])
+        self.assertTrue(g._rose(0, g.BUTTON_VIEW_TOP, g.BUTTON_VIEW_TOP))
+        self.assertFalse(g._rose(0, g.BUTTON_VIEW_TOP, g.BUTTON_FIT_ALL))
+
+    def test_level_keeps_the_direction_and_straightens_the_horizon(self):
+        start = tilted(tilted(front_view(), rx=-20.0), rz=35.0)
+        pose = g._view_command_pose(start, "level")
+        self.assertVec(forward(pose), forward(start))
+        self.assertAlmostEqual(right(pose)[2], 0.0)
+        self.assertGreater(up(pose)[2], 0.0)
+
+    def test_level_looking_straight_down_squares_to_an_axis(self):
+        start = tilted(g._view_command_pose(front_view(), "top"), rz=30.0)
+        pose = g._view_command_pose(start, "level")
+        self.assertVec(forward(pose), (0.0, 0.0, -1.0))
+        self.assertVec(up(pose), (0.0, 1.0, 0.0))
+
+    def test_animation_turns_about_the_focal_point_and_arrives(self):
+        start = front_view()
+        target = g._view_command_pose(start, "top")
+        half = g._interpolate_pose(start, target, 0.5)
+        self.assertVec(focal(half), focal(start))
+        self.assertAlmostEqual(g._v_length(g._v_sub(half["position"], focal(start))), 10.0)
+        self.assertIs(g._interpolate_pose(start, target, 1.0), target)
+        self.assertAlmostEqual(g._ease(0.0), 0.0)
+        self.assertAlmostEqual(g._ease(1.0), 1.0)
+
+
+class SnapTests(VecAssert):
+    def test_cone_holds_views_within_the_snap_angle_only(self):
+        self.assertEqual(g._snap_candidate(tilted(front_view(), ry=g.SNAP_CONE_DEGREES - 1.0), 6.0), "front")
+        self.assertIsNone(g._snap_candidate(tilted(front_view(), ry=g.SNAP_CONE_DEGREES + 1.0), 6.0))
+        iso = g._view_command_pose(front_view(), "isometric")
+        self.assertEqual(g._snap_candidate(tilted(iso, rx=3.0), 6.0), "isometric")
+        self.assertEqual(g._snap_candidate(g._view_command_pose(front_view(), "bottom"), 6.0), "bottom")
+
+    def test_snap_lands_exactly_with_up_on_the_nearest_axis(self):
+        near = tilted(tilted(front_view(), ry=4.0, rx=-3.0), rz=20.0)
+        pose = g._snapped_pose(near)
+        self.assertVec(forward(pose), (0.0, 1.0, 0.0))
+        self.assertVec(up(pose), (0.0, 0.0, 1.0))
+        self.assertVec(focal(pose), focal(near))
+        self.assertIsNone(g._snapped_pose(tilted(front_view(), ry=30.0)))
+
+    def test_feedback_datagram_is_a_v1_json_object(self):
+        import json
+
+        obj = json.loads(g._feedback_datagram("detent", "top").decode("utf-8"))
+        self.assertEqual(obj, {"magic": "GYROGLIDE", "version": 1, "type": "feedback", "event": "detent", "view": "top"})
+
+
+class FakeCamera:
+    def __init__(self, pose):
+        self.pose = pose
+
+
+class ControllerSnapTests(VecAssert):
+    """The controller's detent and snap decisions, with the FreeCAD camera faked."""
+
+    def setUp(self):
+        self.camera = FakeCamera(front_view())
+        self.feedback = []
+        self.saved = {name: getattr(g, name) for name in ("_get_camera", "_read_camera_pose", "_write_camera_pose", "_redraw")}
+        g._get_camera = lambda: self.camera
+        g._read_camera_pose = lambda cam: cam.pose
+        g._write_camera_pose = lambda cam, pose: setattr(cam, "pose", pose)
+        g._redraw = lambda: None
+        self.ctl = g.GyroglideController()
+        self.ctl.running = True
+        self.ctl._send_feedback = lambda event, view: self.feedback.append((event, view))
+
+    def tearDown(self):
+        for name, value in self.saved.items():
+            setattr(g, name, value)
+
+    def stream(self, ry, seconds, now):
+        """Feed a turn of ry (wire counts) for `seconds` in 16 ms ticks, starting at `now`."""
+        self.ctl._velocity = g._velocity_from_wire((0, ry, 0, 0, 0, 0))
+        t = now
+        while t < now + seconds:
+            self.ctl._last_packet_at = t
+            self.ctl._last_tick_at = t - 0.016
+            with _clock(t):
+                self.ctl._on_gui_timer()
+            t += 0.016
+        return t
+
+    def stop(self, now):
+        self.ctl._velocity = g.ZERO_VELOCITY
+        for i in range(30):
+            t = now + i * 0.016
+            self.ctl._last_tick_at = t - 0.016
+            with _clock(t):
+                self.ctl._on_gui_timer()
+
+    def test_a_stream_starting_inside_a_cone_reports_nothing_until_it_reenters(self):
+        t = self.stream(ry=5, seconds=0.3, now=100.0)  # 10 deg/s for 0.3 s: stays inside front
+        self.assertEqual(self.feedback, [])
+        t = self.stream(ry=100, seconds=1.0, now=t)  # 200 deg/s: leaves front, passes right
+        self.assertIn(("detent", "left"), self.feedback)
+        self.assertEqual(len([f for f in self.feedback if f == ("detent", "left")]), 1)
+
+    def test_stopping_inside_a_cone_snaps_exactly_and_reports(self):
+        self.camera.pose = tilted(front_view(), ry=20.0)
+        t = self.stream(ry=-30, seconds=0.3, now=200.0)  # -60 deg/s for 0.3 s: 2 deg from front
+        self.assertIn(("detent", "front"), self.feedback)
+        self.stop(t)
+        self.assertEqual(self.feedback[-1], ("snapped", "front"))
+        self.assertVec(forward(self.camera.pose), (0.0, 1.0, 0.0))
+        self.assertVec(up(self.camera.pose), (0.0, 0.0, 1.0))
+
+    def test_stopping_outside_every_cone_does_not_snap(self):
+        t = self.stream(ry=-50, seconds=0.3, now=300.0)  # 30 deg away from front
+        before = self.camera.pose
+        self.stop(t)
+        self.assertNotIn("snapped", [e for e, _ in self.feedback])
+        self.assertIs(self.camera.pose, before)
+
+
+class _clock:
+    """Pins the plugin's time.time() to a value."""
+
+    def __init__(self, value):
+        self.value = value
+
+    def __enter__(self):
+        self.saved = g.time.time
+        g.time.time = lambda: self.value
+
+    def __exit__(self, *exc):
+        g.time.time = self.saved
+
+
 if __name__ == "__main__":
     unittest.main()

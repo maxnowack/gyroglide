@@ -16,6 +16,12 @@ docs/adr/0004-motion-frames-carry-screen-space-velocities.md):
   lock at the poles (docs/adr/0006-rotation-is-free-by-default.md). With
   TURNTABLE on, rotation about the screen's up axis turns about the
   world's up axis and tipping stops short of the poles instead.
+- `buttons` carries one-shot view commands: fit all, the standard views
+  and "level the horizon" (docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md).
+- Snapping: while a stream runs, a view direction within SNAP_CONE_DEGREES
+  of a standard view reports a `detent` back to the frame's sender; when
+  the stream stops there, the view snaps onto it and reports `snapped`
+  (docs/adr/0009-receivers-report-view-feedback-back-through-the-bridge.md).
 
 Expected wrapper:
 
@@ -89,6 +95,44 @@ PROTOCOL_VERSION = 1
 # `buttons` bits (docs/adr/0007-the-buttons-field-carries-one-shot-view-commands.md):
 # a command runs once when its bit rises from one frame to the next.
 BUTTON_FIT_ALL = 1 << 0
+BUTTON_VIEW_FRONT = 1 << 1
+BUTTON_VIEW_BACK = 1 << 2
+BUTTON_VIEW_LEFT = 1 << 3
+BUTTON_VIEW_RIGHT = 1 << 4
+BUTTON_VIEW_TOP = 1 << 5
+BUTTON_VIEW_BOTTOM = 1 << 6
+BUTTON_VIEW_ISOMETRIC = 1 << 7
+BUTTON_LEVEL = 1 << 8
+
+# Standard views in FreeCAD's Z-up world: (view direction, screen up).
+# The view direction points from the camera to the model.
+_ISO_DIRECTION = (-1.0 / math.sqrt(3.0), 1.0 / math.sqrt(3.0), -1.0 / math.sqrt(3.0))
+STANDARD_VIEWS = {
+    "front": ((0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
+    "back": ((0.0, -1.0, 0.0), (0.0, 0.0, 1.0)),
+    "left": ((1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+    "right": ((-1.0, 0.0, 0.0), (0.0, 0.0, 1.0)),
+    "top": ((0.0, 0.0, -1.0), (0.0, 1.0, 0.0)),
+    "bottom": ((0.0, 0.0, 1.0), (0.0, -1.0, 0.0)),
+    "isometric": (_ISO_DIRECTION, (-1.0 / math.sqrt(6.0), 1.0 / math.sqrt(6.0), 2.0 / math.sqrt(6.0))),
+}
+VIEW_BUTTONS = (
+    (BUTTON_VIEW_FRONT, "front"),
+    (BUTTON_VIEW_BACK, "back"),
+    (BUTTON_VIEW_LEFT, "left"),
+    (BUTTON_VIEW_RIGHT, "right"),
+    (BUTTON_VIEW_TOP, "top"),
+    (BUTTON_VIEW_BOTTOM, "bottom"),
+    (BUTTON_VIEW_ISOMETRIC, "isometric"),
+    (BUTTON_LEVEL, "level"),
+)
+
+# Snapping: the cone around a face view or one of the eight isometric
+# corners in which the App feels a detent and a stop snaps the view.
+SNAP_ENABLED = True
+SNAP_CONE_DEGREES = 6.0
+# A view command or a snap turns the view over this long instead of jumping.
+VIEW_ANIMATION_SECONDS = 0.25
 
 # Wire units (ADR 0004). One count on the wire is:
 WIRE_DEGREES_PER_SECOND = 2.0  # rx, ry, rz
@@ -155,6 +199,11 @@ class GyroglideController:
         self._last_tick_at = None
         self._last_buttons = 0
         self._fit_all_requested = False
+        self._view_requested = None
+        self._feedback_addr = None
+        self._moving = False
+        self._detent = None
+        self._animation = None
 
         self._last_error = None
         self._last_apply_error = None
@@ -230,6 +279,11 @@ class GyroglideController:
         self._last_tick_at = None
         self._last_buttons = 0
         self._fit_all_requested = False
+        self._view_requested = None
+        self._feedback_addr = None
+        self._moving = False
+        self._detent = None
+        self._animation = None
         self._last_error = None
         self._last_apply_error = None
         self._last_udp_error = None
@@ -378,14 +432,107 @@ class GyroglideController:
             last_packet_at = self._last_packet_at
             fit_all = self._fit_all_requested
             self._fit_all_requested = False
+            view_requested = self._view_requested
+            self._view_requested = None
 
         if fit_all:
+            self._animation = None
             _fit_all()
 
+        if view_requested is not None:
+            self._start_view_animation(view_requested, now)
+
         if _is_stale(last_packet_at, now) or _is_zero_velocity(velocity) or dt <= 0.0:
+            if self._moving:
+                self._moving = False
+                self._on_stream_stopped(now)
+            self._step_animation(now)
             return
 
-        self._apply_velocity(velocity, dt)
+        self._animation = None
+        if self._apply_velocity(velocity, dt):
+            self._track_detent()
+
+    def _start_view_animation(self, name, now):
+        cam = _get_camera()
+        if cam is None:
+            return
+        try:
+            pose = _read_camera_pose(cam)
+            target = _view_command_pose(pose, name)
+        except Exception as exc:
+            _log("Could not compute view %s: %s" % (name, exc))
+            return
+        _log("View %s" % name)
+        self._animation = (pose, target, now)
+        self._step_animation(now)
+
+    def _step_animation(self, now):
+        if self._animation is None:
+            return
+        start, target, started_at = self._animation
+        t = 1.0 if VIEW_ANIMATION_SECONDS <= 0.0 else (now - started_at) / VIEW_ANIMATION_SECONDS
+        if t >= 1.0:
+            t = 1.0
+            self._animation = None
+        cam = _get_camera()
+        if cam is None:
+            self._animation = None
+            return
+        try:
+            _write_camera_pose(cam, _interpolate_pose(start, target, _ease(t)))
+            _redraw()
+        except Exception as exc:
+            self._animation = None
+            _log("Could not animate the view: %s" % exc)
+
+    def _track_detent(self):
+        """Report a detent when the view enters a standard view's cone mid-stream."""
+        if not SNAP_ENABLED:
+            return
+        cam = _get_camera()
+        if cam is None:
+            return
+        name = _snap_candidate(_read_camera_pose(cam), SNAP_CONE_DEGREES)
+        if not self._moving:
+            # A stream that starts inside a cone feels nothing until it leaves it.
+            self._moving = True
+            self._detent = name
+            return
+        if name is not None and name != self._detent:
+            self._send_feedback("detent", name)
+        self._detent = name
+
+    def _on_stream_stopped(self, now):
+        name = self._detent
+        self._detent = None
+        if not SNAP_ENABLED or name is None:
+            return
+        cam = _get_camera()
+        if cam is None:
+            return
+        try:
+            pose = _read_camera_pose(cam)
+            target = _snapped_pose(pose)
+        except Exception as exc:
+            _log("Could not snap: %s" % exc)
+            return
+        if target is None:
+            return
+        _log("Snapped to %s" % name)
+        self._animation = (pose, target, now)
+        self._step_animation(now)
+        self._send_feedback("snapped", name)
+
+    def _send_feedback(self, event, view):
+        """One feedback datagram to the address the frames come from; never blocks."""
+        sock, addr = self._sock, self._feedback_addr
+        if sock is None or addr is None:
+            return
+        try:
+            sock.sendto(_feedback_datagram(event, view), addr)
+        except OSError as exc:
+            _log("Could not send feedback: %s" % exc)
 
     def _apply_velocity(self, velocity, dt):
         try:
@@ -427,7 +574,7 @@ class GyroglideController:
                     continue
 
                 try:
-                    data, _addr = sock.recvfrom(4096)
+                    data, addr = sock.recvfrom(4096)
                 except socket.timeout:
                     continue
                 except OSError as exc:
@@ -461,7 +608,11 @@ class GyroglideController:
                     if _rose(self._last_buttons, buttons, BUTTON_FIT_ALL):
                         self._fit_all_requested = True
                         _log("Fit all requested")
+                    for bit, name in VIEW_BUTTONS:
+                        if _rose(self._last_buttons, buttons, bit):
+                            self._view_requested = name
                     self._last_buttons = buttons
+                    self._feedback_addr = addr
                     self._velocity = velocity
                     self._last_packet = packet_text
                     self._last_packet_at = time.time()
@@ -792,6 +943,163 @@ def _crosses_pole(orientation, pitch):
         return True
     # Within the margin, only moving away from the pole is allowed.
     return abs(after) > limit and abs(after) > abs(before)
+
+
+def _view_command_pose(pose, name):
+    """The pose a view command turns to: a standard view, or the level horizon."""
+    if name == "level":
+        forward = _q_rotate(pose["orientation"], (0.0, 0.0, -1.0))
+        up = _q_rotate(pose["orientation"], (0.0, 1.0, 0.0))
+        return _oriented_pose(pose, forward, _level_up(forward, up))
+    forward, up = STANDARD_VIEWS[name]
+    return _oriented_pose(pose, forward, up)
+
+
+def _snap_directions():
+    """(name, direction) for every view a stream can snap to."""
+    out = [(name, view[0]) for name, view in STANDARD_VIEWS.items() if name != "isometric"]
+    s = 1.0 / math.sqrt(3.0)
+    for x in (-s, s):
+        for y in (-s, s):
+            for z in (-s, s):
+                out.append(("isometric", (x, y, z)))
+    return out
+
+
+_SNAP_DIRECTIONS = _snap_directions()
+
+
+def _snap_candidate(pose, cone_degrees):
+    """The name of the snap view whose cone holds the view direction, or None."""
+    direction = _nearest_snap_direction(pose, cone_degrees)
+    return direction[0] if direction else None
+
+
+def _nearest_snap_direction(pose, cone_degrees):
+    forward = _q_rotate(pose["orientation"], (0.0, 0.0, -1.0))
+    limit = math.cos(math.radians(cone_degrees))
+    best = None
+    for name, direction in _SNAP_DIRECTIONS:
+        d = _v_dot(forward, direction)
+        if d >= limit and (best is None or d > best[2]):
+            best = (name, direction, d)
+    return best
+
+
+def _snapped_pose(pose):
+    """The pose exactly on the nearest snap view, up on the nearest world axis; None outside every cone."""
+    found = _nearest_snap_direction(pose, SNAP_CONE_DEGREES)
+    if found is None:
+        return None
+    forward = found[1]
+    up = _nearest_axis_up(forward, _q_rotate(pose["orientation"], (0.0, 1.0, 0.0)))
+    return _oriented_pose(pose, forward, up)
+
+
+_WORLD_AXES = (
+    (1.0, 0.0, 0.0), (-1.0, 0.0, 0.0),
+    (0.0, 1.0, 0.0), (0.0, -1.0, 0.0),
+    (0.0, 0.0, 1.0), (0.0, 0.0, -1.0),
+)
+
+
+def _nearest_axis_up(forward, up):
+    """The world axis, made perpendicular to forward, that lies closest to the current up."""
+    best, best_dot = None, -2.0
+    for axis in _WORLD_AXES:
+        projected = _v_sub(axis, _v_scale(forward, _v_dot(axis, forward)))
+        if _v_length(projected) < 1e-6:
+            continue
+        projected = _v_normalize(projected)
+        d = _v_dot(projected, up)
+        if d > best_dot:
+            best, best_dot = projected, d
+    return best
+
+
+def _level_up(forward, up):
+    """Screen up for a level horizon: world up made perpendicular to the view."""
+    projected = _v_sub(WORLD_UP, _v_scale(forward, _v_dot(WORLD_UP, forward)))
+    if _v_length(projected) < 1e-3:
+        # Looking straight up or down: there is no horizon; square it to an axis.
+        return _nearest_axis_up(forward, up)
+    return _v_normalize(projected)
+
+
+def _oriented_pose(pose, forward, up):
+    """The pose turned about its focal point to look along forward with up, at the same distance and zoom."""
+    distance = max(float(pose["focal_distance"]), MIN_FOCAL_DISTANCE)
+    old_forward = _q_rotate(pose["orientation"], (0.0, 0.0, -1.0))
+    focal_point = _v_add(pose["position"], _v_scale(old_forward, distance))
+    forward = _v_normalize(forward)
+    up = _v_normalize(_v_sub(up, _v_scale(forward, _v_dot(up, forward))))
+    right = _v_cross(forward, up)
+    new = dict(pose)
+    new["orientation"] = _q_from_basis(right, up, _v_scale(forward, -1.0))
+    new["position"] = _v_sub(focal_point, _v_scale(forward, distance))
+    new["focal_distance"] = distance
+    return new
+
+
+def _q_from_basis(x, y, z):
+    """Quaternion whose rotation maps the local X, Y, Z axes onto x, y, z (orthonormal, right-handed)."""
+    m00, m01, m02 = x[0], y[0], z[0]
+    m10, m11, m12 = x[1], y[1], z[1]
+    m20, m21, m22 = x[2], y[2], z[2]
+    trace = m00 + m11 + m22
+    if trace > 0.0:
+        s = math.sqrt(trace + 1.0) * 2.0
+        q = ((m21 - m12) / s, (m02 - m20) / s, (m10 - m01) / s, 0.25 * s)
+    elif m00 > m11 and m00 > m22:
+        s = math.sqrt(1.0 + m00 - m11 - m22) * 2.0
+        q = (0.25 * s, (m01 + m10) / s, (m02 + m20) / s, (m21 - m12) / s)
+    elif m11 > m22:
+        s = math.sqrt(1.0 + m11 - m00 - m22) * 2.0
+        q = ((m01 + m10) / s, 0.25 * s, (m12 + m21) / s, (m02 - m20) / s)
+    else:
+        s = math.sqrt(1.0 + m22 - m00 - m11) * 2.0
+        q = ((m02 + m20) / s, (m12 + m21) / s, 0.25 * s, (m10 - m01) / s)
+    return _q_normalize(q)
+
+
+def _q_slerp(a, b, t):
+    d = sum(a[i] * b[i] for i in range(4))
+    if d < 0.0:
+        b, d = tuple(-c for c in b), -d
+    if d > 0.9995:
+        return _q_normalize(tuple(a[i] + (b[i] - a[i]) * t for i in range(4)))
+    theta = math.acos(_clamp(d, -1.0, 1.0))
+    sa = math.sin((1.0 - t) * theta) / math.sin(theta)
+    sb = math.sin(t * theta) / math.sin(theta)
+    return tuple(a[i] * sa + b[i] * sb for i in range(4))
+
+
+def _interpolate_pose(start, target, t):
+    """A pose part of the way from start to target, turning about the shared focal point."""
+    if t >= 1.0:
+        return target
+    distance = float(start["focal_distance"])
+    forward = _q_rotate(start["orientation"], (0.0, 0.0, -1.0))
+    focal_point = _v_add(start["position"], _v_scale(forward, distance))
+    orientation = _q_slerp(start["orientation"], target["orientation"], t)
+    forward = _q_rotate(orientation, (0.0, 0.0, -1.0))
+    new = dict(start)
+    new["orientation"] = orientation
+    new["position"] = _v_sub(focal_point, _v_scale(forward, distance))
+    return new
+
+
+def _ease(t):
+    """Ease-out: fast start, gentle arrival."""
+    t = _clamp(t, 0.0, 1.0)
+    return 1.0 - (1.0 - t) ** 3
+
+
+def _feedback_datagram(event, view):
+    return json.dumps(
+        {"magic": "GYROGLIDE", "version": PROTOCOL_VERSION, "type": "feedback", "event": event, "view": view},
+        separators=(",", ":"),
+    ).encode("utf-8")
 
 
 def _visible_height(pose, distance):
