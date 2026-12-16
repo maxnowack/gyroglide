@@ -1,0 +1,45 @@
+{
+  "_comment": "Marketing copy for the App Store screenshots. *asterisks* mark the accent span. Keep headlines to two lines and every claim visible or true in the screenshot beneath it.",
+  "en-US": [
+    {
+      "file": "01-turn",
+      "app": "control",
+      "cad": "iso",
+      "eyebrow": "3D MOUSE FOR CAD",
+      "headline": "Turn your phone. *The model turns.*",
+      "subline": "Hold the screen and turn: FreeCAD or Rhino follows your hand on all three axes."
+    },
+    {
+      "file": "02-snap",
+      "app": "views",
+      "cad": "front",
+      "eyebrow": "STANDARD VIEWS",
+      "headline": "Snap to front, top *and iso*",
+      "subline": "Feel a tick near a standard view, let go and it snaps. Or pick one from the cube."
+    },
+    {
+      "file": "03-pan-zoom",
+      "app": "control",
+      "cad": "right",
+      "eyebrow": "ONE HAND",
+      "headline": "Pan and zoom *with your thumb*",
+      "subline": "Drag on top to pan, swipe below to zoom, double-tap to fit everything."
+    },
+    {
+      "file": "04-setup",
+      "app": "connect",
+      "cad": "top",
+      "eyebrow": "SET UP IN MINUTES",
+      "headline": "Finds your Mac *by itself*",
+      "subline": "A free menu bar app passes your motion to the plugin in your CAD app."
+    },
+    {
+      "file": "05-private",
+      "app": "welcome",
+      "cad": "iso",
+      "eyebrow": "PRIVATE BY DESIGN",
+      "headline": "No account. *No cloud.*",
+      "subline": "Everything stays on your Wi-Fi. No extra hardware, no tracking, open source."
+    }
+  ]
+}

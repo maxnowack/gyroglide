@@ -60,6 +60,7 @@ Rhino.
 | `freecad/` | FreeCAD plugin: `gyroglide_freecad.py` and the macro `Gyroglide.FCMacro` |
 | `rhino/` | Rhino plugin: C# RhinoCommon, `Gyroglide.rhp` for Rhino 8 and 9 for Mac |
 | `scripts/` | `release.sh`, which builds the release assets |
+| `marketing/` | The App Store listing: texts and screenshots (`marketing/README.md`) |
 | `docs/` | The living documents (below) and the decision records in `docs/adr/` |
 | `plans/` | Open plans and, in `plans/done/`, implemented ones |
 

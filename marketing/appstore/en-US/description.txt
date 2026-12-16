@@ -1,0 +1,23 @@
+Gyroglide turns your iPhone into a 3D mouse for CAD on your Mac. Hold the screen and turn the phone: the model in FreeCAD or Rhino turns with it, exactly the way your hand moves. No extra hardware, no cables, one hand.
+
+GRAB AND TURN
+Rest your thumb on the lower half of the screen and turn the phone. The model follows in screen space, on all three axes, with no gimbal lock and nothing that springs back. Lift your thumb, regrab, keep turning.
+
+PAN, ZOOM, FIT
+Drag on the upper half to pan, like on a trackpad. Swipe up or down with your thumb to zoom while you turn. Double-tap to fit the whole model into view.
+
+SNAP TO STANDARD VIEWS
+Pause near front, top, side or isometric and your phone ticks; let go and the view snaps exactly into place. The cube button jumps straight to any standard view or levels the horizon.
+
+SET UP IN MINUTES
+Gyroglide talks to a small free menu bar app on your Mac, Gyroglide Bridge, which passes your motion on to the plugin in your CAD app. The setup guide in the app walks you through it and finds your Mac by itself.
+
+PRIVATE BY DESIGN
+Everything stays on your Wi-Fi. No account, no cloud, no analytics, no tracking.
+
+REQUIREMENTS
+- A Mac with macOS 26.5 or later, on the same Wi-Fi as your iPhone
+- Gyroglide Bridge and the plugin for your CAD app, free from github.com/maxnowack/gyroglide
+- FreeCAD, or Rhino 8 (SR19 or later) or Rhino 9 for Mac
+
+Gyroglide is open source under the MIT License. FreeCAD and Rhino are trademarks of their respective owners; Gyroglide is not affiliated with them.

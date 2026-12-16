@@ -1,0 +1,11 @@
+Thanks for testing Gyroglide 1.0!
+
+Before you start, install Gyroglide Bridge and the plugin for FreeCAD or Rhino on your Mac from github.com/maxnowack/gyroglide/releases/latest. The setup guide in the app walks you through it.
+
+Please try:
+- Hold the lower half and turn the phone: does the model follow your hand in every direction, also upside down?
+- Drag on the upper half to pan; swipe up/down on the lower half to zoom; double-tap to fit.
+- Turn slowly onto a side view: you should feel one tick; let go and it snaps.
+- The cube button: jump to standard views and level the horizon.
+
+Tell us what feels off, and which CAD app and Mac you use.
