@@ -3,7 +3,18 @@
 ## Status
 
 **2026-12-16: Phase 3a is built and awaits the user's test on the
-iPhone; Phase 3b is designed (see its section) and awaits the go.** Phase 2 is done (grab is the default mode, the
+iPhone; Phase 3b is built and awaits the user's test on the iPhone.**
+
+Phase 3b, as built (2026-12-16, ADR 0009): FreeCAD and Rhino run the
+standard views, "level the horizon" and snapping and report detents and
+snaps back; the Bridge relays them to the iPhone; the App has the views
+menu in the bottom-right corner and plays the feedback as haptics.
+Checked: 43 FreeCAD, 56 Rhino and 20 App tests; the FreeCAD plugin in a
+running FreeCAD, driven by a probe standing in for the Bridge (view front,
+one detent on the way back to front, a snap on stop, none 20° away, level
+and top). Not yet checked: the Bridge relay end to end and the new Rhino
+plugin in Rhino (the user's running Bridge and Rhino were not replaced
+without asking), the haptics on the device, the tilt values. Phase 2 is done (grab is the default mode, the
 tilt values are still being tuned). Phase 1 is complete except for the
 Bridge-menu check below.
 
