@@ -48,7 +48,7 @@ the view logic (`ViewMath`: the standard views, level, the snap
 directions; `ViewSnapper`: the dwell, the release cone, the snap at the
 end of a stream; `ViewCoordinator`: view bits to `orient` per receiver and
 cleared from the forwarded frame, streams that a command frame does not
-start, a snap per receiver) the receiver codecs (`ViewFeedback`,
+start, a snap per receiver), the receiver codecs (`ViewFeedback`,
 `ReceiverMessage`, with their refusals), and `PluginInstaller` (which CAD
 apps it finds, each plugin's state, the FreeCAD copy and the Rhino Yak
 call, run against a temporary home folder). **(MUST)** A change to the view
