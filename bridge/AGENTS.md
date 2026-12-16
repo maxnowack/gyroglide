@@ -48,8 +48,10 @@ the view logic (`ViewMath`: the standard views, level, the snap
 directions; `ViewSnapper`: the dwell, the release cone, the snap at the
 end of a stream; `ViewCoordinator`: view bits to `orient` per receiver and
 cleared from the forwarded frame, streams that a command frame does not
-start, a snap per receiver) and the receiver codecs (`ViewFeedback`,
-`ReceiverMessage`, with their refusals). **(MUST)** A change to the view
+start, a snap per receiver) the receiver codecs (`ViewFeedback`,
+`ReceiverMessage`, with their refusals), and `PluginInstaller` (which CAD
+apps it finds, each plugin's state, the FreeCAD copy and the Rhino Yak
+call, run against a temporary home folder). **(MUST)** A change to the view
 logic or a codec adds or adjusts a test in `bridge/Tests/BridgeCoreTests/`,
 and a new pure file is added to the package's `sources` list; nothing
 that imports AppKit or SwiftUI is. The tests live outside

@@ -18,6 +18,7 @@ let package = Package(
                 "ReceiverMessage.swift",
                 "MotionFrame.swift",
                 "ViewCoordinator.swift",
+                "PluginInstaller.swift",
             ]
         ),
         .testTarget(
