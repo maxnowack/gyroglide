@@ -1,3 +1,4 @@
+import CoreHaptics
 import SwiftUI
 import UIKit
 
@@ -240,30 +241,89 @@ struct TouchControlView: View {
 
 // MARK: - Feedback haptics
 
-/// Plays the CAD app's view feedback at full strength, so it is felt
-/// through a moving hand: a heavy knock when the view passes a standard
-/// view, and a heavy knock followed by a rigid one when it snaps onto one.
+/// Plays the CAD app's view feedback as patterns of its own, so it cannot
+/// be mistaken for the taps of grab, release and fit all: a detent is a
+/// short low rumble with a knock at its edge, a snap a knock, a fading
+/// rumble and a second knock. Falls back to a heavy impact on a device
+/// without Core Haptics.
 @MainActor
 private final class FeedbackHaptics {
-    private let heavy = UIImpactFeedbackGenerator(style: .heavy)
-    private let rigid = UIImpactFeedbackGenerator(style: .rigid)
+    private let engine: CHHapticEngine?
+    private let detent = FeedbackHaptics.pattern([
+        .transient(at: 0, intensity: 1.0, sharpness: 0.5),
+        .continuous(at: 0, duration: 0.09, intensity: 1.0, sharpness: 0.1),
+    ])
+    private let snap = FeedbackHaptics.pattern(
+        [
+            .transient(at: 0, intensity: 1.0, sharpness: 1.0),
+            .continuous(at: 0.02, duration: 0.18, intensity: 1.0, sharpness: 0.2),
+            .transient(at: 0.21, intensity: 1.0, sharpness: 0.8),
+        ],
+        curve: CHHapticParameterCurve(
+            parameterID: .hapticIntensityControl,
+            controlPoints: [
+                .init(relativeTime: 0.02, value: 1.0), .init(relativeTime: 0.2, value: 0.3),
+            ],
+            relativeTime: 0))
+    private let fallback = UIImpactFeedbackGenerator(style: .heavy)
     private var filter = FeedbackFilter()
 
-    /// The gap between the two knocks of a snap.
-    private static let snapGap: TimeInterval = 0.07
+    init() {
+        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics,
+            let engine = try? CHHapticEngine()
+        else {
+            engine = nil
+            return
+        }
+        engine.playsHapticsOnly = true
+        engine.isAutoShutdownEnabled = true
+        engine.resetHandler = { [weak engine] in try? engine?.start() }
+        self.engine = engine
+    }
 
     func play(_ feedback: ViewFeedback) {
         guard filter.accept(feedback, at: ProcessInfo.processInfo.systemUptime) else { return }
-        heavy.impactOccurred(intensity: 1.0)
-        switch feedback.event {
-        case .detent:
-            heavy.prepare()
-        case .snapped:
-            rigid.prepare()
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.snapGap) { [rigid] in
-                rigid.impactOccurred(intensity: 1.0)
-            }
+        let pattern = feedback.event == .snapped ? snap : detent
+        guard let engine, let pattern else {
+            fallback.impactOccurred(intensity: 1.0)
+            return
         }
+        do {
+            try engine.start()
+            try engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
+        } catch {
+            fallback.impactOccurred(intensity: 1.0)
+        }
+    }
+
+    private static func pattern(_ events: [CHHapticEvent], curve: CHHapticParameterCurve? = nil)
+        -> CHHapticPattern?
+    {
+        try? CHHapticPattern(events: events, parameterCurves: curve.map { [$0] } ?? [])
+    }
+}
+
+extension CHHapticEvent {
+    fileprivate static func transient(at time: TimeInterval, intensity: Float, sharpness: Float)
+        -> CHHapticEvent
+    {
+        CHHapticEvent(
+            eventType: .hapticTransient,
+            parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
+            ], relativeTime: time)
+    }
+
+    fileprivate static func continuous(
+        at time: TimeInterval, duration: TimeInterval, intensity: Float, sharpness: Float
+    ) -> CHHapticEvent {
+        CHHapticEvent(
+            eventType: .hapticContinuous,
+            parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
+            ], relativeTime: time, duration: duration)
     }
 }
 
