@@ -1,0 +1,10 @@
+out/ios-6.9/en-US/01-turn.png
+out/ios-6.9/en-US/02-snap.png
+out/ios-6.9/en-US/03-pan-zoom.png
+out/ios-6.9/en-US/04-setup.png
+out/ios-6.9/en-US/05-private.png
+out/ios-6.5/en-US/01-turn.png
+out/ios-6.5/en-US/02-snap.png
+out/ios-6.5/en-US/03-pan-zoom.png
+out/ios-6.5/en-US/04-setup.png
+out/ios-6.5/en-US/05-private.png

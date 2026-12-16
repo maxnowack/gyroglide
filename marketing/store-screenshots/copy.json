@@ -19,7 +19,7 @@
     },
     {
       "file": "03-pan-zoom",
-      "app": "control",
+      "app": "gestures",
       "cad": "right",
       "eyebrow": "ONE HAND",
       "headline": "Pan and zoom *with your thumb*",
