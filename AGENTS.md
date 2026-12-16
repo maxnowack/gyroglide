@@ -97,6 +97,13 @@ stack in this repository:
   shared, so nothing fails when one copy moves alone: the other side drops
   the frame or misreads an axis, and the view simply moves wrong.
 
+- **(MUST)** User-facing text in the App and the Bridge speaks of "your CAD
+  app" and names FreeCAD only where the step or setting is FreeCAD's own
+  (the macro, its folder, the plugin's output). FreeCAD is the first CAD
+  app, not the only one planned; text that assumes it everywhere has to be
+  rewritten screen by screen when a second one (such as Rhino) arrives,
+  instead of gaining a step (`docs/DESIGN.md` §"Principles").
+
 Swift (`app/`, `bridge/`):
 
 - **(MUST)** Format with the toolchain's `xcrun swift-format` and build
