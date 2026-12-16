@@ -1,5 +1,6 @@
 import AppKit
 import ServiceManagement
+import Sparkle
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
@@ -18,6 +19,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }()
 
     private var bonjourService: NetService?
+
+    /// Checks the appcast once a day and offers updates in Sparkle's window.
+    private let updaterController = SPUStandardUpdaterController(
+        startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
 
     /// Installs the CAD plugins that ship in `Contents/Resources/Plugins`.
     lazy var pluginInstaller = PluginInstaller(
@@ -142,6 +147,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         m.addItem(.separator())
         m.addItem(makeItem("Set Up Gyroglide…", #selector(openSetup)))
+        let update = NSMenuItem(
+            title: "Check for Updates…",
+            action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)), keyEquivalent: "")
+        update.target = updaterController
+        update.isEnabled = updaterController.updater.canCheckForUpdates
+        m.addItem(update)
         let login = makeItem("Open at Login", #selector(togLaunch))
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         m.addItem(login)

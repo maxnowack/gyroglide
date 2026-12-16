@@ -4,6 +4,9 @@
 #                   Rhino package in Contents/Resources/Plugins and installs
 #                   them (docs/adr/0012). Developer ID signed; notarized and
 #                   stapled when ASC_KEY_PATH, ASC_KEY_ID and ASC_ISSUER_ID are set.
+#   appcast.xml     The Sparkle feed naming this release, signed with the
+#                   update key in the login keychain (account "gyroglide";
+#                   docs/adr/0013).
 # Needs Xcode, the .NET SDK and Rhino 8 or 9 (for its `yak build`).
 # Usage: scripts/release.sh OUT   (OUT must be outside the repository)
 set -euo pipefail
@@ -16,7 +19,7 @@ case "$OUT/" in "$ROOT"/*) echo "OUT must be outside the repository" >&2; exit 1
 
 TEAM=95ZC649QPM
 WORK="$OUT/work"
-rm -rf "$WORK" "$OUT/Gyroglide.dmg"
+rm -rf "$WORK" "$OUT/Gyroglide.dmg" "$OUT/appcast.xml"
 mkdir -p "$WORK"
 
 echo "== Version"
@@ -31,6 +34,15 @@ if [[ "$BRIDGE_VERSION" != "$RHINO_VERSION" || "$BRIDGE_VERSION" != "$FREECAD_VE
 fi
 VERSION="$BRIDGE_VERSION"
 echo "$VERSION"
+# Sparkle compares build numbers: the Bridge's is MAJOR*10000+MINOR*100+PATCH.
+IFS=. read -r MAJOR MINOR PATCH <<<"$VERSION"
+BUILD=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+BRIDGE_BUILD=$(sed -n 's/.*CURRENT_PROJECT_VERSION = \([0-9]*\);/\1/p' \
+    "$ROOT/bridge/GyroGlide Bridge.xcodeproj/project.pbxproj" | sort -u)
+if [[ "$BRIDGE_BUILD" != "$BUILD" ]]; then
+    echo "the Bridge's CURRENT_PROJECT_VERSION is $BRIDGE_BUILD, must be $BUILD for $VERSION" >&2
+    exit 1
+fi
 
 echo "== Plugins"
 PLUGINS="$WORK/Plugins"
@@ -61,7 +73,7 @@ cat > "$WORK/ExportOptions.plist" <<EOF
 </plist>
 EOF
 xcodebuild -quiet -project "$ROOT/bridge/GyroGlide Bridge.xcodeproj" -scheme "GyroGlide Bridge" \
-    -configuration Release -archivePath "$WORK/Bridge.xcarchive" archive
+    -configuration Release -derivedDataPath "$WORK/derived" -archivePath "$WORK/Bridge.xcarchive" archive
 # The plugins go into the archived app before the export, which signs the
 # whole bundle again with the Developer ID, so they are sealed with it.
 cp -R "$PLUGINS" "$WORK/Bridge.xcarchive/Products/Applications/GyroGlide Bridge.app/Contents/Resources/"
@@ -87,5 +99,30 @@ else
     echo "warning: ASC_KEY_* not set; the disk image is signed but not notarized" >&2
 fi
 
+echo "== Appcast"
+SIGN_UPDATE="$(find "$WORK/derived/SourcePackages/artifacts" -path '*Sparkle/bin/sign_update' | head -1)"
+[[ -x "$SIGN_UPDATE" ]] || { echo "Sparkle's sign_update not found" >&2; exit 1; }
+SIGNATURE=$("$SIGN_UPDATE" --account gyroglide "$OUT/Gyroglide.dmg")
+MINIMUM=$(sed -n 's/.*MACOSX_DEPLOYMENT_TARGET = \([0-9.]*\);/\1/p' \
+    "$ROOT/bridge/GyroGlide Bridge.xcodeproj/project.pbxproj" | sort -u | head -1)
+cat > "$OUT/appcast.xml" <<APPCAST
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Gyroglide Bridge</title>
+    <item>
+      <title>Gyroglide $VERSION</title>
+      <pubDate>$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")</pubDate>
+      <sparkle:version>$BUILD</sparkle:version>
+      <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>$MINIMUM</sparkle:minimumSystemVersion>
+      <sparkle:releaseNotesLink>https://github.com/maxnowack/gyroglide/releases/tag/v$VERSION</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/maxnowack/gyroglide/releases/download/v$VERSION/Gyroglide.dmg" type="application/octet-stream" $SIGNATURE/>
+    </item>
+  </channel>
+</rss>
+APPCAST
+xmllint --noout "$OUT/appcast.xml"
+
 echo "== Done"
-ls -l "$OUT/Gyroglide.dmg"
+ls -l "$OUT/Gyroglide.dmg" "$OUT/appcast.xml"

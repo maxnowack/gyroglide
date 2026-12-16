@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Sparkle updates (docs/adr/0013-the-bridge-updates-itself-with-sparkle.md).
+	     The rest of the Info.plist is generated from the build settings. -->
+	<key>SUFeedURL</key>
+	<string>https://github.com/maxnowack/gyroglide/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>kV1gBajX4gI9YaiZYWGHE71dnJXewILT9pCvtzyZr48=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
+</dict>
+</plist>
