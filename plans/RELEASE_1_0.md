@@ -2,17 +2,37 @@
 
 ## Status
 
-**2026-12-16: In progress; nothing is published yet.** The plan was
-confirmed by the user ("Ja, starten") with these decisions: the repository
-becomes public (the user switches it), every unit is versioned 1.0.0, the
-existing Icon Composer icon (`AppIcon.icon`) is used, and the agent
-uploads to TestFlight and notarizes the Bridge with an App Store Connect
-API key from 1Password. The user creates the App Store Connect app record
-and names the 1Password item. The user registered the bundle identifier
-`dev.nowack.gyroglide`, which replaces `de.unsou.GyroGlide`; "GyroGlide" is
-taken as a store name, so the record is named for search ("Gyroglide: 3D
-Mouse for CAD", the user asked for a search-friendly name) while the home
-screen shows "Gyroglide".
+**2026-12-16: Built, notarized and uploaded; publishing to GitHub waits
+for the user.** Done: every unit is 1.0.0; the App is TestFlight-ready and
+build 1.0.0 (1) is uploaded to App Store Connect; the Bridge zip is
+notarized and stapled (`spctl`: accepted, Notarized Developer ID); the
+three zips were unpacked as a download would be and the released Bridge
+drove FreeCAD through the zipped macro (detent, snap and exit reported);
+the Rhino zip holds the same `.rhp` that was verified in Rhino (identical
+hash). The listing (texts, categories, privacy URL, five 6.9" screenshots)
+is uploaded to App Store Connect as a draft, not submitted. README,
+`docs/INSTALL.md`, `docs/PRIVACY.md`, `docs/RELEASE.md` and ADR 0011 are
+written.
+
+Open: push `main` and the tag `v1.0.0`, and create the GitHub release with
+the three zips — asked of the user first. The user switches the
+repository to public; until then the setup guide's links, the privacy URL
+and the release page are not reachable for anyone else.
+
+Decisions on the way: the user confirmed the plan ("Ja, starten"), chose
+1.0.0 for every unit, the existing Icon Composer icon, a public
+repository, and an upload by the agent. The user registered
+`dev.nowack.gyroglide`; the Bridge follows as `dev.nowack.gyroglide.bridge`.
+"GyroGlide" was taken as a store name, so the listing is "Gyroglide: 3D
+Mouse for CAD", chosen for search as the user asked. The user asked for
+marketing screenshots and store texts after the CatchFlights example;
+they are in `marketing/`. The App Store Connect API key is the team key
+CatchFlights uses (the user pointed there). The user decided against the
+Mac App Store for the Bridge ("kein mac appstore", ADR 0011). Deviation:
+the key may not use Xcode's cloud signing, so the App is signed with the
+local distribution certificate and a `fastlane sigh` profile
+(`docs/RELEASE.md`). A truncated text in the setup guide's gesture page,
+found while capturing, was fixed.
 
 ## Goal
 

@@ -42,9 +42,12 @@ protocol.
 
 ## Release procedure
 
-What it needs: the Developer ID certificate in the keychain, Xcode signed
-in to the team, the .NET SDK, `gh` signed in, and the App Store Connect
-API key (key id, issuer id and the `.p8` file) from 1Password.
+What it needs: the Developer ID and Apple Distribution certificates in
+the keychain, the .NET SDK, `gh` signed in, `fastlane`, and the team's App
+Store Connect API key (key id, issuer id and the `.p8` file). The key has
+no permission for Xcode's cloud signing, so the App is signed with the
+local Apple Distribution certificate and an App Store profile that
+`fastlane sigh` creates with the key.
 
 1. Bump the version in every unit (§"Versioning") and commit.
 2. Build the Mac assets, with the API key in the environment so the
@@ -54,17 +57,27 @@ API key (key id, issuer id and the `.p8` file) from 1Password.
    outside the repository. The script stops if notarization fails.
 3. Install the three zips from `<out>` the way `docs/INSTALL.md` says,
    and drive FreeCAD and Rhino through the Bridge.
-4. Archive the App and upload it:
-   `xcodebuild -project app/GyroGlide.xcodeproj -scheme GyroGlide -configuration Release -destination 'generic/platform=iOS' -archivePath <out>/App.xcarchive archive`,
-   then `xcodebuild -exportArchive` with `method` `app-store-connect`,
-   `destination` `upload` and the API key
+4. Raise `CURRENT_PROJECT_VERSION` if this version was uploaded before.
+   Archive the App:
+   `xcodebuild -project app/GyroGlide.xcodeproj -scheme GyroGlide -configuration Release -destination 'generic/platform=iOS' -archivePath <out>/App.xcarchive archive`.
+   Create the profile once per certificate:
+   `fastlane sigh --api_key_path <key.json> -a dev.nowack.gyroglide -q gyroglide-appstore.mobileprovision`.
+   Export and upload with `xcodebuild -exportArchive`, export options
+   `method` `app-store-connect`, `destination` `upload`, `signingStyle`
+   `manual`, the profile `dev.nowack.gyroglide AppStore`, and the API key
    (`-authenticationKeyPath`, `-authenticationKeyID`,
    `-authenticationKeyIssuerID`).
 5. Push `main` and the tag `v<version>`, then
    `gh release create v<version> <out>/Gyroglide-*.zip` with notes written
    from the commits since the last tag.
-6. In App Store Connect, add the build to the TestFlight group once it
-   has processed; the privacy policy URL is `docs/PRIVACY.md` on GitHub.
+6. Upload the listing from `marketing/` (`marketing/README.md`) with
+   `fastlane deliver --metadata_path … --screenshots_path …
+   --skip_binary_upload true --submit_for_review false`. A version that
+   has never had review details makes `deliver` fail with "No data";
+   create the empty review detail on the version first.
+7. In App Store Connect, add the build to the TestFlight group once it
+   has processed, with `marketing/appstore/testflight_what_to_test.txt`
+   as its notes.
 
 ## Rollback procedure
 
