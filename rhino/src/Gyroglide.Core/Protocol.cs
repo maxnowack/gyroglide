@@ -118,8 +118,19 @@ namespace Gyroglide.Core
         /// <summary>A late tick never moves the view by more than this much time.</summary>
         public const double MaxTickSeconds = 0.05;
 
+        /// <summary>
+        /// How long after the last frame the receiver keeps macOS from
+        /// napping it: long enough that a short gap in the stream does not
+        /// end and restart the activity, short enough that an idle CAD app
+        /// naps again soon (rhino/AGENTS.md §"Rhino's UI thread").
+        /// </summary>
+        public const double AwakeSeconds = 2.0;
+
         public static bool IsStale(double? lastFrameAt, double now) =>
             lastFrameAt is null || now - lastFrameAt.Value > StaleSeconds;
+
+        public static bool KeepsAwake(double? lastFrameAt, double now) =>
+            lastFrameAt is not null && now - lastFrameAt.Value <= AwakeSeconds;
 
         public static double Elapsed(double? lastTickAt, double now) =>
             lastTickAt is null ? TickSeconds : Math.Clamp(now - lastTickAt.Value, 0.0, MaxTickSeconds);

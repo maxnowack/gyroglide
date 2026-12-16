@@ -96,7 +96,12 @@ viewport over the real elapsed time — free rotation about the target,
 pan by the visible height, zoom for perspective (distance) and parallel
 (frustum) cameras alike (`CameraMath`, on location, target, up and
 frustum). A rising fit-all bit runs `ZoomExtents` on the next tick. A
-stream silent for 150 ms counts as stopped. It has no turntable option.
+stream silent for 150 ms counts as stopped. While frames arrive, and for
+2 s after the last one, it holds a user-initiated, latency-critical
+`NSProcessInfo` activity (`NapGuard`), so App Nap does not throttle the
+tick to about 10 per second when no Rhino window is visible; the FreeCAD
+plugin needs none, since FreeCAD was measured not to nap. It has no
+turntable option.
 The pure parts live in `Gyroglide.Core`, compiled into the `.rhp`.
 Depends on the Bridge and on RhinoCommon.
 

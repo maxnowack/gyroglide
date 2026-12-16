@@ -54,12 +54,11 @@ says why it is shaped this way — read them before making changes here.
   `rhinocode script` returns before the script has run, so a probe writes
   its result to a file and the caller waits for it; two probes in flight
   read each other's input.
-- **(MUST)** Measure motion with Rhino in front. macOS throttles a
-  background Rhino's timers: measured 2026-12-16 on Rhino 9.2, the tick
-  ran at about 16 per second in the background against 62 in front, and
-  the time beyond the 50 ms tick cap is lost, so a background stream
-  turns the view about half as far. A number taken in the background is
-  about macOS, not about the plugin.
+- **(MUST)** A change to the tick or to `NapGuard` is measured with
+  Rhino hidden (`⌘H`, at least 15 s so App Nap has set in) as well as in
+  front: a tick rate that only holds in front is the bug of the rule
+  below coming back. `Status()` says "nap held off" while the activity
+  is held.
 - **(MUST)** Load the freshly built `.rhp`, not an older installed copy:
   Rhino keeps a plugin loaded until it quits, so a rebuilt plugin is
   checked after a Rhino restart (asked first, see above).
@@ -68,7 +67,7 @@ says why it is shaped this way — read them before making changes here.
 
 `tests/Gyroglide.Core.Tests` covers the core: `Protocol.Parse` (the v1
 frame, the v0 and non-numeric refusals, garbage, clamping, buttons), the
-wire units, the rising fit-all bit, the stale and tick timing, and
+wire units, the rising fit-all bit, the stale, awake and tick timing, and
 `CameraMath.Integrate` (the sign of every axis in Rhino's Front view,
 going over the top, the orbit keeping target and distance, pan in visible
 heights, zoom for perspective and parallel cameras). **(MUST)** A change
@@ -88,6 +87,16 @@ other is a contract break (`docs/ARCHITECTURE.md` §"Axis model").
   loop, and a slow tick freezes Rhino, not just the plugin.
 - **(MUST)** `Stop()` releases what `Start()` took: the timer and the
   socket. A socket left bound keeps 55733 until Rhino quits.
+- **(MUST)** The tick holds `NapGuard` — an `NSProcessInfo` activity,
+  user-initiated *and* latency-critical — while frames arrive and for
+  `Timing.AwakeSeconds` after the last one, and `Stop()` releases it.
+  Once no Rhino window is visible, App Nap throttles the tick to about 10
+  per second and the time beyond the 50 ms tick cap is lost, so the view
+  turns a fraction as far and in steps. Measured 2026-12-16 on Rhino 9.2,
+  hidden: 12 ticks per second without the activity, 43 with a
+  user-initiated one, 62 with latency-critical added — the same as in
+  front. Merely not being frontmost does not nap Rhino. The activity is
+  not held while idle, so Rhino still naps when nobody steers.
 - **(MUST NOT)** Receive with a blocking call that `Stop()` has to end by
   closing the socket. On macOS, disposing a socket while a synchronous
   receive waits on it hangs the disposing thread — here Rhino's UI

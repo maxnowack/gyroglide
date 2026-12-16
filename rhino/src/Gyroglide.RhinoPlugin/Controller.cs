@@ -32,6 +32,7 @@ namespace Gyroglide.RhinoPlugin
         private UdpClient? _udp;
         private CancellationTokenSource? _cancel;
         private Eto.Forms.UITimer? _timer;
+        private readonly NapGuard _napGuard = new();
         private double? _lastTickAt;
         private string? _lastApplyError;
         private long _ticks;
@@ -87,6 +88,7 @@ namespace Gyroglide.RhinoPlugin
                 _timer.Dispose();
                 _timer = null;
             }
+            _napGuard.Release();
 
             // Cancel before closing: on macOS, closing a socket that a blocking
             // receive is waiting on hangs the caller, which here is Rhino's UI
@@ -116,7 +118,7 @@ namespace Gyroglide.RhinoPlugin
             var last = lastFrameAt is null ? "no frame yet" : $"last frame {Now() - lastFrameAt.Value:0.0} s ago";
             var error = _lastApplyError is null ? "" : $", last error: {_lastApplyError}";
             return $"Gyroglide is listening on 127.0.0.1:{Port} ({received} frames, {refused} refused, {last}, "
-                + $"{_ticks} ticks, {_applies} moves{error})";
+                + $"{_ticks} ticks, {_applies} moves{(_napGuard.IsHeld ? ", nap held off" : "")}{error})";
         }
 
         private async Task ReceiveLoopAsync(UdpClient udp, CancellationToken cancel)
@@ -180,6 +182,11 @@ namespace Gyroglide.RhinoPlugin
 
             try
             {
+                if (Timing.KeepsAwake(lastFrameAt, now))
+                    _napGuard.Hold();
+                else
+                    _napGuard.Release();
+
                 if (fitAll)
                     RhinoCamera.ZoomExtents();
 

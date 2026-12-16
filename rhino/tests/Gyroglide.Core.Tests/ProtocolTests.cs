@@ -108,6 +108,15 @@ namespace Gyroglide.Core.Tests
         }
 
         [Fact]
+        public void StreamKeepsTheReceiverAwakeFor2SecondsAfterTheLastFrame()
+        {
+            Assert.True(Timing.KeepsAwake(10.0, 10.0));
+            Assert.True(Timing.KeepsAwake(10.0, 12.0));
+            Assert.False(Timing.KeepsAwake(10.0, 12.1));
+            Assert.False(Timing.KeepsAwake(null, 10.0));
+        }
+
+        [Fact]
         public void LateTickIsCapped()
         {
             Assert.Equal(Timing.MaxTickSeconds, Timing.Elapsed(10.0, 11.0));
