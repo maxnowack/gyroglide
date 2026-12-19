@@ -172,6 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func statusItemLine() -> NSMenuItem {
         let title: String
         let color: NSColor
+        var subtitle: String?
         if diagnostics.appState == .failed || !iphoneReceiver.isRunning {
             title = "Another Gyroglide Bridge is running"
             color = .systemRed
@@ -187,9 +188,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             title = "Waiting for your iPhone"
             color = .tertiaryLabelColor
+            // The App sends only while its screen is touched, so a phone
+            // that is open and idle looks exactly like no phone at all.
+            subtitle = "Touch the screen on your iPhone to connect"
         }
         let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
         item.isEnabled = false
+        item.subtitle = subtitle
         let config = NSImage.SymbolConfiguration(paletteColors: [color])
             .applying(.init(pointSize: 8, weight: .regular))
         item.image = NSImage(systemSymbolName: "circle.fill", accessibilityDescription: nil)?

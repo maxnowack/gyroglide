@@ -16,10 +16,10 @@ Covers `docs/SPEC.md` §"Set up the Mac side (Bridge)".
 | 1 | Start the Bridge. | **Set Up Gyroglide** opens on the Welcome page: the app icon, "Welcome to Gyroglide", iPhone app → This Bridge → CAD plugin. Accent elements are the icon's blue. |
 | 2 | Continue. | A QR code; scanned with an iPhone it opens the TestFlight beta. The link below it opens the same page. |
 | 3 | Continue. | Each installed FreeCAD and Rhino 8/9 with its state. With older or missing plugins, **Install Plugins** installs them and says which apps to restart. With none installed: "No FreeCAD or Rhino found", links to both. "Pull requests are welcome" links to GitHub. |
-| 4 | Continue. | "Waiting for your iPhone…". Open the App on the iPhone and choose this Mac: the line turns into "Your iPhone is connected". |
+| 4 | Continue. | "Waiting for your iPhone…". Open the App on the iPhone, choose this Mac and touch the screen: the line turns into "Your iPhone is connected", and stays so after you let go. |
 | 5 | Turn on **Start automatically**. | The Bridge appears under System Settings → General → Login Items. |
 | 6 | Done, then quit and start the Bridge again. | The window does not open again. |
-| 7 | *(user)* Open the menu, choose **Set Up Gyroglide…**. | The window opens on the Welcome page. The menu's first line states the connection in plain words; test motions sit under **Advanced**. |
+| 7 | *(user)* Open the menu, choose **Set Up Gyroglide…**. | The window opens on the Welcome page. The menu's first line states the connection in plain words: with the App open but untouched, "Waiting for your iPhone" with "Touch the screen on your iPhone to connect" beneath; reopened while touching the App's screen, "iPhone connected"; test motions sit under **Advanced**. |
 
 ## Last run
 

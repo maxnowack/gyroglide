@@ -154,9 +154,11 @@ the G is the brand.
 - **Bridge · Menu** (`bridge/GyroGlide Bridge/AppDelegate.swift`) — the
   status-item menu, written for the person using Gyroglide, not for a
   developer. From the top: one status line with a small dot in a semantic
-  colour ("iPhone connected" green, "Waiting for your iPhone" tertiary,
-  "Test motion: …" accent, "Paused" orange, "Another Gyroglide Bridge is
-  running" red); a line per plugin that needs an action ("Install FreeCAD
+  colour ("iPhone connected" green while frames arrive, "Waiting for your
+  iPhone" tertiary with the subtitle "Touch the screen on your iPhone to
+  connect" — the App sends only while its screen is touched, so an idle
+  phone looks absent —, "Test motion: …" accent, "Paused" orange,
+  "Another Gyroglide Bridge is running" red); a line per plugin that needs an action ("Install FreeCAD
   Plugin…", "Update Rhino 9 Plugin…") and none otherwise; "Set Up
   Gyroglide…", "Check for Updates…", "Open at Login" (checkmark);
   **Advanced** (input source with the test motions, "Send to CAD Apps",
@@ -169,8 +171,10 @@ the G is the brand.
   (QR code for the TestFlight link), CAD app (each CAD app found with
   Ready / Not installed / Update from … / Open it once first, one
   **Install Plugins** button, links to FreeCAD and Rhino when none is
-  found, "Pull requests are welcome"), Connect (a spinner that turns into
-  "Your iPhone is connected", and a **Start automatically** switch).
+  found, "Pull requests are welcome"), Connect (asks to open the App,
+  choose this Mac and touch the screen; a spinner that turns into "Your
+  iPhone is connected" at the first frame and stays so while the window is
+  open, and a **Start automatically** switch).
   Opens on the first start; closing it counts as finished.
 - **Bridge · Plugin offer** — once per Bridge version after the setup was
   finished, when a found CAD app has an older plugin, a standard alert

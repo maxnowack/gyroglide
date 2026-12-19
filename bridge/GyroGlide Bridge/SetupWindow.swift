@@ -67,7 +67,9 @@ final class SetupModel: ObservableObject {
         if !installing {
             plugins = installer.targets().map { ($0, installer.state(of: $0)) }
         }
-        iphoneConnected = isReceiving()
+        // The App sends only while its screen is touched: one frame proves
+        // the connection, and letting go must not undo the check.
+        iphoneConnected = iphoneConnected || isReceiving()
     }
 
     func installPlugins() {
@@ -388,7 +390,8 @@ private struct ConnectPage: View {
                 symbol: "wifi",
                 title: "Connect your iPhone",
                 text:
-                    "Open Gyroglide on your iPhone and choose this Mac on the same Wi-Fi."
+                    "Open Gyroglide on your iPhone, choose this Mac on the same Wi-Fi, "
+                    + "and touch the screen."
             )
             Group {
                 if model.iphoneConnected {
