@@ -10,7 +10,7 @@ change; the authoritative status description always lives in the plan's own
 
 | Plan | Topic | State |
 | --- | --- | --- |
-| [BRIDGE_ONBOARDING](BRIDGE_ONBOARDING.md) | A plain Bridge menu and a setup window on first start: iPhone app, CAD plugins, connection | Released as 1.2.0; menu check by the user open |
+| [BRIDGE_ONBOARDING](BRIDGE_ONBOARDING.md) | A plain Bridge menu and a setup window on first start: iPhone app, CAD plugins, connection | Released as 1.2.1; iPhone check and first Sparkle update open |
 
 ## Implemented (`plans/done/`)
 

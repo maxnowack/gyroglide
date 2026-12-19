@@ -17,6 +17,18 @@ seeing the 1.1.0 menu ("sieht zu technisch aus … Beim ersten Start muss
 nochmal ein Wizard kommen") and confirmed this plan with "Ja, Plan anlegen
 und umsetzen".
 
+*Addendum 2026-12-19: released as 1.2.1* (tag `v1.2.1`, GitHub release
+with `Gyroglide.dmg` and `appcast.xml`, at the user's word "Release 1.2.1,
+ohne App"; Bridge and plugins only, the App unchanged while in review).
+The user reported the Bridge not showing a connected iPhone: the App sends
+only while its screen is touched, so an idle phone looked absent. The
+menu's waiting line now asks to touch the screen, and the setup window's
+Connect page keeps "connected" after the first frame. The menu was seen
+in both states and the Connect page latching was checked with a debug
+build and frames sent with `nc`; a check with the real iPhone and the
+first Sparkle update from 1.2.0 are still open. Presence without a touch
+(an App heartbeat) is a protocol change and not part of this plan.
+
 ## Goal
 
 Someone who downloads `Gyroglide.dmg` understands within a minute what
